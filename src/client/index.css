@@ -32,3 +32,6 @@ button:disabled { opacity: 0.6; cursor: default; }
 .error { color: #ffaaaa; }
 .reply { overflow-wrap: anywhere; }
 .footnote { font-size: 0.875rem; margin-top: 24px; }
+
+.connection-message { min-height: 1.6em; }
+.echo-result { min-height: 3.6em; }

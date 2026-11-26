@@ -4,6 +4,7 @@ import { api } from './api'
 
 export default function App() {
   const [message, setMessage] = useState('Hello from the browser')
+  const [reply, setReply] = useState<string>()
   const status = useQuery({
     queryKey: ['status'],
     queryFn: ({ signal }) => api.status.query(undefined, { signal }),
@@ -11,6 +12,7 @@ export default function App() {
   })
   const echo = useMutation({
     mutationFn: (value: string) => api.echo.mutate({ message: value }),
+    onSuccess: (data) => setReply(data.message),
   })
 
   return (
@@ -22,19 +24,19 @@ export default function App() {
       <section aria-labelledby="connection-title">
         <h2 id="connection-title">Backend connection</h2>
         <div role="status">
-          {status.isPending && <p>Connecting…</p>}
-          {status.isError && <p className="error">Connection failed: {status.error.message}</p>}
-          {status.data && <>
-            <p className="connected">Connected through tRPC</p>
-            <dl>
-              <div><dt>Server</dt><dd>{status.data.name}</dd></div>
-              <div><dt>Runtime</dt><dd>{status.data.runtime}</dd></div>
-              <div><dt>Server time</dt><dd>{status.data.time}</dd></div>
-            </dl>
-          </>}
+          <p className={status.isError ? 'error connection-message' : 'connected connection-message'}>
+            {status.isError ? `Connection failed: ${status.error.message}` : status.data ? 'Connected through tRPC' : ''}
+          </p>
+          <dl>
+            <div><dt>Server</dt><dd>{status.data?.name ?? '—'}</dd></div>
+            <div><dt>Runtime</dt><dd>{status.data?.runtime ?? '—'}</dd></div>
+            <div><dt>Server time</dt><dd>{status.data?.time ?? '—'}</dd></div>
+          </dl>
         </div>
-        <button type="button" onClick={() => void status.refetch()} disabled={status.isFetching}>
-          {status.isFetching ? 'Checking…' : 'Check connection'}
+        <button type="button" onClick={() => {
+          if (!status.isFetching) void status.refetch()
+        }} aria-disabled={status.isFetching}>
+          Check connection
         </button>
       </section>
 
@@ -43,18 +45,18 @@ export default function App() {
         <p>The backend validates your message and sends it back.</p>
         <form onSubmit={(event) => {
           event.preventDefault()
-          echo.mutate(message)
+          if (!echo.isPending && message.trim()) echo.mutate(message)
         }}>
           <label htmlFor="message">Message</label>
           <input id="message" value={message} maxLength={200} required
             onChange={(event) => setMessage(event.target.value)} />
-          <button type="submit" disabled={echo.isPending || !message.trim()}>
-            {echo.isPending ? 'Sending…' : 'Send to backend'}
+          <button type="submit" disabled={!message.trim()} aria-disabled={echo.isPending || !message.trim()}>
+            Send to backend
           </button>
         </form>
-        <div role="status">
+        <div role="status" className="echo-result">
           {echo.isError && <p className="error">Request failed: {echo.error.message}</p>}
-          {echo.isSuccess && <p className="reply">Backend replied: {echo.data.message}</p>}
+          {!echo.isError && reply !== undefined && <p className="reply">Backend replied: {reply}</p>}
         </div>
       </section>
       <p className="footnote">Terminal sessions and command execution will be added later.</p>
