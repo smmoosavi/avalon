@@ -25,9 +25,6 @@
     "strict": true
   },
   "include": [
-    "src"
-  ],
-  "exclude": [
-    "src/server"
+    "src/client"
   ]
 }
