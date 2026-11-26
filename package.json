@@ -5,13 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "bun scripts/dev.ts",
-    "build": "pnpm typecheck && bun --bun vite build",
+    "build": "pnpm typecheck && bun scripts/build.ts",
     "typecheck": "tsc -b",
     "lint": "oxlint",
     "preview": "bun --bun vite preview",
     "dev:server": "bun --watch src/server/index.ts",
     "test": "bun test",
-    "dev:client": "bun --bun vite"
+    "dev:client": "bun --bun vite",
+    "start": "bun ./command-center",
+    "smoke": "bun scripts/smoke.ts",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm smoke"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",

@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Embedded production artifact and temporary build entrypoints
+/command-center
+/.command-center-build-*

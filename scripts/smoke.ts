@@ -1,0 +1,59 @@
+import { createTRPCClient, httpBatchLink } from '@trpc/client'
+import { copyFile, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { AppRouter } from '../src/server/router'
+
+const directory = await mkdtemp(join(tmpdir(), 'command-center-smoke-'))
+let server: ReturnType<typeof Bun.spawn> | undefined
+let timeout: ReturnType<typeof setTimeout> | undefined
+try {
+  const artifact = join(directory, 'command-center')
+  await copyFile(join(import.meta.dir, '..', 'command-center'), artifact)
+  const child = Bun.spawn([process.execPath, artifact], {
+    cwd: directory,
+    env: { ...process.env, PORT: '0' },
+    stdout: 'pipe', stderr: 'inherit',
+  })
+  server = child
+  const run = async () => {
+    const reader = child.stdout.getReader()
+    let output = ''
+    let url: string | undefined
+    try {
+      while (!url) {
+        const chunk = await reader.read()
+        if (chunk.done) throw new Error(`Server exited before startup: ${output}`)
+        output += new TextDecoder().decode(chunk.value)
+        url = output.match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0]
+      }
+    } finally {
+      reader.releaseLock()
+    }
+    const page = await fetch(url)
+    const html = await page.text()
+    if (!page.ok || !html.includes('<title>Command Center</title>')) throw new Error('Frontend was not embedded')
+    const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^" ]+)"/g)].map((match) => match[1]!)
+    if (assets.length < 2) throw new Error('Missing JS/CSS assets')
+    for (const path of assets) {
+      const response = await fetch(new URL(path, url))
+      if (!response.ok || !(await response.arrayBuffer()).byteLength) throw new Error(`Missing embedded asset ${path}`)
+    }
+    const api = createTRPCClient<AppRouter>({ links: [httpBatchLink({ url: `${url}api/trpc` })] })
+    if ((await api.status.query()).runtime !== 'Bun') throw new Error('Status query failed')
+    if ((await api.echo.mutate({ message: '  packaged app  ' })).message !== 'packaged app') throw new Error('Echo mutation failed')
+    if ((await fetch(`${url}api/missing`)).status !== 404) throw new Error('Unknown API route should return 404')
+    console.log('Smoke check passed: standalone artifact serves HTML, CSS, JS, and tRPC query/mutation from a temporary directory.')
+  }
+  await Promise.race([
+    run(),
+    new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => reject(new Error('Smoke check timed out')), 15_000)
+    }),
+  ])
+} finally {
+  clearTimeout(timeout)
+  server?.kill()
+  if (server) await server.exited
+  await rm(directory, { recursive: true, force: true })
+}
