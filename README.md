@@ -29,12 +29,14 @@ pnpm build
 pnpm start
 ```
 
-Open the token URL printed in the terminal (`http://127.0.0.1:3000/#token=…`). The server binds to `127.0.0.1`; set `PORT` to use another port.
+Open the token URL printed in the terminal (`http://127.0.0.1:3033/#token=…`). The server binds to `127.0.0.1`. Use `--port 4040` (or `-p 4040`) to choose a port; the command-line value overrides `PORT`, which overrides the default 3033.
 
 The build runs Vite using Bun, embeds the generated HTML/CSS/JS into the backend, and bundles everything with `Bun.build`. The resulting executable JavaScript file is `./command-center`:
 
 ```sh
 ./command-center
+./command-center --port 4040
+./command-center --help
 ```
 
 You can copy this file to another directory or machine and run it with Bun installed. It does not need `dist/`, the source tree, pnpm, or `node_modules` at runtime. The Bun runtime itself is not embedded.

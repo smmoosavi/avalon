@@ -1,4 +1,5 @@
 import { createTRPCClient, httpBatchLink } from '@trpc/client'
+import { spawnSync } from 'node:child_process'
 import { copyFile, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -10,9 +11,20 @@ let timeout: ReturnType<typeof setTimeout> | undefined
 try {
   const artifact = join(directory, 'command-center')
   await copyFile(join(import.meta.dir, '..', 'command-center'), artifact)
-  const child = Bun.spawn([process.execPath, artifact], {
+  for (const args of [['--hel'], ['--port'], ['--port', 'invalid']]) {
+    const result = spawnSync(process.execPath, [artifact, ...args], {
+      cwd: directory, encoding: 'utf8', timeout: 3000,
+    })
+    if (result.error || result.status !== 1 || result.stdout !== '' ||
+        !result.stderr.startsWith('Error: ') ||
+        !result.stderr.includes("Run 'command-center --help' for usage.") ||
+        result.stderr.trim().split('\n').length !== 2) {
+      throw new Error(`Expected a concise CLI error for ${args.join(' ')}`)
+    }
+  }
+  const child = Bun.spawn([process.execPath, artifact, '--port', '0'], {
     cwd: directory,
-    env: { ...process.env, PORT: '0' },
+    env: { ...process.env, PORT: 'invalid-to-check-cli-precedence' },
     stdout: 'pipe', stderr: 'inherit',
   })
   server = child
