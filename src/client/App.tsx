@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { api } from './api'
+import { api, token } from './api'
 
 export default function App() {
   const [message, setMessage] = useState('Hello from the browser')
@@ -25,7 +25,9 @@ export default function App() {
         <h2 id="connection-title">Backend connection</h2>
         <div role="status">
           <p className={status.isError ? 'error connection-message' : 'connected connection-message'}>
-            {status.isError ? `Connection failed: ${status.error.message}` : status.data ? 'Connected through tRPC' : ''}
+            {!token ? 'Open the token URL printed in the terminal to connect.'
+              : status.isError ? 'Connection failed. Open the latest token URL from the terminal, or check that the server is running.'
+              : status.data ? 'Connected through tRPC' : ''}
           </p>
           <dl>
             <div><dt>Server</dt><dd>{status.data?.name ?? '—'}</dd></div>

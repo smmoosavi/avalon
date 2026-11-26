@@ -19,17 +19,19 @@ try {
   const run = async () => {
     const reader = child.stdout.getReader()
     let output = ''
-    let url: string | undefined
+    let launch: RegExpMatchArray | null = null
     try {
-      while (!url) {
+      while (!launch) {
         const chunk = await reader.read()
         if (chunk.done) throw new Error(`Server exited before startup: ${output}`)
         output += new TextDecoder().decode(chunk.value)
-        url = output.match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0]
+        launch = output.match(/(http:\/\/127\.0\.0\.1:\d+\/)#token=([a-f0-9]{64})(?:\r?\n)/)
       }
     } finally {
       reader.releaseLock()
     }
+    const url = launch[1]!
+    const token = launch[2]!
     const page = await fetch(url)
     const html = await page.text()
     if (!page.ok || !html.includes('<title>Command Center</title>')) throw new Error('Frontend was not embedded')
@@ -39,11 +41,16 @@ try {
       const response = await fetch(new URL(path, url))
       if (!response.ok || !(await response.arrayBuffer()).byteLength) throw new Error(`Missing embedded asset ${path}`)
     }
-    const api = createTRPCClient<AppRouter>({ links: [httpBatchLink({ url: `${url}api/trpc` })] })
+    const unauthenticated = await fetch(`${url}api/trpc/status`)
+    if (unauthenticated.status !== 401) throw new Error('API must require authentication')
+    const wrongToken = await fetch(`${url}api/trpc/status`, { headers: { Authorization: 'Bearer invalid' } })
+    if (wrongToken.status !== 401) throw new Error('API accepted an invalid token')
+    const headers = { Authorization: `Bearer ${token}` }
+    const api = createTRPCClient<AppRouter>({ links: [httpBatchLink({ url: `${url}api/trpc`, headers })] })
     if ((await api.status.query()).runtime !== 'Bun') throw new Error('Status query failed')
     if ((await api.echo.mutate({ message: '  packaged app  ' })).message !== 'packaged app') throw new Error('Echo mutation failed')
-    if ((await fetch(`${url}api/missing`)).status !== 404) throw new Error('Unknown API route should return 404')
-    console.log('Smoke check passed: standalone artifact serves HTML, CSS, JS, and tRPC query/mutation from a temporary directory.')
+    if ((await fetch(`${url}api/missing`, { headers })).status !== 404) throw new Error('Unknown API route should return 404')
+    console.log('Smoke check passed: standalone artifact serves HTML, CSS, JS, and authenticated tRPC query/mutation from a temporary directory.')
   }
   await Promise.race([
     run(),

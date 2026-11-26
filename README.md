@@ -14,7 +14,7 @@ pnpm install
 pnpm dev
 ```
 
-Open <http://127.0.0.1:5173>. This starts Vite with React hot reload and a Bun server with watch mode on port 3000. Stopping the development script stops both processes. Each process can also run separately with `pnpm dev:client` and `pnpm dev:server`.
+Open the token URL printed in the terminal (`http://127.0.0.1:5173/#token=…`). This starts Vite with React hot reload and a Bun server with watch mode on port 3000. Stopping the development script stops both processes. Each process can also run separately with `pnpm dev:client` and `pnpm dev:server`.
 
 The browser uses `/api/trpc`; Vite proxies `/api` to Bun during development. Set `PORT` to change the backend port for both the server and proxy:
 
@@ -29,7 +29,7 @@ pnpm build
 pnpm start
 ```
 
-Open <http://127.0.0.1:3000>. The server binds to `127.0.0.1`; set `PORT` to use another port.
+Open the token URL printed in the terminal (`http://127.0.0.1:3000/#token=…`). The server binds to `127.0.0.1`; set `PORT` to use another port.
 
 The build runs Vite using Bun, embeds the generated HTML/CSS/JS into the backend, and bundles everything with `Bun.build`. The resulting executable JavaScript file is `./command-center`:
 
@@ -38,6 +38,14 @@ The build runs Vite using Bun, embeds the generated HTML/CSS/JS into the backend
 ```
 
 You can copy this file to another directory or machine and run it with Bun installed. It does not need `dist/`, the source tree, pnpm, or `node_modules` at runtime. The Bun runtime itself is not embedded.
+
+## Local authentication
+
+The server generates a random access token and prints a browser URL containing `#token=…` at startup. Open that URL to connect. The frontend stores the token under `command-center.access-token` in `sessionStorage`, removes it from the URL with `history.replaceState`, and sends it in an `Authorization: Bearer …` header on every tRPC request. Refreshing the same tab retains access; a new session can use the printed URL again.
+
+All `/api` routes require a valid token; frontend assets remain accessible so the app can load. The server checks the request host and origin, rejects cross-site requests, and marks API responses `no-store`. During development only the configured Vite origin is additionally allowed, and Vite rewrites the proxied Host header to the backend host.
+
+Production restarts generate a new token: reopen the latest terminal URL to replace an expired session token. `pnpm dev` shares one token across backend watch reloads; restarting the development script generates a new one. If starting the client and server separately, use the URL printed by `pnpm dev:server`.
 
 ## Structure
 
