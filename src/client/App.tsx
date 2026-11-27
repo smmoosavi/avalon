@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Button from '@mui/material/Button'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, token } from './api'
 
@@ -35,11 +36,11 @@ export default function App() {
             <div><dt>Server time</dt><dd>{status.data?.time ?? '—'}</dd></div>
           </dl>
         </div>
-        <button type="button" onClick={() => {
+        <Button type="button" onClick={() => {
           if (!status.isFetching) void status.refetch()
         }} aria-disabled={status.isFetching}>
           Check connection
-        </button>
+        </Button>
       </section>
 
       <section aria-labelledby="echo-title">
@@ -49,12 +50,12 @@ export default function App() {
           event.preventDefault()
           if (!echo.isPending && message.trim()) echo.mutate(message)
         }}>
-          <label htmlFor="message">Message</label>
-          <input id="message" value={message} maxLength={200} required
+          <label className="message-label" htmlFor="message">Message</label>
+          <input className="message-input" id="message" value={message} maxLength={200} required
             onChange={(event) => setMessage(event.target.value)} />
-          <button type="submit" disabled={!message.trim()} aria-disabled={echo.isPending || !message.trim()}>
+          <Button type="submit" disabled={!message.trim()} aria-disabled={echo.isPending || !message.trim()}>
             Send to backend
-          </button>
+          </Button>
         </form>
         <div role="status" className="echo-result">
           {echo.isError && <p className="error">Request failed: {echo.error.message}</p>}

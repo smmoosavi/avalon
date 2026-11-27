@@ -67,6 +67,8 @@ The client imports `AppRouter` only as a TypeScript type. Backend code stays out
 
 TanStack Query manages loading, error, and mutation state in the dummy UI. Command session services use the same tRPC transport and packaging setup.
 
+The UI uses Material UI with its default Emotion styling engine. `src/client/AppProviders.tsx` supplies the shared TanStack Query client, MUI `ThemeProvider`, and `CssBaseline` with native dark color-scheme support. Customize the fixed dark palette, system font stack, and component defaults in `src/client/theme.ts`; new MUI components beneath the root receive this theme automatically. The dummy form keeps stable button labels and guards repeated requests without pending-state layout changes.
+
 ## Verification
 
 ```sh
