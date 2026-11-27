@@ -8,6 +8,13 @@ export const theme = createTheme({
   },
   shape: { borderRadius: 6 },
   components: {
+    MuiCssBaseline: {
+      styleOverrides: (theme) => ({
+        ':root': { fontSynthesis: 'none', textRendering: 'optimizeLegibility' },
+        body: { minWidth: 320 },
+        ':focus-visible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: 3 },
+      }),
+    },
     MuiButton: {
       defaultProps: { variant: 'outlined' },
       styleOverrides: {

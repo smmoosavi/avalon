@@ -49,7 +49,7 @@ try {
     const html = await page.text()
     if (!page.ok || !html.includes('<title>Command Center</title>')) throw new Error('Frontend was not embedded')
     const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^" ]+)"/g)].map((match) => match[1]!)
-    if (assets.length < 2) throw new Error('Missing JS/CSS assets')
+    if (!assets.some((path) => path.endsWith('.js'))) throw new Error('Missing JavaScript asset')
     for (const path of assets) {
       const response = await fetch(new URL(path, url))
       if (!response.ok || !(await response.arrayBuffer()).byteLength) throw new Error(`Missing embedded asset ${path}`)
@@ -90,7 +90,7 @@ try {
     })
     if (commandOutput !== 'packaged command') throw new Error('Packaged command output replay failed')
     if (!(await api.commands.list.query()).some(({ id }) => id === command.id)) throw new Error('Finished command missing')
-    console.log('Smoke check passed: standalone artifact serves HTML, CSS, JS, authenticated tRPC, and command output over SSE from a temporary directory.')
+    console.log('Smoke check passed: standalone artifact serves HTML, frontend assets, authenticated tRPC, and command output over SSE from a temporary directory.')
   }
   await Promise.race([
     run(),
