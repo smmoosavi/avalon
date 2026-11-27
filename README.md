@@ -4,7 +4,8 @@ A minimal React frontend connected to a Bun backend through tRPC. The dummy UI c
 
 ## Requirements
 
-- Bun 1.3 or newer for the runtime and build tooling
+- Bun 1.4.4 or newer for the runtime and build tooling
+- `ps` with `pgid`, `sid`, and `stat` columns for PTY session cleanup (verified on Linux)
 - pnpm 12.15.0 for dependency management (pinned in `package.json`)
 
 ## Development
@@ -39,7 +40,7 @@ The build runs Vite using Bun, embeds the generated HTML/CSS/JS into the backend
 ./command-center --help
 ```
 
-You can copy this file to another directory or machine and run it with Bun installed. It does not need `dist/`, the source tree, pnpm, or `node_modules` at runtime. The Bun runtime itself is not embedded.
+You can copy this file to another directory or machine and run it with Bun and `ps` installed. It does not need `dist/`, the source tree, pnpm, or `node_modules` at runtime. The Bun runtime itself is not embedded.
 
 ## Local authentication
 

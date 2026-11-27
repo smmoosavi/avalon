@@ -9,7 +9,7 @@
     "typecheck": "tsc -b",
     "lint": "oxlint",
     "preview": "bun --bun vite preview",
-    "dev:server": "bun --watch src/server/index.ts",
+    "dev:server": "bun src/server/index.ts",
     "test": "bun test",
     "dev:client": "bun --bun vite",
     "start": "bun ./command-center",
@@ -37,6 +37,6 @@
   },
   "packageManager": "pnpm@12.15.0",
   "engines": {
-    "bun": ">=1.3.0"
+    "bun": ">=1.4.4"
   }
 }

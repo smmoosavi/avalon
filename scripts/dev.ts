@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto'
 const token = randomBytes(32).toString('hex')
 
 const children = [
-  Bun.spawn([process.execPath, '--watch', 'src/server/index.ts'], {
+  Bun.spawn([process.execPath, 'src/server/index.ts'], {
     stdin: 'inherit', stdout: 'inherit', stderr: 'inherit',
     env: { ...process.env, COMMAND_CENTER_DEV_TOKEN: token },
   }),
