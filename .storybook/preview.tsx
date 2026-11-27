@@ -13,7 +13,7 @@ const preview: Preview = {
     ),
   ],
   parameters: {
-    layout: 'centered',
+    layout: 'padded',
     // Keep the fixed app theme's canvas background rather than a toolbar override.
     backgrounds: { disable: true },
   },
