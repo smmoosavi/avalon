@@ -8,12 +8,15 @@
     "build": "pnpm typecheck && bun scripts/build.ts",
     "typecheck": "tsc -b",
     "lint": "oxlint",
-    "preview": "bun --bun vite preview",
+    "preview": "vite preview",
     "dev:server": "bun src/server/index.ts",
     "test": "bun test",
-    "dev:client": "bun --bun vite",
+    "test:storybook": "STORYBOOK_DISABLE_TELEMETRY=1 vitest --run --project storybook",
+    "dev:client": "vite",
     "start": "bun ./command-center",
     "smoke": "bun scripts/smoke.ts",
+    "storybook": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --port 6006 --exact-port --no-open",
+    "build-storybook": "STORYBOOK_DISABLE_TELEMETRY=1 storybook build",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm smoke"
   },
   "dependencies": {
@@ -30,14 +33,20 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@storybook/addon-vitest": "10.6.9",
+    "@storybook/react-vite": "10.6.9",
     "@types/bun": "^1.4.5",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
+    "@vitest/browser-playwright": "4.1.12",
     "oxlint": "^1.90.0",
+    "playwright": "1.65.1",
+    "storybook": "10.6.9",
     "typescript": "~7.0.2",
-    "vite": "^8.3.6"
+    "vite": "^8.3.6",
+    "vitest": "4.1.12"
   },
   "packageManager": "pnpm@12.15.0",
   "engines": {

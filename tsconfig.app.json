@@ -25,7 +25,8 @@
     "strict": true
   },
   "include": [
-    "src/client"
+    "src/client",
+    ".storybook/preview.tsx"
   ],
   "exclude": [
     "src/client/**/*.test.ts"

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import type { EmbeddedAssets } from '../src/server/assets'
 
 const root = join(import.meta.dir, '..')
-const vite = Bun.spawn([process.execPath, '--bun', 'node_modules/vite/bin/vite.js', 'build'], {
+const vite = Bun.spawn(['node', 'node_modules/vite/bin/vite.js', 'build'], {
   cwd: root, stdout: 'inherit', stderr: 'inherit',
 })
 if (await vite.exited !== 0) throw new Error('Frontend build failed')

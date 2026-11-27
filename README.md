@@ -4,7 +4,8 @@ A minimal React frontend connected to a Bun backend through tRPC. The dummy UI c
 
 ## Requirements
 
-- Bun 1.4.4 or newer for the runtime and build tooling
+- Bun 1.4.4 or newer for the backend, artifact bundling, orchestration/smoke scripts, and existing `bun:test` suite
+- Node.js 24 or newer for Vite, Storybook, and Vitest CLIs
 - `ps` with `pgid`, `sid`, and `stat` columns for PTY session cleanup (verified on Linux)
 - pnpm 12.15.0 for dependency management (pinned in `package.json`)
 
@@ -23,6 +24,8 @@ The browser uses `/api/trpc`; Vite proxies `/api` to Bun during development. Set
 PORT=3001 pnpm dev
 ```
 
+Vite also reads `PORT` from its mode-specific `.env` files; a shell `PORT` takes precedence. When running client and backend separately, keep their port settings aligned.
+
 ## Build and run
 
 ```sh
@@ -32,7 +35,7 @@ pnpm start
 
 Open the token URL printed in the terminal (`http://127.0.0.1:3033/#token=…`). The server binds to `127.0.0.1`. Use `--port 4040` (or `-p 4040`) to choose a port; the command-line value overrides `PORT`, which overrides the default 3033.
 
-The build runs Vite using Bun, embeds the generated HTML/CSS/JS into the backend, and bundles everything with `Bun.build`. The resulting executable JavaScript file is `./command-center`:
+The build runs Vite using Node.js, embeds the generated HTML/CSS/JS into the backend, and bundles everything with `Bun.build`. The resulting executable JavaScript file is `./command-center`:
 
 ```sh
 ./command-center
@@ -78,6 +81,55 @@ pnpm check
 This runs typechecking, lint, HTTP API tests, the production build, and an artifact smoke check. The smoke check copies only the bundle to a temporary directory, starts it on an available port, and verifies embedded frontend assets, authenticated tRPC query and mutation requests, and command output replay over SSE.
 
 Individual checks are available as `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm smoke` (after a build).
+
+## Storybook
+
+```sh
+pnpm storybook
+pnpm build-storybook
+```
+
+Development runs at `http://127.0.0.1:6006` without opening a browser and fails if that port is occupied. The static build writes to the ignored `storybook-static/` directory. Both scripts invoke Storybook's CLI directly using Node.js. Vite and Vitest also use their standard CLIs; pnpm remains the package manager. Bun is retained for code that depends on Bun APIs: the backend, backend artifact bundling, development orchestration, smoke checks, and the existing `bun:test` suite. Telemetry is disabled before CLI startup and in the configuration.
+
+Storybook 10.6.9 and `@storybook/react-vite` 10.6.9 provide the CLI and framework. The framework and builder's published Vite peer range includes `^8.0.0`; the framework/renderer accept React and React DOM `^19.0.0` and TypeScript `>=4.9.x`. These ranges cover the existing React 19.3.1, Vite 8.3.8, and TypeScript 7.0.2 without changing their versions. `pnpm-workspace.yaml` permits only esbuild's required install script. The pre-existing `@forminator/react-wire` React 18 peer warning remains unchanged.
+
+`.storybook/main.ts` discovers `src/client/**/*.stories.@(ts|tsx)` and reuses the Vite React configuration while removing the app API proxy. `.storybook/preview.tsx` wraps stories in the existing `theme` and MUI `CssBaseline`, isolated in the preview iframe. It does not import the running app, `AppProviders`, app-wide DOM CSS, authentication code, or the API client. Components needing data should use story-local fixtures/providers. Keep stories independent of backend availability and stored tokens.
+
+`src/client/stories/Button.stories.tsx` renders MUI's existing Button directly: theme default, outlined, contained, text, disabled, small, and large. Built-in controls edit the label, variant, color, size, and disabled state. The theme's Button overrides intentionally apply to every variant, just as in the app. The Vitest addon supplies browser testing; there are no generated examples. Stable CSF 3 stories use `Meta`, `StoryObj`, and `satisfies`; CSF Next remains a preview feature. Stories and preview are checked by the browser TypeScript project; the main and Vitest configurations are checked by the tooling project with Bun types.
+
+### Storybook browser tests
+
+```sh
+pnpm exec playwright install chromium --only-shell
+pnpm test:storybook
+```
+
+Install Chromium's headless shell once after dependency installation (and again when the Playwright version changes). On Linux hosts missing browser system libraries, use `pnpm exec playwright install-deps chromium`. No Firefox or WebKit installation is needed. Failure screenshots under `test-results/` are ignored.
+
+`test:storybook` runs Vitest's named `storybook` project once, headlessly, using the Vitest CLI directly (Node.js 20, 22, or 24+), with Playwright launching real Chromium. It needs neither the app backend nor a running Storybook server. `vitest.config.ts` uses the same Vite React plugin without inheriting the app server's API proxy; the Storybook plugin applies `.storybook/main.ts` and automatically provisions the preview annotations in Storybook 10.6.9. No custom setup file is needed. Each story is rendered with the shared MUI decorator, then its `play` function asserts visible content, computed dark background/color scheme and themed typography. Enabled buttons invoke the click spy once; the disabled button is skipped by keyboard focus and cannot activate it. Labels remain stable after interaction.
+
+The browser test dependencies are `@storybook/addon-vitest` 10.6.9, `vitest` and `@vitest/browser-playwright` 4.1.12, and `playwright` 1.65.1. Vitest 4.1.12's Vite peer range includes Vite 8, and the addon accepts Vitest 4. The setup follows ptpanel's named-project and Chromium approach, without its application preparation or coverage infrastructure. `pnpm test` still runs the existing Bun tests; `pnpm check` retains the existing production verification. Run `pnpm check && pnpm test:storybook` to validate both suites. No backend tests run through Vitest.
+
+Validated with `pnpm check` (42 tests plus the production artifact smoke check), `pnpm test:storybook` (7 Chromium story tests), `pnpm build-storybook`, and dev-server HTTP checks. The static build emits Vite's warning about a Storybook chunk exceeding 500 kB; the build succeeds. These are rendering and interaction tests, not screenshot comparisons.
+
+Official documentation read for this setup (2026-11-27):
+
+- [React with Vite framework and manual installation](https://storybook.js.org/docs/get-started/frameworks/react-vite)
+- [Installation and requirements](https://storybook.js.org/docs/get-started/install)
+- [Configuration and story discovery](https://storybook.js.org/docs/configure)
+- [Vite builder and configuration reuse](https://storybook.js.org/docs/builders/vite)
+- [Decorators and preview providers](https://storybook.js.org/docs/writing-stories/decorators)
+- [Writing CSF stories](https://storybook.js.org/docs/writing-stories)
+- [TypeScript stories, Meta, StoryObj, and satisfies](https://storybook.js.org/docs/writing-stories/typescript)
+- [TypeScript integration](https://storybook.js.org/docs/configure/integration/typescript)
+- [Static builds](https://storybook.js.org/docs/sharing/publish-storybook)
+- [CLI options](https://storybook.js.org/docs/api/cli-options)
+- [Telemetry opt-out](https://storybook.js.org/docs/configure/telemetry)
+- [Vitest addon, manual configuration, and annotation provisioning](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon)
+- [Storybook interaction testing](https://storybook.js.org/docs/writing-tests/interaction-testing)
+- [Vitest browser mode](https://vitest.dev/guide/browser/)
+- [Vitest Playwright provider](https://vitest.dev/guide/browser/playwright)
+- [Playwright browser installation](https://playwright.dev/docs/browsers)
 
 ## Command APIs
 

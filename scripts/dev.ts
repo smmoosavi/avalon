@@ -7,7 +7,7 @@ const children = [
     stdin: 'inherit', stdout: 'inherit', stderr: 'inherit',
     env: { ...process.env, COMMAND_CENTER_DEV_TOKEN: token },
   }),
-  Bun.spawn([process.execPath, '--bun', 'node_modules/vite/bin/vite.js'], {
+  Bun.spawn(['node', 'node_modules/vite/bin/vite.js'], {
     stdin: 'inherit', stdout: 'inherit', stderr: 'inherit',
   }),
 ]
