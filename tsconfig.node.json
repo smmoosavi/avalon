@@ -28,6 +28,6 @@
     "src/server",
     "scripts",
     "src/client/**/*.test.ts",
-    "src/shared"
+    "src/shared/**/*.test.ts"
   ]
 }

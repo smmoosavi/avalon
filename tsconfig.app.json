@@ -26,9 +26,11 @@
   },
   "include": [
     "src/client",
-    ".storybook/preview.tsx"
+    ".storybook/preview.tsx",
+    "src/shared"
   ],
   "exclude": [
-    "src/client/**/*.test.ts"
+    "src/client/**/*.test.ts",
+    "src/shared/**/*.test.ts"
   ]
 }
