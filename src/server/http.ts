@@ -3,8 +3,10 @@ import { createAssetHandler, type EmbeddedAssets } from './assets'
 import { appRouter } from './router'
 import { createAccessGuard, protectResponse } from './access'
 import { formatHelp, readLaunchOptions } from './cli'
+import { CommandManager } from './commands/manager'
+import type { OutputStore } from './commands/output-store'
 
-export function createRequestHandler(assets: EmbeddedAssets = {}) {
+export function createRequestHandler(assets: EmbeddedAssets = {}, commands = new CommandManager()) {
   const serveAsset = createAssetHandler(assets)
   return (request: Request): Promise<Response> | Response => {
     const { pathname } = new URL(request.url)
@@ -13,7 +15,7 @@ export function createRequestHandler(assets: EmbeddedAssets = {}) {
         endpoint: '/api/trpc',
         req: request,
         router: appRouter,
-        createContext: () => ({}),
+        createContext: () => ({ commands }),
       })
     }
     return serveAsset(request)
@@ -25,15 +27,18 @@ export const handleRequest = createRequestHandler()
 type ServerOptions = {
   port?: number
   assets?: EmbeddedAssets
+  outputStore?: OutputStore
   development?: { origin: string; token?: string }
 }
 
 export function createServer(options: ServerOptions = {}) {
   const access = createAccessGuard(options.development?.token,
     options.development ? [options.development.origin] : undefined)
-  const handle = createRequestHandler(options.assets)
+  const commands = new CommandManager(options.outputStore)
+  const handle = createRequestHandler(options.assets, commands)
   const server = Bun.serve({
     hostname: '127.0.0.1',
+    idleTimeout: 0,
     port: options.port ?? Number(Bun.env.PORT ?? (options.development ? 3000 : 3033)),
     async fetch(request, server) {
       const rejected = access.protect(request, server.url.origin)
@@ -41,7 +46,13 @@ export function createServer(options: ServerOptions = {}) {
       return protectResponse(await handle(request), request)
     },
   })
-  return { server, token: access.token }
+  return {
+    server, token: access.token, commands,
+    async close() {
+      await server.stop(true)
+      await commands.close()
+    },
+  }
 }
 
 export function startServer(options: ServerOptions = {}) {
@@ -59,10 +70,18 @@ export function startServer(options: ServerOptions = {}) {
     console.log(formatHelp(defaultPort))
     return
   }
-  const { server, token } = createServer({
+  const instance = createServer({
     ...options,
     port: options.port ?? launch.port,
   })
+  const { server, token } = instance
+  const stop = () => {
+    process.off('SIGINT', stop)
+    process.off('SIGTERM', stop)
+    void instance.close().catch((error: unknown) => { console.error(error); process.exitCode = 1 })
+  }
+  process.on('SIGINT', stop)
+  process.on('SIGTERM', stop)
   const browserUrl = options.development ? options.development.origin + '/' : server.url.href
   console.log(`Command Center: ${browserUrl}#token=${token}`)
   return server

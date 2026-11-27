@@ -1,4 +1,5 @@
-import { createTRPCClient, httpBatchLink } from '@trpc/client'
+import { createTRPCClient, httpBatchLink, httpSubscriptionLink, splitLink } from '@trpc/client'
+import { EventSource } from 'eventsource'
 import { spawnSync } from 'node:child_process'
 import { copyFile, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -58,11 +59,38 @@ try {
     const wrongToken = await fetch(`${url}api/trpc/status`, { headers: { Authorization: 'Bearer invalid' } })
     if (wrongToken.status !== 401) throw new Error('API accepted an invalid token')
     const headers = { Authorization: `Bearer ${token}` }
-    const api = createTRPCClient<AppRouter>({ links: [httpBatchLink({ url: `${url}api/trpc`, headers })] })
+    const api = createTRPCClient<AppRouter>({ links: [splitLink({
+      condition: (operation) => operation.type === 'subscription',
+      true: httpSubscriptionLink({
+        url: `${url}api/trpc`, EventSource,
+        eventSourceOptions: { fetch: (url, init) => fetch(url, { ...init, headers: { ...init.headers, ...headers } }) },
+      }),
+      false: httpBatchLink({ url: `${url}api/trpc`, headers }),
+    })] })
     if ((await api.status.query()).runtime !== 'Bun') throw new Error('Status query failed')
     if ((await api.echo.mutate({ message: '  packaged app  ' })).message !== 'packaged app') throw new Error('Echo mutation failed')
     if ((await fetch(`${url}api/missing`, { headers })).status !== 404) throw new Error('Unknown API route should return 404')
-    console.log('Smoke check passed: standalone artifact serves HTML, CSS, JS, and authenticated tRPC query/mutation from a temporary directory.')
+    const command = await api.commands.start.mutate({
+      executable: process.execPath, args: ['--eval', 'process.stdout.write("packaged command")'],
+    })
+    const commandOutput = await new Promise<string>((resolve, reject) => {
+      const chunks: Buffer[] = []
+      let exited = false
+      api.commands.output.subscribe(command, {
+        onData({ data }) {
+          if (data.type === 'output') chunks.push(Buffer.from(data.data, 'base64'))
+          else exited = true
+        },
+        onComplete() {
+          if (!exited) reject(new Error('Missing command exit event'))
+          else resolve(Buffer.concat(chunks).toString())
+        },
+        onError: reject,
+      })
+    })
+    if (commandOutput !== 'packaged command') throw new Error('Packaged command output replay failed')
+    if (!(await api.commands.list.query()).some(({ id }) => id === command.id)) throw new Error('Finished command missing')
+    console.log('Smoke check passed: standalone artifact serves HTML, CSS, JS, authenticated tRPC, and command output over SSE from a temporary directory.')
   }
   await Promise.race([
     run(),

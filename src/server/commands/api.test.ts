@@ -1,0 +1,123 @@
+import { expect, test } from 'bun:test'
+import { createTRPCClient, httpBatchLink, httpSubscriptionLink, splitLink } from '@trpc/client'
+import { EventSource } from 'eventsource'
+import type { AppRouter } from '../router'
+import { createServer } from '../http'
+import type { CommandEvent } from './output-store'
+
+function client(url: string, token: string) {
+  const headers = { Authorization: `Bearer ${token}` }
+  return createTRPCClient<AppRouter>({ links: [splitLink({
+    condition: (operation) => operation.type === 'subscription',
+    true: httpSubscriptionLink({
+      url, EventSource,
+      eventSourceOptions: { fetch: (url, init) => fetch(url, { ...init, headers: { ...init.headers, ...headers } }) },
+    }),
+    false: httpBatchLink({ url, headers }),
+  })] })
+}
+
+type Client = ReturnType<typeof client>
+function output(api: Client, id: string, afterSequence = 0, lastEventId?: string) {
+  return new Promise<CommandEvent[]>((resolve, reject) => {
+    const events: CommandEvent[] = []
+    const subscription = api.commands.output.subscribe({ id, afterSequence, lastEventId }, {
+      onData(event) { events.push(event.data) },
+      onComplete() { clearTimeout(timeout); resolve(events) },
+      onError(error) { clearTimeout(timeout); reject(error) },
+    })
+    const timeout = setTimeout(() => { reject(new Error('Output timed out')); subscription.unsubscribe() }, 3000)
+  })
+}
+
+const decode = (events: CommandEvent[]) => Buffer.concat(events.flatMap((event) =>
+  event.type === 'output' ? [Buffer.from(event.data, 'base64')] : [])).toString()
+
+test('all six authenticated APIs work over HTTP and SSE, with finished output replay and cursors', async () => {
+  const instance = createServer({ port: 0 })
+  try {
+    const api = client(new URL('/api/trpc', instance.server.url).href, instance.token)
+    const { id } = await api.commands.start.mutate({
+      executable: 'bash', args: ['-c', "printf ready; read -r line; stty size; printf 'answer:%s' \"$line\""],
+      label: 'interactive test',
+    })
+    expect((await api.commands.list.query())[0]).toMatchObject({ id, label: 'interactive test', status: 'running' })
+    await api.commands.resize.mutate({ id, cols: 99, rows: 31 })
+    const live = output(api, id)
+    await api.commands.write.mutate({ id, data: 'hello\n' })
+    const events = await live
+    expect(decode(events)).toContain('answer:hello')
+    expect(decode(events)).toContain('31 99')
+    expect(events.at(-1)).toMatchObject({ type: 'exit', exitCode: 0 })
+    expect(await output(api, id)).toEqual(events)
+    expect(await output(api, id, events[0]!.sequence)).toEqual(events.slice(1))
+    expect(await output(api, id, 0, String(events[0]!.sequence))).toEqual(events.slice(1))
+    expect(await output(api, id, events.at(-1)!.sequence)).toEqual([])
+    await expect(api.commands.write.mutate({ id, data: 'late' })).rejects.toThrow('no longer accepting input')
+    await expect(api.commands.resize.mutate({ id, cols: 0, rows: 24 })).rejects.toThrow()
+    const sleeper = await api.commands.start.mutate({ executable: 'sleep', args: ['60'] })
+    const stopping = output(api, sleeper.id)
+    await api.commands.stop.mutate(sleeper)
+    await stopping
+    await api.commands.stop.mutate(sleeper)
+    expect((await api.commands.list.query()).map((command) => command.status)).toEqual(['exited', 'exited'])
+    await expect(api.commands.stop.mutate({ id: crypto.randomUUID() })).rejects.toThrow('Command not found')
+    await expect(output(api, id, 9999)).rejects.toThrow('cursor is ahead')
+  } finally {
+    await instance.close()
+  }
+})
+
+test('SSE unsubscribe does not kill the command and reconnect replays everything', async () => {
+  const instance = createServer({ port: 0 })
+  try {
+    const api = client(new URL('/api/trpc', instance.server.url).href, instance.token)
+    const { id } = await api.commands.start.mutate({ executable: 'bash', args: ['-c', 'printf ready; read -r line; printf done'] })
+    await new Promise<void>((resolve, reject) => {
+      const subscription = api.commands.output.subscribe({ id }, {
+        onData() { subscription.unsubscribe(); resolve() },
+        onError: reject,
+      })
+    })
+    expect((await api.commands.list.query())[0]?.status).toBe('running')
+    await api.commands.write.mutate({ id, data: '\n' })
+    expect(decode(await output(api, id))).toContain('done')
+  } finally {
+    await instance.close()
+  }
+})
+
+test('unauthenticated requests cannot launch commands or read their output', async () => {
+  const instance = createServer({ port: 0 })
+  try {
+    const response = await fetch(new URL('/api/trpc/commands.start', instance.server.url), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ executable: 'sleep', args: ['60'] }),
+    })
+    expect(response.status).toBe(401)
+    expect(instance.commands.list()).toEqual([])
+    const api = client(new URL('/api/trpc', instance.server.url).href, instance.token)
+    const { id } = await api.commands.start.mutate({ executable: 'echo', args: ['secret output'] })
+    expect((await fetch(new URL(`/api/trpc/commands.output?input=${encodeURIComponent(JSON.stringify({ id }))}`, instance.server.url))).status).toBe(401)
+  } finally {
+    await instance.close()
+  }
+})
+
+test('retention failure reaches the typed SSE client as a terminal error', async () => {
+  const instance = createServer({ port: 0, outputStore: {
+    async append() { throw new Error('Storage unavailable') },
+    async *read() {},
+  } })
+  try {
+    const api = client(new URL('/api/trpc', instance.server.url).href, instance.token)
+    const { id } = await api.commands.start.mutate({ executable: 'bash', args: ['-c', 'read -r line; printf done'] })
+    const live = output(api, id)
+    void live.catch(() => {})
+    await api.commands.write.mutate({ id, data: '\n' })
+    await expect(live).rejects.toThrow('Output retention failed')
+    await expect(output(api, id)).rejects.toThrow('Output retention failed')
+  } finally {
+    await instance.close()
+  }
+})
