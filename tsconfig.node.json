@@ -25,6 +25,7 @@
     "vite.config.ts",
     "src/server",
     "scripts",
-    "src/client/**/*.test.ts"
+    "src/client/**/*.test.ts",
+    "src/shared"
   ]
 }
