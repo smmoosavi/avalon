@@ -1,6 +1,6 @@
 # Command Center
 
-A minimal React frontend connected to a Bun backend through tRPC. The dummy UI checks the backend status and sends a message to a validated echo mutation. The backend provides terminal command APIs; terminal UI and application orchestration are not implemented yet.
+A minimal React frontend connected to a Bun backend through tRPC. The dummy UI checks the backend status and sends a message to a validated echo mutation. The backend provides terminal command APIs; a reusable live output view and tRPC adapter are available, while application orchestration is not implemented yet.
 
 ## Requirements
 
@@ -151,3 +151,78 @@ The typed client uses authenticated SSE for subscriptions and HTTP for other ope
 `CommandManager` accepts an injected `OutputStore` with asynchronous `append(commandId, event)` and finite snapshot `read(commandId, afterSequence)` methods. `append` must resolve only once the event is readable; `read` yields retained events in ascending sequence order, excluding the cursor. `MemoryOutputStore` is the default and retains all output and exit events without truncation, including finished commands, for the backend's lifetime. Large output consumes memory; there is no automatic eviction or disk persistence yet. A retention write failure is surfaced in metadata and subscriptions, and the command is terminated rather than silently losing output.
 
 Server integrations can inject a custom store with `createServer({ outputStore })`; direct users can construct `new CommandManager(outputStore)`. Use `instance.close()` to stop the HTTP listener and command processes together. The CLI also does this on SIGINT/SIGTERM. Backend shutdown ends running commands and discards the default memory history. File configuration and auto/manual orchestration are not implemented.
+
+## Live terminal output
+
+`src/shared/live-terminal` exports `LiveTerminal`, `TerminalOutputSource`,
+`TerminalOutputSnapshot`, `TerminalOutputItem`, `TerminalTextRun`,
+`TerminalOutputBuffer`, and `LiveTerminalProps`. The view needs immutable display
+lines containing styled text runs, a stable snapshot, change notifications, and
+a readable completion/error detail. It has no command IDs, byte encodings, cursors, event
+unions, or tRPC dependencies. In-memory sources work without the app or backend.
+
+`src/client/command-output` exports `CommandOutputSource`, a lazy adapter for an
+already selected command. For example, in an application component with an
+injected client and an existing command ID:
+
+```tsx
+const source = useMemo(
+  () => new CommandOutputSource(client.commands.output, commandId),
+  [client, commandId],
+)
+return <LiveTerminal source={source} />
+```
+
+Import `useMemo` from React, `LiveTerminal` from `src/shared/live-terminal`, and
+`CommandOutputSource` from `src/client/command-output`. Keep the source stable
+between renders. Neither module imports `client/api.ts` or starts commands.
+
+The adapter shares one subscription among attached viewers. The last detach
+unsubscribes without stopping the command. It retains display items, ANSI parser state, cursor, and partial
+UTF-8 bytes for reattachment; old callbacks and replayed sequences are ignored.
+The tRPC link handles automatic SSE reconnect, while a fresh attachment uses the
+adapter's retained cursor. Completion flushes the decoder and retains the exit
+code or signal as readable status. Errors preserve output; detaching every viewer
+and reattaching retries a failed stream. An unexpected stream end reports failure.
+Completed sources need no further connection. Sources should be scoped to their
+command and discarded when their retained history is no longer needed.
+
+The adapter passes only new decoded text to the shared `TerminalOutputBuffer`.
+The buffer parses ANSI incrementally, retaining formatting and unfinished escape
+sequences across appends. Its `append(text)` returns immutable display items, one
+per row (including the newline), with an optional unfinished last row. Unchanged
+items retain object identity; edited rows keep their IDs while their runs are
+replaced. Each run contains literal text and its display style, with no transport
+metadata. Other sources can use this buffer or supply their own display items.
+
+`LiveTerminal` memoizes each line and reuses the existing terminal styles and
+text-run renderer. Only new or changed lines recreate their text elements; old
+history is not reparsed. The item array is still copied and React still traverses
+line references, so updates are not constant-time for arbitrarily large histories.
+A long unfinished line also requires updating that line's runs.
+
+The buffer handles carriage return (`\r`), cursor-up (`ESC[nA`, default one
+row), and erase-line (`ESC[K`, `ESC[1K`, `ESC[2K`: cursor to end, start through
+cursor, or the whole row). Erasing preserves the cursor column. Repeating
+cursor-up and whole-row erase clears a multi-line footer, allowing a logger to
+write a new message and redraw its footer in place. Partial control sequences
+are retained across chunks. Cleared rows remain blank rather than deleting rows.
+This is a limited log display: columns count Unicode code points, without wide
+character/combining-cell, automatic terminal wrapping, or screen/viewport
+emulation. Other cursor and screen-clear commands are not implemented.
+
+Completion is announced without a visible banner;
+failures show a small accessible status below the preserved output. There is no
+automatic scrolling, input, resize, stop control, or full terminal emulation. History is
+unbounded in memory; very large logs will need a future
+retention/virtualization design.
+
+Live-output validation: `pnpm check`, `pnpm test:storybook`, and
+`pnpm build-storybook`.
+
+Terminal stories play stored lists of chunks, delays, and lifecycle events
+without manual clicks. The table beneath each example shows arrived and queued
+items, including literal newlines/escape sequences. Examples cover multi-line
+chunks, lines split across chunks, and ANSI formatting spanning several arrivals.
+The footer story also demonstrates split control sequences, replacing and
+shrinking a two-row footer, clearing it, and retaining earlier log rows.
