@@ -1,6 +1,6 @@
 # Command Center
 
-A minimal React frontend connected to a Bun backend through tRPC. The dummy UI checks the backend status and sends a message to a validated echo mutation. The backend provides terminal command APIs; a reusable live output view and tRPC adapter are available, while application orchestration is not implemented yet.
+A small command runner with a React frontend and authenticated Bun backend. Enter a command, click Run, and follow its streamed output. Select running or finished commands to return to their output, or explicitly Stop a long-lived command.
 
 ## Requirements
 
@@ -25,6 +25,14 @@ PORT=3001 pnpm dev
 ```
 
 Vite also reads `PORT` from its mode-specific `.env` files; a shell `PORT` takes precedence. When running client and backend separately, keep their port settings aligned.
+
+## Running commands
+
+Enter one shell command string, for example `printf '%s\n' 'hello world' | tr 'a-z' 'A-Z'`, then click Run. The app explicitly executes `/bin/sh` with `['-c', command]`; it preserves quotes, arguments, pipes, and redirects without splitting the string or requesting a login shell. Commands inherit the backend working directory and environment. The structured executable/argument API remains available for future direct execution flows.
+
+Use output-only commands: this first UI has no stdin, resize, or terminal emulator controls. Run starts a new backend-owned process; selecting another command, choosing Detached, refreshing, or closing the browser does not stop earlier commands. The command selector includes running and finished commands from the backend and reattaches after a reload. Stop explicitly terminates the selected command. Launch or stream errors preserve the previous output; selecting Detached and reselecting a command retries a failed stream. Metadata refreshes every 1.5 seconds, including visible exit code/signal and stopping status.
+
+Output and metadata are retained in backend memory until restart; there is no disk retention or persisted command history. Large logs consume memory. The UI reuses `CommandOutputSource` and the transport-independent `LiveTerminal` view without introducing a shell dependency in that shared view.
 
 ## Build and run
 
@@ -68,9 +76,9 @@ The client imports `AppRouter` only as a TypeScript type. Backend code stays out
 - `status` query: backend name, runtime, and server timestamp
 - `echo` mutation: trims and validates a message of 1–200 characters, then returns it
 
-TanStack Query manages loading, error, and mutation state in the dummy UI. Command session services use the same tRPC transport and packaging setup.
+TanStack Query manages command metadata and mutations; react-wire stores command text and viewer selection. The app injects a small data/source boundary so its Chromium stories do not load browser authentication or contact a real server.
 
-The UI uses Material UI with its default Emotion styling engine. `src/client/AppProviders.tsx` supplies the shared TanStack Query client, MUI `ThemeProvider`, and `CssBaseline` with native light color-scheme support. Customize the default light palette, system font stack, and component defaults in `src/client/theme.ts`; new MUI components beneath the root receive this theme automatically. The dummy form keeps stable button labels and guards repeated requests without pending-state layout changes.
+The UI uses Material UI with its default Emotion styling engine. `src/client/AppProviders.tsx` supplies the shared TanStack Query client, MUI `ThemeProvider`, and `CssBaseline` with native light color-scheme support. Customize the default light palette, system font stack, and component defaults in `src/client/theme.ts`; new MUI components beneath the root receive this theme automatically. The command form keeps stable Run/Stop labels, reserves feedback space, and guards duplicate requests.
 
 ## Verification
 
@@ -110,7 +118,7 @@ Install Chromium's headless shell once after dependency installation (and again 
 
 The browser test dependencies are `@storybook/addon-vitest` 10.6.9, `vitest` and `@vitest/browser-playwright` 4.1.12, and `playwright` 1.65.1. Vitest 4.1.12's Vite peer range includes Vite 8, and the addon accepts Vitest 4. The setup follows ptpanel's named-project and Chromium approach, without its application preparation or coverage infrastructure. `pnpm test` still runs the existing Bun tests; `pnpm check` retains the existing production verification. Run `pnpm check && pnpm test:storybook` to validate both suites. No backend tests run through Vitest.
 
-Validated with `pnpm check` (42 tests plus the production artifact smoke check), `pnpm test:storybook` (60 Chromium story tests), `pnpm build-storybook`, and dev-server HTTP checks. The static build emits Vite's warning about a Storybook chunk exceeding 500 kB; the build succeeds. These are rendering and interaction tests, not screenshot comparisons.
+Validate with `pnpm check`, `pnpm test:storybook`, and `pnpm build-storybook`. Command runner stories exercise React 19 with react-wire, quoted pipeline submission, duplicate guards, streaming, failures, switching/detachment, Stop, and reattachment. The Bun API suite also runs the app shell adapter through authenticated HTTP/SSE and `CommandOutputSource`, checking incremental output from a safe quoted pipeline and cleaning up its server/processes. The static build emits Vite's warning about a Storybook chunk exceeding 500 kB; the build succeeds. These are rendering and interaction tests, not screenshot comparisons.
 
 Official documentation read for this setup (2026-11-27):
 

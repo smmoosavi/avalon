@@ -121,3 +121,38 @@ test('retention failure reaches the typed SSE client as a terminal error', async
     await instance.close()
   }
 })
+
+test('app shell adapter runs an unchanged quoted pipeline through authenticated API and live output source', async () => {
+  const { shellCommand } = await import('../../client/command-runner/shell-command')
+  const { CommandOutputSource } = await import('../../client/command-output/CommandOutputSource')
+  const instance = createServer({ port: 0 })
+  try {
+    const api = client(new URL('/api/trpc', instance.server.url).href, instance.token)
+    const command = `printf '%s\\n' 'hello quoted world' | tr 'a-z' 'A-Z'; sleep 0.2; printf '%s\\n' 'finished safely'`
+    const { id } = await api.commands.start.mutate(shellCommand(command))
+    const source = new CommandOutputSource(api.commands.output, id)
+    const seen: string[] = []
+    let detach = () => {}
+    let timeout: ReturnType<typeof setTimeout> | undefined
+    try {
+      await new Promise<void>((resolve, reject) => {
+        timeout = setTimeout(() => reject(new Error('Shell output timed out')), 3000)
+        detach = source.subscribe(() => {
+          const snapshot = source.getSnapshot()
+          seen.push(snapshot.items.map(item => item.runs.map(run => run.text).join('')).join(''))
+          if (snapshot.state === 'failed') reject(new Error(snapshot.message))
+          if (snapshot.state === 'completed') resolve()
+        })
+      })
+      expect(seen.some(text => text.includes('HELLO QUOTED WORLD') && !text.includes('finished safely'))).toBe(true)
+      expect(seen.at(-1)).toContain('finished safely')
+      expect(source.getSnapshot()).toMatchObject({ state: 'completed', message: 'Command exited with code 0.' })
+      expect((await api.commands.list.query())[0]).toMatchObject({ executable: '/bin/sh', args: ['-c', command], status: 'exited' })
+    } finally {
+      clearTimeout(timeout)
+      detach()
+    }
+  } finally {
+    await instance.close()
+  }
+})
