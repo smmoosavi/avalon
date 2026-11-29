@@ -66,10 +66,16 @@ Production restarts generate a new token: reopen the latest terminal URL to repl
 ```text
 src/client/       React UI, TanStack Query, typed tRPC client
 src/server/       Bun HTTP listener, tRPC router, embedded asset serving
+src/server/document-store/  Generic JSON documents in memory or caller-owned SQLite
 scripts/dev.ts    Starts and stops Vite and Bun together
 scripts/build.ts  Vite build and single-file Bun bundle
 scripts/smoke.ts  Runs the bundled app from a temporary directory
 ```
+
+The backend [JSON document store](src/server/document-store/README.md) provides
+`get`, `put`, `delete`, and literal-prefix `list` operations with matching memory
+and SQLite behavior. It is available for future consumers; startup and command
+output retention do not use it yet.
 
 The client imports `AppRouter` only as a TypeScript type. Backend code stays out of the browser bundle. The API exposes the command procedures documented below, plus:
 
