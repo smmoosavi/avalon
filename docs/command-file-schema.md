@@ -1,0 +1,179 @@
+# Command files
+
+Proposed v1 user guide. Command-file loading and launching are not implemented
+yet.
+
+Each project contains `commands.yaml`, named `*.commands.yaml` files, or both.
+All are loaded from the project directory without recursive scanning.
+Definitions describe commands; each manual launch creates a separate run.
+Loading files or rendering layouts never starts commands.
+
+## Minimal example
+
+```yaml
+version: 1
+id: checks
+
+commands:
+  test:
+    run:
+      executable: pnpm
+      args: [test]
+```
+
+## Fuller example
+
+```yaml
+version: 1
+id: operations
+title: Operations
+cwd: ~/work/website
+
+commands:
+  login:
+    title: Authenticate
+    inputs:
+      totp:
+        label: Current authentication code
+        secret: true
+    env:
+      APP_PROFILE: production
+    run:
+      executable: example-cli
+      args: [login, --totp, { input: totp }]
+
+  errors:
+    run:
+      shell: 'rg "error|fatal" logs/application.log | head -n 50'
+
+  maintenance:
+    sudo: askpass
+    run:
+      script: scripts/maintenance.sh
+      interpreter: /bin/sh
+
+layout:
+  type: stack
+  id: root
+  options:
+    direction: horizontal
+  items:
+    - size: 2fr
+      content:
+        type: viewer
+        id: login-panel
+        kind: command
+        options:
+          commandId: login
+    - size: 1fr
+      content:
+        type: viewer
+        id: errors-panel
+        kind: command
+        options:
+          commandId: errors
+```
+
+## Paths and identity
+
+- File IDs are unique within a project. Command IDs are local mapping keys.
+  Renaming a file does not change its embedded ID.
+- File `cwd` defaults to its containing directory. Relative values resolve there;
+  absolute paths and leading `~/` are supported.
+- Command `cwd` defaults to file `cwd`; when supplied, it must be relative and
+  resolves against file `cwd`. Parent segments are allowed; this is not a sandbox.
+- `script` is a relative path resolved against the command file's directory,
+  independently of `cwd`. The interpreter receives the resolved absolute script
+  path followed by `args`.
+- No general path interpolation or environment-variable expansion is performed.
+- Bare executable/interpreter names use the target's merged `PATH`; relative
+  paths containing `/` resolve against effective command `cwd`.
+
+## Launch values
+
+- Titles default to their IDs. Arguments default to `[]`.
+- `executable` receives literal argv entries. No splitting, quoting removal,
+  globbing, or variable expansion occurs.
+- `shell` passes its text unchanged to non-login `/bin/sh -c`. Quotes, pipes,
+  redirects, and expansion follow that shell's rules.
+- `script` requires an explicit interpreter, such as `/bin/sh` or `/bin/bash`.
+  It does not depend on the script's executable bit or shebang.
+- `env` overrides inherited backend environment variables for that run. Literal
+  values must be strings; quote YAML booleans and numbers. No removal or `.env`
+  loading is provided.
+
+Every declared input is a required string, collected afresh before each launch.
+Cancel starts nothing. Inputs have no persisted values or defaults; `secret`
+defaults to `false` and masks the prompt when enabled. Preserve leading zeroes.
+If configuration is reloaded while a prompt is open, launch again with a fresh
+prompt.
+
+An `{ input: name }` reference supplies one complete argument or environment
+value. References must name declared inputs. No substitution inside strings is
+supported. For shell commands, pass input through an environment variable:
+
+```yaml
+inputs:
+  totp:
+    label: Current authentication code
+    secret: true
+env:
+  LOGIN_TOTP: { input: totp }
+run:
+  shell: 'example-cli login --totp "$LOGIN_TOTP"'
+```
+
+Supplied inputs are not saved and are redacted from command metadata and
+application logs. Masking does not prevent OS argv inspection or a command
+echoing its own inputs; terminal output is not automatically scrubbed.
+
+## Sudo and execution
+
+With `sudo: askpass`, Command Center runs `sudo -A true` before your command.
+Authentication failure or cancellation prevents the command from starting.
+
+Set `SUDO_ASKPASS` before starting Command Center, or configure sudo’s system
+askpass helper. The native GUI appears on the backend machine and requires an
+available graphical session. A helper is required when authentication needs a
+password. Command-level `env` cannot override `SUDO_ASKPASS` and applies only to
+your command, not the authentication step.
+
+Ordinary sudo calls in scripts can then use cached credentials, subject to local
+sudo policy and expiry. This does not elevate the entire command or renew the
+cache during execution.
+
+All launches are manual. Each launch creates a separate run; repeated launches
+may overlap. There are no `trigger`, `concurrency`, or `lifetime` fields, and no
+automatic retries.
+Detaching a viewer or reloading definitions does not stop existing runs.
+Existing runs remain available in the run list if you remove their definitions.
+
+## Layout
+
+Layouts use `type`, `options`, and `items`. Stacks independently size
+children; grids share explicit tracks and use one-based placements and spans.
+Sizes accept nonnegative `px`/`%` and positive `fr`; gap defaults to 8 pixels and
+spans default to 1. Tabs support horizontal and vertical orientation.
+
+Viewer leaves reference local command IDs, not run UUIDs. A viewer chooses a run
+for that definition; mounting or selecting a tab never launches one. Multiple
+leaves may reference the same command. Only command viewers and the built-in
+`withTitle`/`panel` wrappers are supported in v1.
+
+Without a layout, render commands as horizontal tabs in declaration order,
+labeled by title. All commands remain accessible through the command list even
+when the custom layout omits some.
+
+## File rules
+
+Use one YAML document with `version: 1` and at least one command. IDs must match
+`[a-z][a-z0-9_-]*`. Choose exactly one run form: shell, executable, or script.
+Unknown fields, duplicate keys, custom tags, merge keys, and missing command or
+input references are errors. Values must be JSON-compatible; launch strings and
+inputs cannot contain NUL characters.
+
+Layout node IDs must be unique within the file; tab item IDs must be unique
+within their group. Grid placements and positive spans must fit declared tracks.
+
+Dependencies, readiness, restarts, retry policies, scheduling, secret storage,
+cross-file command references, and a template language are outside v1.
