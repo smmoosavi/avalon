@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { StrictMode, useCallback, useRef, useState } from 'react'
 import { expect, waitFor, within } from 'storybook/test'
-import { LiveTerminal } from './index'
+import { LiveTerminal, type TerminalOutputSnapshot } from './index'
 import { PlaybackItems, StoryPlayback, type PlaybackStep } from './story-playback'
 import { StoryOutputSource } from './story-source'
 
@@ -41,9 +41,11 @@ const formattingSteps: readonly PlaybackStep<Item>[] = [
   delay(), chunk('blue\n\u001b[0mnormal\n\n<script>literal</script>'),
 ]
 
-interface Scenario {
-  first: StoryOutputSource
-  second: StoryOutputSource
+class Scenario {
+  first = new StoryOutputSource()
+  second = new StoryOutputSource()
+  initialOutputSnapshot?: TerminalOutputSnapshot
+  rememberOutput(snapshot: TerminalOutputSnapshot) { this.initialOutputSnapshot ??= snapshot }
 }
 function Example({ scenario, steps }: { scenario: Scenario; steps: readonly PlaybackStep<Item>[] }) {
   const [source, setSource] = useState(scenario.first)
@@ -55,7 +57,11 @@ function Example({ scenario, steps }: { scenario: Scenario; steps: readonly Play
       active.current = scenario.second
       setSource(scenario.second)
     }
-    else if (item.type === 'output') (item.target === 'first' ? scenario.first : active.current).append(item.text)
+    else if (item.type === 'output') {
+      const target = item.target === 'first' ? scenario.first : active.current
+      target.append(item.text)
+      scenario.rememberOutput(target.getSnapshot())
+    }
     else if (item.type === 'detach') setMounted(false)
     else active.current.update({ ...active.current.getSnapshot(), state: item.type, message: item.message })
   }, [scenario, active])
@@ -63,7 +69,7 @@ function Example({ scenario, steps }: { scenario: Scenario; steps: readonly Play
     {mounted && <LiveTerminal source={source} />}
   </StoryPlayback></StrictMode>
 }
-const scenario = (): Scenario => ({ first: new StoryOutputSource(), second: new StoryOutputSource() })
+const scenario = () => new Scenario()
 const terminal = (canvas: ReturnType<typeof within>) => within(canvas.getByRole('region', { name: 'Terminal output' }))
 const arrived = async (canvas: ReturnType<typeof within>, step: number) => {
   await waitFor(() => expect(canvas.getByRole('table', { name: 'Playback items' }).querySelector(`[data-step="${step}"]`)).toHaveAttribute('data-arrived', 'true'), { timeout: 6000 })
@@ -121,7 +127,8 @@ export const IncrementalHistory: StoryObj = {
   play: async ({ canvas }) => {
     const output = canvas.getByRole('region')
     await arrived(canvas, 0)
-    const before = historyScenario.first.getSnapshot()
+    // Capture at delivery: the next chunk may arrive before play resumes on a busy browser.
+    const before = historyScenario.initialOutputSnapshot!
     const completedNodes = Array.from(output.children).slice(0, 1000)
     const mutations: MutationRecord[] = []
     const observer = new MutationObserver(records => mutations.push(...records))

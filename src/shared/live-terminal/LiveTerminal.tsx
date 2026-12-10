@@ -1,31 +1,20 @@
-import { Box } from '@mui/material'
-import { memo, useCallback, useSyncExternalStore } from 'react'
-import { TerminalView } from '../terminal-view'
-import { renderTextRuns } from '../terminal-view/ansi-render'
-import type { TerminalOutputItem, TerminalOutputSource } from './TerminalOutputSource'
+import { useWire } from '@forminator/react-wire'
+import { LiveTerminalCollector } from './LiveTerminalCollector'
+import { LiveTerminalViewer } from './LiveTerminalViewer'
+import { LiveTerminalControl } from './LiveTerminalControl'
+import type { TerminalOutputSource } from './TerminalOutputSource'
 
 export interface LiveTerminalProps {
   source: TerminalOutputSource
   label?: string
 }
 
-const OutputLine = memo(function OutputLine({ item }: { item: TerminalOutputItem }) {
-  return <span>{renderTextRuns(item.runs)}</span>
-})
-
-/** Read-only retained output. The source owns attachment and history. */
-export function LiveTerminal({ source, label = 'Terminal output' }: LiveTerminalProps) {
-  const subscribe = useCallback((listener: () => void) => source.subscribe(listener), [source])
-  const getSnapshot = useCallback(() => source.getSnapshot(), [source])
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot)
-  const status = snapshot.state === 'active' ? '' :
-    snapshot.message ?? (snapshot.state === 'completed' ? 'Output complete.' : 'Output unavailable.')
-  return <Box>
-    <TerminalView role="region" aria-label={label}>{snapshot.items.map(item => <OutputLine key={item.id} item={item} />)}</TerminalView>
-    <Box role="status" aria-live="polite" sx={snapshot.state === 'failed' ?
-      { color: 'error.main', typography: 'caption' } :
-      { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' }}>
-      {status}
-    </Box>
-  </Box>
+/** Convenience composition. Mount collector/control separately to collect while hidden. */
+export function LiveTerminal({ source, label }: LiveTerminalProps) {
+  // Seed retained output for the first render (also useful during SSR).
+  const wire$ = useWire(null, () => source.getSnapshot())
+  return <LiveTerminalControl wire$={wire$}>
+    <LiveTerminalCollector source={source} />
+    <LiveTerminalViewer label={label} />
+  </LiveTerminalControl>
 }

@@ -15,8 +15,8 @@ export type TerminalOutputSnapshot = Readonly<{
 
 /**
  * Snapshots retain identity until changed. Items and runs are immutable.
- * Subscribe attaches a viewer and returns its detach function; detaching never
- * terminates the producer. Notify if the snapshot changes during attachment.
+ * Subscribe attaches a consumer (such as a collector) and returns its detach
+ * function; detaching never terminates the producer. Notify if the snapshot changes during attachment.
  */
 export interface TerminalOutputSource {
   getSnapshot(): TerminalOutputSnapshot
