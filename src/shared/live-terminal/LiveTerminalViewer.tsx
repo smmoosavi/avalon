@@ -4,10 +4,10 @@ import { useWireValue } from '@forminator/react-wire'
 import { TerminalView } from '../terminal-view'
 import { renderTextRuns } from '../terminal-view/ansi-render'
 import type { TerminalOutputItem } from './TerminalOutputSource'
-import { useLiveTerminalWire, type ReadonlyLiveTerminalWire } from './live-terminal-wire'
+import { useLiveTerminalWire, type ReadonlyLiveTerminalOutputWire } from './live-terminal-wire'
 
 export interface LiveTerminalViewerProps {
-  wire$?: ReadonlyLiveTerminalWire
+  wire$?: ReadonlyLiveTerminalOutputWire
   label?: string
 }
 

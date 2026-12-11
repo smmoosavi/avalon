@@ -1,15 +1,18 @@
 import { useWire } from '@forminator/react-wire'
 import type { ReactNode } from 'react'
-import { LiveTerminalContext, type LiveTerminalSnapshot, type LiveTerminalWire } from './live-terminal-wire'
+import {
+  emptySnapshot, LiveTerminalContext,
+  type LiveTerminalSnapshot, type LiveTerminalWire, type TerminalViewFns,
+} from './live-terminal-wire'
 
 export interface LiveTerminalControlProps {
   children: ReactNode
   wire$?: LiveTerminalWire
 }
 
-/** Owns a stable wire, or shares the supplied wire. Does not collect output itself. */
-export function LiveTerminalControl({ children, wire$ }: LiveTerminalControlProps) {
-  // Use the supplied wire directly, allowing prop changes without uplink rewiring.
-  const owned = useWire<LiveTerminalSnapshot>(null, { items: [], state: 'active' })
+/** Provides a stable wire. Logic and collection are supplied by separate components. */
+export function LiveTerminalControl({ wire$, children }: LiveTerminalControlProps) {
+  const owned = useWire<LiveTerminalSnapshot, TerminalViewFns>(null, emptySnapshot)
+  // Resolve directly so changing an explicit wire does not rewire a hook uplink.
   return <LiveTerminalContext value={wire$ ?? owned}>{children}</LiveTerminalContext>
 }

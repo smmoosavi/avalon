@@ -1,9 +1,10 @@
+import { createWire } from '@forminator/react-wire'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { StrictMode, useState } from 'react'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import {
-  createLiveTerminalWire, LiveTerminalCollector, LiveTerminalControl, LiveTerminalViewer,
-  useLiveTerminalWire, type LiveTerminalWire, type TerminalOutputSnapshot,
+  LiveTerminalCollector, LiveTerminalControl, LiveTerminalViewer,
+  useLiveTerminalWire, type LiveTerminalWire, type LiveTerminalSnapshot, type TerminalViewFns, type TerminalOutputSnapshot,
 } from './index'
 import { StoryOutputSource } from './story-source'
 
@@ -26,8 +27,8 @@ function SnapshotExample() {
 }
 export const SnapshotOnly: StoryObj = {
   beforeEach: () => {
-    direct = createLiveTerminalWire(snapshot('Preloaded snapshot'))
-    alternate = createLiveTerminalWire(snapshot('Alternate snapshot'))
+    direct = createWire<LiveTerminalSnapshot, TerminalViewFns>(snapshot('Preloaded snapshot'))
+    alternate = createWire<LiveTerminalSnapshot, TerminalViewFns>(snapshot('Alternate snapshot'))
   },
   render: () => <SnapshotExample />,
   play: async ({ canvas }) => {
@@ -66,7 +67,7 @@ function SeparatedExample() {
 export const CollectWhileViewersUnmounted: StoryObj = {
   beforeEach: () => {
     retained = new StoryOutputSource('initial\n')
-    retainedWire = createLiveTerminalWire()
+    retainedWire = createWire<LiveTerminalSnapshot, TerminalViewFns>(snapshot(''))
   },
   render: () => <SeparatedExample />,
   play: async ({ canvas }) => {
@@ -119,8 +120,8 @@ function OverrideExample() {
 export const ExplicitWireAndStableControl: StoryObj = {
   beforeEach: () => {
     resolved.length = 0
-    contextWire = createLiveTerminalWire(snapshot('Context snapshot'))
-    explicitWire = createLiveTerminalWire()
+    contextWire = createWire<LiveTerminalSnapshot, TerminalViewFns>(snapshot('Context snapshot'))
+    explicitWire = createWire<LiveTerminalSnapshot, TerminalViewFns>(snapshot(''))
     overrideSource = new StoryOutputSource('Explicit source')
   },
   render: () => <OverrideExample />,
@@ -173,8 +174,8 @@ export const SwitchSourceAndWire: StoryObj = {
   beforeEach: () => {
     switchingFirst = new ReentrantSource('first\n')
     switchingSecond = new ReentrantSource('second\n')
-    switchingWire = createLiveTerminalWire()
-    nextWire = createLiveTerminalWire(snapshot('preexisting'))
+    switchingWire = createWire<LiveTerminalSnapshot, TerminalViewFns>(snapshot(''))
+    nextWire = createWire<LiveTerminalSnapshot, TerminalViewFns>(snapshot('preexisting'))
   },
   render: () => <SwitchingExample />,
   play: async ({ canvas }) => {

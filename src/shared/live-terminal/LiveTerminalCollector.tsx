@@ -1,10 +1,10 @@
 import { useLayoutEffect } from 'react'
 import type { TerminalOutputSource } from './TerminalOutputSource'
-import { useLiveTerminalWire, type LiveTerminalWire } from './live-terminal-wire'
+import { useLiveTerminalWire, type LiveTerminalOutputWire } from './live-terminal-wire'
 
 export interface LiveTerminalCollectorProps {
   source: TerminalOutputSource
-  wire$?: LiveTerminalWire
+  wire$?: LiveTerminalOutputWire
 }
 
 /** Publishes final source snapshots without parsing or copying retained rows. */

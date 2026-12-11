@@ -1,25 +1,85 @@
 # Live terminal
 
-`LiveTerminalViewer` renders an immutable `LiveTerminalSnapshot` from a
-`@forminator/react-wire` wire. It has no output source or transport subscription.
-A preloaded snapshot needs no collector:
+One wire connects the control, replaceable logic, collector, and viewers. The
+control provides a stable wire; it contains no execution logic. React owners
+normally create wires with `useWire`:
 
 ```tsx
-import { createLiveTerminalWire, LiveTerminalViewer } from './live-terminal'
+import { useWire } from '@forminator/react-wire'
+import {
+  LiveTerminalControl, LiveTerminalLogic, LiveTerminalCollector, LiveTerminalViewer,
+  type LiveTerminalSnapshot, type TerminalViewFns,
+} from './live-terminal'
 
-const output$ = createLiveTerminalWire({
-  items: [{ id: 0, runs: [{ text: 'Ready\n', style: {} }] }],
-  state: 'completed',
-})
-<LiveTerminalViewer wire$={output$} label="Saved output" />
-// output$.setValue(nextSnapshot) updates the viewer.
+function CommandTerminal({ source, controller }) {
+  const terminal$ = useWire<LiveTerminalSnapshot, TerminalViewFns>(null, () => source.getSnapshot())
+  return <LiveTerminalControl wire$={terminal$}>
+    <LiveTerminalLogic fns={controller} />
+    <LiveTerminalCollector source={source} />
+    <LiveTerminalViewer />
+  </LiveTerminalControl>
+}
 ```
 
-Keep collection mounted independently of a conditional viewer:
+`LiveTerminalControl` can also own its wire when `wire$` is omitted. It creates
+that wire using `useWire` and provides it through one context. An explicit wire
+always wins over context, including when a prop changes. `useLiveTerminalWire()`
+resolves context for custom consumers; without a wire or ancestor it throws.
+
+`LiveTerminalLogic` gets the wire from props or context and attaches the three
+required handlers with `useFn`. Replace that component or its `fns` prop to replace
+behavior while preserving the wire and output. Custom logic components can bind
+`useFn` directly instead. Mount one execution handler per method; additional
+listeners may observe dispatches. Controls and wire creation never bind handlers.
+Mount action logic before offering actions to consumers. Calls without a mounted
+handler follow react-wire's ordinary unhandled-event behavior; a supplied deferred
+will remain pending. Passive viewers need no action logic.
+
+```ts
+import type { Defer } from '../defer'
+
+interface TerminalViewFns {
+  run: (completion?: Defer<void>) => void
+  stop: (completion?: Defer<void>) => void
+  write: (data: string, completion?: Defer<void>) => void
+}
+```
+
+The wire is `Wire<LiveTerminalSnapshot, TerminalViewFns>`. Functions are separate
+from rendered snapshots; output updates do not replace bindings. Dispatches return
+`void`, since react-wire broadcasts to multiple listeners. Completion is optional:
+
+```ts
+import { defer } from '../defer'
+
+terminal$.fns.run()
+const completion = defer()
+terminal$.fns.write('001027\n', completion)
+await completion.promise
+```
+
+The execution logic settles the supplied deferred exactly once with
+`completion?.resolve()` or `completion?.reject(error)`. Observer listeners must
+not settle it. Without a deferred, execution logic owns error reporting. The
+terminal forwards the deferred unchanged and does not wrap or swallow errors.
+
+`run` refers to the associated definition. Owning execution logic collects fresh
+YAML-declared launch inputs and OTP, cancels safely, resolves argv/env, and
+launches. `stop` and `write` target its currently selected execution. The terminal
+knows no YAML, tRPC, command strings, or IDs. `write` forwards the exact string:
+no implicit newline, numeric OTP conversion, logging, or persistence. Backend
+handlers, input forms, prompt detection, keyboard input, resize, and restart are
+outside this module.
+
+## Passive viewing and collection
+
+`LiveTerminalOutputWire` and `ReadonlyLiveTerminalOutputWire` are only narrower
+type aliases for output consumers. An action wire is assignable to either; there
+is no separate output context, hook, factory, or control. `ReadonlyLiveTerminalWire`
+prevents snapshot writes but still exposes actions. Viewers accept the narrower
+readonly type, and collectors accept the narrower writable type.
 
 ```tsx
-import { LiveTerminalControl, LiveTerminalCollector, LiveTerminalViewer } from './live-terminal'
-
 <LiveTerminalControl>
   <LiveTerminalCollector source={source} />
   {visible && <LiveTerminalViewer />}
@@ -27,35 +87,32 @@ import { LiveTerminalControl, LiveTerminalCollector, LiveTerminalViewer } from '
 </LiveTerminalControl>
 ```
 
-`LiveTerminalControl` owns a stable wire across rerenders. Supply `wire$` to share
-an externally owned wire instead. Collector and viewer each accept `wire$`;
-an explicit wire always wins over context. They can be mounted in separate
-subtrees with the same explicit wire. `useLiveTerminalWire()` resolves context
-for custom consumers; without an explicit wire or control ancestor it throws a
-clear error. Viewers also accept `ReadonlyLiveTerminalWire`.
-
-The collector subscribes to `TerminalOutputSource` on mount and publishes its
-final render-ready snapshots, including synchronous replay, completion and
-failure. Existing sources own decoding, ANSI processing and retained history;
-the collector forwards snapshots without cloning rows or reparsing history.
-Snapshots, rows and runs must be immutable and keep identity until changed.
-
-Changing source or wire detaches the old collector subscription and publishes
-the new source snapshot. Late callbacks from a detached subscription are ignored.
-Unmounting a viewer only removes its wire subscription. Unmounting the collector
-never stops a command or clears the wire; the last snapshot remains readable.
-Mount one collector per wire for a single authoritative output; multiple viewers
-can share it. Multiple writers use the wire's usual last-write-wins semantics.
-A control alone does not collect output. Collection continues while viewers are
-hidden only when the collector and its control remain mounted.
-
-For the existing simple usage, `LiveTerminal` owns and composes all three pieces:
+Preloaded output needs no collector or execution logic:
 
 ```tsx
-import { LiveTerminal } from './live-terminal'
-
-<LiveTerminal source={source} label="Command output" />
+const output$ = useWire<LiveTerminalSnapshot>(null, savedSnapshot)
+return <LiveTerminalViewer wire$={output$} label="Saved output" />
 ```
 
-Unmounting this convenience component also unmounts its collector. It retains the
-existing source attachment behavior and leaves command lifetime to the source.
+For specific ownership outside React, use the package's `createWire` directly;
+this module has no wire factories. Explicit wires allow collectors, logic, and
+viewers to live in separate subtrees.
+
+The collector subscribes to `TerminalOutputSource` on mount and publishes final
+render-ready snapshots, including synchronous replay, completion and failure.
+Sources own decoding, ANSI processing and retained history. The collector forwards
+snapshots without cloning rows or reparsing history. Snapshots, rows and runs must
+be immutable and keep identity until changed.
+
+Changing source or wire detaches the old subscription and publishes the new source
+snapshot. Late callbacks from detached subscriptions are ignored. Unmounting a
+viewer only removes its wire subscription. Unmounting logic only removes its
+handlers; it does not cancel already-dispatched work. Neither control, collector,
+nor logic cleanup stops commands or clears snapshots. Mount one collector per wire
+for authoritative output; multiple viewers can share it. Multiple snapshot writers
+have last-write-wins semantics. Collection continues while viewers are hidden when
+the collector and its control remain mounted.
+
+`<LiveTerminal source={source} label="Command output" />` remains the passive
+convenience composition of control, collector, and viewer, using `useWire`. It
+requires no execution adapter. Unmounting it also unmounts its collector.
