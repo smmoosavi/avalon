@@ -1,7 +1,7 @@
 import { createTRPCClient, httpBatchLink, httpSubscriptionLink, splitLink } from '@trpc/client'
 import { EventSource } from 'eventsource'
 import { spawnSync } from 'node:child_process'
-import { copyFile, mkdtemp, rm } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AppRouter } from '../src/server/router'
@@ -12,7 +12,7 @@ let timeout: ReturnType<typeof setTimeout> | undefined
 try {
   const artifact = join(directory, 'command-center')
   await copyFile(join(import.meta.dir, '..', 'command-center'), artifact)
-  for (const args of [['--hel'], ['--port'], ['--port', 'invalid']]) {
+  for (const args of [['--hel'], ['--port'], ['--port', 'invalid'], ['--config-dir'], ['--config-dir=']]) {
     const result = spawnSync(process.execPath, [artifact, ...args], {
       cwd: directory, encoding: 'utf8', timeout: 3000,
     })
@@ -23,9 +23,27 @@ try {
       throw new Error(`Expected a concise CLI error for ${args.join(' ')}`)
     }
   }
-  const child = Bun.spawn([process.execPath, artifact, '--port', '0'], {
+  const xdg = join(directory, 'xdg')
+  await mkdir(join(xdg, 'command-center'), { recursive: true })
+  await writeFile(join(xdg, 'command-center/config.yaml'), 'version: invalid')
+  const selected = join(directory, 'selected')
+  await mkdir(selected)
+  const help = spawnSync(process.execPath, [artifact, '--help'], {
+    cwd: directory, encoding: 'utf8', env: { ...process.env, XDG_CONFIG_HOME: xdg, PORT: 'invalid' }, timeout: 3000,
+  })
+  if (help.status !== 0 || !help.stdout.includes('--config-dir') || help.stderr) throw new Error('CLI help failed')
+  for (const args of [[], ['--config-dir', 'missing'], ['--config-dir', join(xdg, 'command-center/config.yaml')]]) {
+    const result = spawnSync(process.execPath, [artifact, '--port', '0', ...args], {
+      cwd: directory, encoding: 'utf8', env: { ...process.env, XDG_CONFIG_HOME: xdg }, timeout: 3000,
+    })
+    if (result.error || result.status !== 1 || result.stdout || !result.stderr.startsWith('Error: ') ||
+        !result.stderr.includes(args.length ? args[1]! : 'config.yaml')) throw new Error('Startup configuration selection failed')
+  }
+  await mkdir(join(selected, 'projects/smoke'), { recursive: true })
+  await writeFile(join(selected, 'projects/smoke/commands.yaml'), 'version: 1\nid: smoke\ncommands:\n  never:\n    run:\n      shell: touch discovery-executed\n')
+  const child = Bun.spawn([process.execPath, artifact, '--port', '0', '--config-dir', './selected'], {
     cwd: directory,
-    env: { ...process.env, PORT: 'invalid-to-check-cli-precedence' },
+    env: { ...process.env, PORT: 'invalid-to-check-cli-precedence', XDG_CONFIG_HOME: xdg },
     stdout: 'pipe', stderr: 'inherit',
   })
   server = child
@@ -43,6 +61,8 @@ try {
     } finally {
       reader.releaseLock()
     }
+    if (await Bun.file(join(directory, 'discovery-executed')).exists() ||
+        await Bun.file(join(selected, 'projects/smoke/discovery-executed')).exists()) throw new Error('Discovery executed a command')
     const url = launch[1]!
     const token = launch[2]!
     const page = await fetch(url)

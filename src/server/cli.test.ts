@@ -29,3 +29,10 @@ test('help accepts long and short flags without requiring a valid port', () => {
   expect(readLaunchOptions(3033, ['--help'], 'invalid')).toEqual({ help: true })
   expect(readLaunchOptions(3033, ['-h'], 'invalid')).toEqual({ help: true })
 })
+
+test('selects a config directory without changing port precedence', () => {
+  expect(readLaunchOptions(3033, ['--config-dir', './custom', '-p', '0'], 'invalid'))
+    .toEqual({ help: false, port: 0, configDir: './custom' })
+  expect(() => readLaunchOptions(3033, ['--config-dir'], undefined)).toThrow()
+  expect(() => readLaunchOptions(3033, ['--config-dir='], undefined)).toThrow('must not be empty')
+})

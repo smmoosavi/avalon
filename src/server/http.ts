@@ -3,6 +3,7 @@ import { createAssetHandler, type EmbeddedAssets } from './assets'
 import { appRouter } from './router'
 import { createAccessGuard, protectResponse } from './access'
 import { formatHelp, readLaunchOptions } from './cli'
+import { discoverConfiguration, formatDiscoveryDiagnostic, selectConfigurationDirectory } from './configuration/discovery'
 import { CommandManager } from './commands/manager'
 import type { OutputStore } from './commands/output-store'
 
@@ -55,7 +56,7 @@ export function createServer(options: ServerOptions = {}) {
   }
 }
 
-export function startServer(options: ServerOptions = {}) {
+export async function startServer(options: ServerOptions = {}) {
   const defaultPort = options.development ? 3000 : 3033
   let launch: ReturnType<typeof readLaunchOptions>
   try {
@@ -68,6 +69,12 @@ export function startServer(options: ServerOptions = {}) {
   }
   if (launch.help) {
     console.log(formatHelp(defaultPort))
+    return
+  }
+  const configuration = await discoverConfiguration(selectConfigurationDirectory(launch.configDir))
+  if (!configuration.ok) {
+    for (const error of configuration.errors) console.error(`Error: ${formatDiscoveryDiagnostic(error)}`)
+    process.exitCode = 1
     return
   }
   const instance = createServer({

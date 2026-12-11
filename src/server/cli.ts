@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util'
 
-type LaunchOptions = { help: true; port?: never } | { help: false; port: number }
+type LaunchOptions = { help: true; port?: never } | { help: false; port: number; configDir?: string }
 
 export function readLaunchOptions(defaultPort = 3033, args = process.argv.slice(2), envPort = Bun.env.PORT): LaunchOptions {
   const { values } = parseArgs({
@@ -8,6 +8,7 @@ export function readLaunchOptions(defaultPort = 3033, args = process.argv.slice(
     options: {
       port: { type: 'string', short: 'p' },
       help: { type: 'boolean', short: 'h' },
+      'config-dir': { type: 'string' },
     },
     strict: true,
     allowPositionals: false,
@@ -17,7 +18,8 @@ export function readLaunchOptions(defaultPort = 3033, args = process.argv.slice(
   if (!/^\d+$/.test(value) || Number(value) > 65535) {
     throw new Error('Port must be an integer between 0 and 65535.')
   }
-  return { help: false, port: Number(value) }
+  if (values['config-dir'] === '') throw new Error('Configuration directory must not be empty.')
+  return { help: false, port: Number(value), ...(values['config-dir'] === undefined ? {} : { configDir: values['config-dir'] }) }
 }
 
 export function formatHelp(defaultPort = 3033): string {
@@ -25,9 +27,12 @@ export function formatHelp(defaultPort = 3033): string {
 
 Options:
   -p, --port <number>  Listen on this port (default: ${defaultPort}; 0 selects an available port)
+      --config-dir <path>  Configuration directory (replaces the default; must exist)
   -h, --help           Show this help and exit
 
 Environment:
+  XDG_CONFIG_HOME     Default config: $XDG_CONFIG_HOME/command-center
+                      Fallback: ~/.config/command-center
   PORT                Override the default port; --port takes precedence
 
 The server binds to 127.0.0.1 and prints a token URL for browser access.`

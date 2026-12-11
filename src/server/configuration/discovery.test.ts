@@ -1,0 +1,122 @@
+import { afterEach, expect, test } from 'bun:test'
+import { mkdir, mkdtemp, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { MAX_FILE_BYTES } from '../../shared/command-configuration'
+import { discoverConfiguration, selectConfigurationDirectory } from './discovery'
+
+const temporary: string[] = []
+afterEach(async () => { await Promise.all(temporary.splice(0).map(path => rm(path, { recursive: true, force: true }))) })
+async function fixture() {
+  const root = await mkdtemp(join(tmpdir(), 'configuration-test-'))
+  temporary.push(root)
+  return root
+}
+async function write(path: string, text: string) {
+  await mkdir(dirname(path), { recursive: true })
+  await writeFile(path, text)
+}
+const command = (id: string) => `version: 1\nid: ${id}\ncommands:\n  test:\n    run:\n      shell: touch discovery-must-not-execute\n`
+const load = (directory: string, home?: string) => discoverConfiguration({ directory, explicit: true }, { home })
+
+test('resolves XDG, home fallback, relative CLI paths and explicit replacement with isolated defaults', () => {
+  const context = { cwd: '/launch', home: '/home/example', env: { XDG_CONFIG_HOME: '/xdg' } }
+  expect(selectConfigurationDirectory(undefined, context)).toEqual({ directory: '/xdg/command-center', explicit: false })
+  expect(selectConfigurationDirectory(undefined, { ...context, env: {} }).directory).toBe('/home/example/.config/command-center')
+  expect(selectConfigurationDirectory(undefined, { ...context, env: { XDG_CONFIG_HOME: '' } }).directory).toBe('/home/example/.config/command-center')
+  expect(selectConfigurationDirectory(undefined, { ...context, env: { XDG_CONFIG_HOME: './relative' } }).directory).toBe('/home/example/.config/command-center')
+  expect(selectConfigurationDirectory('./custom', context)).toEqual({ directory: '/launch/custom', explicit: true })
+  expect(selectConfigurationDirectory('/other', context).directory).toBe('/other')
+})
+
+test('absent default and optional config are empty without creating anything; explicit roots must be directories', async () => {
+  const root = await fixture()
+  const absent = join(root, 'absent')
+  expect(await discoverConfiguration({ directory: absent, explicit: false })).toEqual({ ok: true, value: { directory: absent, projects: [] } })
+  expect(await stat(absent).catch(() => undefined)).toBeUndefined()
+  expect((await load(absent)).ok).toBe(false)
+  expect(await load(root)).toEqual({ ok: true, value: { directory: root, projects: [] } })
+  await write(join(root, 'file'), 'text')
+  for (const explicit of [true, false]) {
+    const result = await discoverConfiguration({ directory: join(root, 'file'), explicit })
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.errors[0].code).toBe('io')
+  }
+})
+
+test('combines local and external projects, both filenames, sorted IDs/filenames, and literal path bases without executing', async () => {
+  const root = await fixture()
+  const config = join(root, 'config')
+  const home = join(root, 'home')
+  const absolute = join(root, 'absolute')
+  await write(join(config, 'projects/zeta/z.commands.yaml'), command('z'))
+  await write(join(config, 'projects/zeta/commands.yaml'), command('main'))
+  await write(join(config, 'projects/zeta/a.commands.yaml'), command('a'))
+  await write(join(config, 'projects/zeta/nested/commands.yaml'), 'invalid: yaml')
+  await write(join(config, 'projects/zeta/ignored.yaml'), 'invalid: yaml')
+  await write(join(config, 'projects/zeta/commands.yml'), 'invalid: yaml')
+  await write(join(config, 'projects/zeta/archive.commands.yaml/commands.yaml'), 'invalid: yaml')
+  await write(join(config, 'projects/not-a-project'), 'ignored')
+  await write(join(config, 'relative/commands.yaml'), command('relative'))
+  await write(join(home, 'external/commands.yaml'), command('home'))
+  await write(join(absolute, 'commands.yaml'), command('absolute'))
+  await write(join(config, 'config.yaml'), `version: 1\nprojects:\n  gamma:\n    path: ~//external\n  beta:\n    path: ${absolute}\n  alpha:\n    path: ./relative\n`)
+  const result = await load(config, home)
+  expect(result.ok).toBe(true)
+  if (!result.ok) throw new Error(JSON.stringify(result.errors))
+  expect(result.value.projects.map(p => p.id)).toEqual(['alpha', 'beta', 'gamma', 'zeta'])
+  expect(result.value.projects.map(p => p.directory)).toEqual([join(config, 'relative'), absolute, join(home, 'external'), join(config, 'projects/zeta')])
+  expect(result.value.projects[3].files.map(f => f.document.id)).toEqual(['a', 'main', 'z'])
+  expect(result.value.projects[3].files[0].filename).toBe(join(config, 'projects/zeta/a.commands.yaml'))
+  expect(result.value.projects[3].files[0].document.commands.test.run).toEqual({ shell: 'touch discovery-must-not-execute' })
+  expect(await load(config, home)).toEqual(result)
+  expect(await stat(join(config, 'projects/zeta/discovery-must-not-execute')).catch(() => undefined)).toBeUndefined()
+})
+
+test('rejects duplicate project IDs, duplicate embedded file IDs, and invalid local IDs', async () => {
+  const root = await fixture()
+  await write(join(root, 'projects/local/commands.yaml'), command('same'))
+  await write(join(root, 'projects/local/other.commands.yaml'), command('same'))
+  await mkdir(join(root, 'projects/Invalid'), { recursive: true })
+  await write(join(root, 'config.yaml'), 'version: 1\nprojects:\n  local:\n    path: ./elsewhere\n')
+  const result = await load(root)
+  expect(result.ok).toBe(false)
+  if (result.ok) return
+  expect(result.errors.map(e => e.code)).toEqual(['schema', 'duplicate', 'duplicate'])
+  expect(result.errors[2].message).toContain('first defined in')
+})
+
+test('unavailable external roots, local symlinks, and ordinary IO failures have paths and diagnostics', async () => {
+  const root = await fixture()
+  await write(join(root, 'file'), 'not a directory')
+  await mkdir(join(root, 'projects'))
+  await symlink(join(root, 'gone'), join(root, 'projects/broken'))
+  await write(join(root, 'config.yaml'), 'version: 1\nprojects:\n  absent:\n    path: missing\n  file:\n    path: file\n')
+  const result = await load(root)
+  expect(result.ok).toBe(false)
+  if (result.ok) return
+  expect(result.errors).toHaveLength(3)
+  expect(result.errors.every(e => e.code === 'io' && e.filename.startsWith(root))).toBe(true)
+})
+
+test('preserves YAML and schema diagnostics for config and command files', async () => {
+  const root = await fixture()
+  await write(join(root, 'config.yaml'), 'version: 1\nversion: 1\n')
+  let result = await load(root)
+  expect(result.ok).toBe(false)
+  if (!result.ok) expect(result.errors[0]).toMatchObject({ filename: join(root, 'config.yaml'), code: 'yaml', line: 2 })
+  await rm(join(root, 'config.yaml'))
+  await write(join(root, 'projects/local/commands.yaml'), 'version: 1\nid: invalid!\ncommands: {}\n')
+  result = await load(root)
+  expect(result.ok).toBe(false)
+  if (!result.ok) expect(result.errors[0]).toMatchObject({ code: 'schema', path: ['id'], line: 2 })
+})
+
+test('rejects oversized definitions before parsing and ignores matching directories', async () => {
+  const root = await fixture()
+  await write(join(root, 'projects/local/commands.yaml'), ' '.repeat(MAX_FILE_BYTES + 1))
+  await mkdir(join(root, 'projects/local/directory.commands.yaml'))
+  const result = await load(root)
+  expect(result.ok).toBe(false)
+  if (!result.ok) expect(result.errors.map(e => e.code)).toEqual(['limit'])
+})

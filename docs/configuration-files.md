@@ -1,7 +1,7 @@
 # Configuration files
 
-V1 schema and pure text parsing are implemented; application configuration
-loading remains proposed. See the [boundary API](../src/shared/command-configuration/README.md).
+V1 schema, strict YAML parsing, directory discovery and startup loading are
+implemented. Definition-based launching, Reload and saved preferences remain proposed. See the [boundary API](../src/shared/command-configuration/README.md).
 
 Keep each project’s command files and supporting scripts together.
 
@@ -22,7 +22,8 @@ Keep each project’s command files and supporting scripts together.
 Each immediate directory under `projects/` is a project. Its directory name is
 its project ID. Load immediate `commands.yaml` and `*.commands.yaml` files,
 without recursive scanning. Both forms may coexist; all discovered files are
-loaded. Supporting files can use subdirectories. No `project.yaml` is needed.
+loaded in deterministic filename order; projects are ordered by ID. Supporting
+files can use subdirectories. No `project.yaml` is needed.
 
 See [Command files](command-file-schema.md) for YAML fields and examples.
 
@@ -59,12 +60,14 @@ command-center --config-dir ~/my-command-center
 ```
 
 The default directory is `$XDG_CONFIG_HOME/command-center`, falling back to
-`~/.config/command-center`. An explicit `--config-dir` replaces the default;
+`~/.config/command-center` when XDG_CONFIG_HOME is empty or not absolute. An explicit `--config-dir` replaces the default;
 directories are not merged. Relative CLI paths resolve against the launch
 directory.
 
 A missing default configuration opens an empty project list. An explicitly
 selected directory must exist. Loading configuration never executes commands.
+
+The following Reload behavior is planned; restart the server to rediscover files today.
 
 Use Reload configuration after editing files. Invalid changes show errors and
 leave the previous configuration active. Existing runs continue and remain
@@ -76,7 +79,7 @@ or scripts produce an error when you run that command.
 
 ## Application state
 
-UI preferences are stored in
+Planned: UI preferences will be stored in
 `$XDG_STATE_HOME/command-center/state.sqlite`, falling back to
 `~/.local/state/command-center/state.sqlite`. Custom configuration directories
 do not change this location.

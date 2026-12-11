@@ -1,7 +1,7 @@
 # Command configuration: implementation proposal
 
-Status: v1 schemas and pure text parsers implemented; configuration loading and
-definition-based execution remain proposed. User-facing format and behavior are specified in
+Status: v1 schemas, strict parsing and startup discovery/loading implemented;
+command path resolution, active snapshots, reload and definition-based execution remain proposed. User-facing format and behavior are specified in
 [Configuration files](configuration-files.md) and
 [Command files](command-file-schema.md).
 
@@ -137,7 +137,9 @@ type CommandFile = {
 Step 1 is delivered in the [boundary module](../src/shared/command-configuration/README.md),
 using fluent ArkType and an AST-based YAML parser. The module notes document the
 Bun parser assessment, diagnostic locations and explicit resource budgets. No
-discovery, path resolution, persistence or execution is included.
+path resolution, persistence or execution is included in that shared module.
+Backend [discovery](../src/server/configuration/discovery.ts) adds directory
+selection, filesystem loading and cross-file/project identity checks.
 
 Reject unsupported versions, unknown fields, duplicate YAML keys, custom tags,
 merge keys, non-JSON values, invalid run unions, and missing references. Bound

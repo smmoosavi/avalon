@@ -1,7 +1,7 @@
 # Command configuration feature
 
-Status: step 1 implemented (schemas, pure text parsing and validation).
-Discovery and execution are not implemented. Work in the order below. Parsing
+Status: steps 1–2 implemented (schemas, strict parsing, CLI configuration selection
+and project discovery). Definition-based execution and reload are not implemented. Work in the order below. Parsing
 and discovery can start independently; launch integration requires the
 [execution prerequisites](command-execution-prerequisites.md).
 
@@ -38,17 +38,22 @@ required an AST-capable dependency to retain the documented contract.
 Projects can live under the default home directory or reference external
 directories. Discovery must load both supported command filenames consistently.
 
-- [ ] Add `--config-dir`, XDG/default directory resolution, and optional
+- [x] Add `--config-dir`, XDG/default directory resolution, and optional
   `config.yaml` loading. An explicit directory replaces the default.
-- [ ] Discover immediate local project directories and external registrations;
+- [x] Discover immediate local project directories and external registrations;
   reject duplicate project IDs and unavailable project roots.
-- [ ] Load immediate `commands.yaml` and `*.commands.yaml` files together without
+- [x] Load immediate `commands.yaml` and `*.commands.yaml` files together without
   recursive scanning. Reject duplicate file IDs within a project.
-- [ ] Support documented relative, absolute, and leading `~/` registration
+- [x] Support documented relative, absolute, and leading `~/` registration
   paths. A missing default configuration produces an empty project list;
   an explicitly selected directory must exist.
-- [ ] Use deterministic project/file ordering and verify local, external,
+- [x] Use deterministic project/file ordering and verify local, external,
   mixed-filename, empty, and invalid configurations. Discovery executes nothing.
+
+Delivered backend API: [discovery module](../../src/server/configuration/discovery.ts).
+Startup validates the selected configuration before listening. The discovery result
+retains parsed documents and absolute source paths for later snapshot integration;
+command cwd/script resolution, active snapshots and reload are still deferred.
 
 ## 3. Working directories and supporting scripts
 

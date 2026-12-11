@@ -1,7 +1,7 @@
 # Command files
 
-V1 schema and pure text parsing are implemented; application discovery, loading
-and launching remain proposed. See the [boundary API](../src/shared/command-configuration/README.md).
+V1 schema, strict parsing and startup discovery/loading are implemented;
+definition-based launching and reload remain proposed. See the [boundary API](../src/shared/command-configuration/README.md).
 
 Each project contains `commands.yaml`, named `*.commands.yaml` files, or both.
 All are loaded from the project directory without recursive scanning.
