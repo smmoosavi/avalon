@@ -1,12 +1,14 @@
 import { initTRPC, tracked } from '@trpc/server'
-import { z } from 'zod'
+import { type } from 'arktype'
 import type { CommandManager } from './commands/manager'
 
 const t = initTRPC.context<{ commands: CommandManager }>().create({
   sse: { ping: { enabled: true, intervalMs: 10_000 } },
 })
-const id = z.string().uuid()
-const size = { cols: z.number().int().min(1).max(1000), rows: z.number().int().min(1).max(1000) }
+const id = type('string.uuid')
+const dimension = type.number.divisibleBy(1).atLeast(1).atMost(1000)
+const size = { cols: dimension, rows: dimension }
+const sequence = type.number.divisibleBy(1).atLeast(0).atMost(Number.MAX_SAFE_INTEGER)
 
 export const appRouter = t.router({
   status: t.procedure.query(() => ({
@@ -15,31 +17,31 @@ export const appRouter = t.router({
     time: new Date().toISOString(),
   })),
   echo: t.procedure
-    .input(z.object({ message: z.string().trim().min(1).max(200) }))
+    .input(type({ message: type.string.pipe(value => value.trim()).pipe(type.string.atLeastLength(1).atMostLength(200)) }).onUndeclaredKey('delete'))
     .mutation(({ input }) => ({ message: input.message })),
   commands: t.router({
-    start: t.procedure.input(z.object({
-      executable: z.string().min(1),
-      args: z.array(z.string()).optional(),
-      cwd: z.string().min(1).optional(),
-      label: z.string().min(1).optional(),
-      cols: size.cols.optional(), rows: size.rows.optional(),
-    })).mutation(({ ctx, input }) => ctx.commands.start(input)),
+    start: t.procedure.input(type({
+      executable: type.string.atLeastLength(1),
+      args: type.string.array().or(type.undefined).optional(),
+      cwd: type.string.atLeastLength(1).or(type.undefined).optional(),
+      label: type.string.atLeastLength(1).or(type.undefined).optional(),
+      cols: size.cols.or(type.undefined).optional(), rows: size.rows.or(type.undefined).optional(),
+    }).onUndeclaredKey('delete')).mutation(({ ctx, input }) => ctx.commands.start(input)),
     list: t.procedure.query(({ ctx }) => ctx.commands.list()),
-    output: t.procedure.input(z.object({
+    output: t.procedure.input(type({
       id,
-      afterSequence: z.number().int().nonnegative().optional(),
-      lastEventId: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().nonnegative()).optional(),
-    })).subscription(async function* ({ ctx, input, signal }) {
+      afterSequence: sequence.or(type.undefined).optional(),
+      lastEventId: type.string.matching(/^\d+$/).pipe(Number).pipe(sequence).or(type.undefined).optional(),
+    }).onUndeclaredKey('delete')).subscription(async function* ({ ctx, input, signal }) {
       for await (const event of ctx.commands.output(input.id, input.lastEventId ?? input.afterSequence ?? 0, signal)) {
         yield tracked(String(event.sequence), event)
       }
     }),
-    write: t.procedure.input(z.object({ id, data: z.string().max(64 * 1024) }))
+    write: t.procedure.input(type({ id, data: type.string.atMostLength(64 * 1024) }).onUndeclaredKey('delete'))
       .mutation(({ ctx, input }) => { ctx.commands.write(input.id, input.data); return { ok: true } }),
-    resize: t.procedure.input(z.object({ id, ...size }))
+    resize: t.procedure.input(type({ id, ...size }).onUndeclaredKey('delete'))
       .mutation(({ ctx, input }) => { ctx.commands.resize(input.id, input.cols, input.rows); return { ok: true } }),
-    stop: t.procedure.input(z.object({ id }))
+    stop: t.procedure.input(type({ id }).onUndeclaredKey('delete'))
       .mutation(({ ctx, input }) => { ctx.commands.stop(input.id); return { ok: true } }),
   }),
 })

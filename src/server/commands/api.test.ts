@@ -33,6 +33,37 @@ function output(api: Client, id: string, afterSequence = 0, lastEventId?: string
 const decode = (events: CommandEvent[]) => Buffer.concat(events.flatMap((event) =>
   event.type === 'output' ? [Buffer.from(event.data, 'base64')] : [])).toString()
 
+test('rejects invalid command inputs and replay cursors before running commands', async () => {
+  const instance = createServer({ port: 0 })
+  try {
+    const api = client(new URL('/api/trpc', instance.server.url).href, instance.token)
+    for (const input of [
+      { executable: '' },
+      { executable: 'echo', cwd: '' },
+      { executable: 'echo', label: '' },
+      ...[0, 1001, 1.5].flatMap(value => [
+        { executable: 'echo', cols: value },
+        { executable: 'echo', rows: value },
+      ]),
+    ]) {
+      await expect(api.commands.start.mutate(input)).rejects.toMatchObject({ data: { code: 'BAD_REQUEST' } })
+    }
+    const id = crypto.randomUUID()
+    await expect(api.commands.stop.mutate({ id: 'invalid' })).rejects.toMatchObject({ data: { code: 'BAD_REQUEST' } })
+    await expect(api.commands.write.mutate({ id, data: 'x'.repeat(64 * 1024 + 1) }))
+      .rejects.toMatchObject({ data: { code: 'BAD_REQUEST' } })
+    for (const cursor of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1]) {
+      await expect(output(api, id, cursor)).rejects.toMatchObject({ data: { code: 'BAD_REQUEST' } })
+    }
+    for (const cursor of ['', '-1', '1.5', '1e2', String(Number.MAX_SAFE_INTEGER + 1)]) {
+      await expect(output(api, id, 0, cursor)).rejects.toMatchObject({ data: { code: 'BAD_REQUEST' } })
+    }
+    expect(instance.commands.list()).toEqual([])
+  } finally {
+    await instance.close()
+  }
+})
+
 test('all six authenticated APIs work over HTTP and SSE, with finished output replay and cursors', async () => {
   const instance = createServer({ port: 0 })
   try {
