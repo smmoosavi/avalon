@@ -1,7 +1,7 @@
 # Command files
 
-Proposed v1 user guide. Command-file loading and launching are not implemented
-yet.
+V1 schema and pure text parsing are implemented; application discovery, loading
+and launching remain proposed. See the [boundary API](../src/shared/command-configuration/README.md).
 
 Each project contains `commands.yaml`, named `*.commands.yaml` files, or both.
 All are loaded from the project directory without recursive scanning.
@@ -171,6 +171,12 @@ Use one YAML document with `version: 1` and at least one command. IDs must match
 Unknown fields, duplicate keys, custom tags, merge keys, and missing command or
 input references are errors. Values must be JSON-compatible; launch strings and
 inputs cannot contain NUL characters.
+
+The parser accepts YAML 1.2 core values and standard JSON-compatible tags (for
+example `!!str`). Files are limited to 1 MiB of UTF-8, 64 field/index levels and
+20,000 values. Bounded aliases are supported (100 expanded occurrences); cycles
+are rejected. Lexer/CST limits also constrain parsing before value conversion.
+Errors include filename, field path and source location where available.
 
 Layout node IDs must be unique within the file; tab item IDs must be unique
 within their group. Grid placements and positive spans must fit declared tracks.

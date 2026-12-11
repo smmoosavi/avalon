@@ -1,7 +1,7 @@
 # Command configuration: implementation proposal
 
-Status: proposed v1; configuration loading and definition-based execution are
-not implemented. User-facing format and behavior are specified in
+Status: v1 schemas and pure text parsers implemented; configuration loading and
+definition-based execution remain proposed. User-facing format and behavior are specified in
 [Configuration files](configuration-files.md) and
 [Command files](command-file-schema.md).
 
@@ -133,6 +133,11 @@ type CommandFile = {
 ```
 
 ## Validation and implementation boundary
+
+Step 1 is delivered in the [boundary module](../src/shared/command-configuration/README.md),
+using fluent ArkType and an AST-based YAML parser. The module notes document the
+Bun parser assessment, diagnostic locations and explicit resource budgets. No
+discovery, path resolution, persistence or execution is included.
 
 Reject unsupported versions, unknown fields, duplicate YAML keys, custom tags,
 merge keys, non-JSON values, invalid run unions, and missing references. Bound

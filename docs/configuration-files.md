@@ -1,6 +1,7 @@
 # Configuration files
 
-Proposed v1 user guide. Configuration loading is not implemented yet.
+V1 schema and pure text parsing are implemented; application configuration
+loading remains proposed. See the [boundary API](../src/shared/command-configuration/README.md).
 
 Keep each project’s command files and supporting scripts together.
 

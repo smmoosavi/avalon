@@ -1,7 +1,8 @@
 # Command configuration feature
 
-Status: not implemented. Work in the order below. Parsing and discovery can
-start independently; launch integration requires the
+Status: step 1 implemented (schemas, pure text parsing and validation).
+Discovery and execution are not implemented. Work in the order below. Parsing
+and discovery can start independently; launch integration requires the
 [execution prerequisites](command-execution-prerequisites.md).
 
 References: [configuration guide](../configuration-files.md),
@@ -13,16 +14,24 @@ References: [configuration guide](../configuration-files.md),
 Users author YAML, while the application needs validated definitions with useful
 errors. This boundary must work without launching commands or saving state.
 
-- [ ] Implement versioned schemas for `config.yaml` and command files, matching
+- [x] Implement versioned schemas for `config.yaml` and command files, matching
   the proposal's TypeScript shape and existing layout types.
-- [ ] Parse one YAML document; reject unknown fields, duplicate keys, custom
+- [x] Parse one YAML document; reject unknown fields, duplicate keys, custom
   tags, merge keys, invalid run unions, and unsupported versions.
-- [ ] Validate IDs, input/command references, environment values, and layout
+- [x] Validate IDs, input/command references, environment values, and layout
   geometry. Bound file size, nesting, and alias expansion.
-- [ ] Apply documented defaults and preserve command declaration order. Report
+- [x] Apply documented defaults and preserve command declaration order. Report
   filename and source location for errors.
-- [ ] Verify minimal/full examples and representative invalid files, including
+- [x] Verify minimal/full examples and representative invalid files, including
   duplicate IDs, missing references, and invalid layout placements.
+
+Delivered boundary API and Bun YAML findings: [module notes](../../src/shared/command-configuration/README.md).
+Validation covers local references, IDs, JSON compatibility, geometry,
+normalization and declaration order. The AST-based text parser enforces strict
+YAML policy, byte/token/nesting/alias budgets and reports source locations where
+available. Tests cover guide examples and parser-policy/resource cases. Bun's
+built-in YAML parser was probed first; its loss of duplicate/tag/merge syntax
+required an AST-capable dependency to retain the documented contract.
 
 ## 2. Configuration directory and project discovery
 
