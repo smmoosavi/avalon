@@ -1,3 +1,5 @@
+import { ActiveConfiguration } from '../configuration/active'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { expect, test } from 'bun:test'
 import { createTRPCClient, httpBatchLink, httpSubscriptionLink, splitLink } from '@trpc/client'
 import { EventSource } from 'eventsource'
@@ -189,7 +191,6 @@ test('app shell adapter runs an unchanged quoted pipeline through authenticated 
 })
 
 test('raw launches merge inherited env, resolve relative PATH and retain only redacted metadata', async () => {
-  const { mkdtemp, mkdir, writeFile, rm } = await import('node:fs/promises')
   const root = await mkdtemp('/tmp/command-env-')
   const instance = createServer({ port: 0 })
   try {
@@ -231,3 +232,149 @@ test('invalid launch values and spawn failures leave no run or input-bearing err
     await instance.close()
   }
 })
+
+const definitions = `version: 1
+id: tasks
+cwd: work
+commands:
+  literal:
+    inputs: { code: { label: Code }, text: { label: Text, secret: true } }
+    env: { CODE: { input: code }, PATH: bin }
+    run: { executable: probe, args: [{ input: text }, { input: code }, { input: text }] }
+  shell:
+    inputs: { code: { label: Code } }
+    env: { CODE: { input: code } }
+    run: { shell: 'printf "%s" "$CODE" | cat' }
+  script:
+    inputs: { code: { label: Code } }
+    run: { interpreter: /bin/sh, script: task.sh, args: [{ input: code }] }
+  wait:
+    run: { shell: 'printf ready; read -r line; printf finished' }
+  missing:
+    inputs: { path: { label: Path } }
+    env: { PATH: { input: path } }
+    run: { executable: sh }
+`
+
+async function withDefinitions(run: (api: Client, directory: string, root: string, server: ReturnType<typeof createServer>) => Promise<void>) {
+  const directory = await mkdtemp('/tmp/command-definitions-')
+  const root = directory + '/projects/site'
+  const configuration = new ActiveConfiguration({ directory, explicit: true })
+  const instance = createServer({ port: 0, configuration })
+  try {
+    await mkdir(root + '/work/bin', { recursive: true })
+    await writeFile(root + '/commands.yaml', definitions)
+    await writeFile(root + '/work/bin/probe', '#!/bin/sh\nprintf "%s|%s|%s|%s" "$CODE" "$1" "$2" "$3"', { mode: 0o700 })
+    await writeFile(root + '/task.sh', 'printf "%s|%s|%s" "$0" "$PWD" "$1"')
+    expect(await configuration.reload()).toMatchObject({ ok: true })
+    await run(client(new URL('/api/trpc', instance.server.url).href, instance.token), directory, root, instance)
+  } finally {
+    await instance.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+}
+
+test('definition APIs require authentication and reject malformed, stale, removed and mismatched requests safely', () =>
+  withDefinitions(async (api, directory, _root, server) => {
+    const { revision } = await api.definitions.list.query()
+    for (const action of ['list', 'reload', 'launch']) {
+      const response = await fetch(new URL('/api/trpc/definitions.' + action, server.server.url), {
+        method: action === 'list' ? 'GET' : 'POST',
+      })
+      expect(response.status).toBe(401)
+    }
+    const malformed = await fetch(new URL('/api/trpc/definitions.launch', server.server.url), {
+      method: 'POST', headers: { Authorization: 'Bearer ' + server.token, 'Content-Type': 'application/json' },
+      body: '{"inputs":{"code":private}}',
+    })
+    expect(malformed.status).toBe(400)
+    expect(await malformed.text()).not.toContain('private')
+    const definition = { directory, projectId: 'site', fileId: 'tasks', commandId: 'shell' }
+    const request = { definition, revision, inputs: { code: 'private' } }
+    const invalid = [
+      null, {}, { ...request, revision: crypto.randomUUID() }, { ...request, extra: 'private' },
+      ...[{}, [], null, undefined, { code: ['private'] }, { code: 'private\0' }, { code: 123 },
+        { code: 'private', extra: 'private' }, { other: 'private' }].map(inputs => ({ ...request, inputs })),
+      ...Object.keys(definition).map(key => ({ ...request, definition: { ...definition, [key]: 'other' } })),
+      { ...request, definition: { ...definition, commandId: 'constructor' } },
+      { ...request, definition: { ...definition, commandId: 'missing' }, inputs: { path: '/private/missing' } },
+    ]
+    for (const input of invalid) {
+      const failure = await api.definitions.launch.mutate(input as typeof request).catch(error => error)
+      expect(failure.data?.httpStatus).toBeOneOf([400, 404, 409])
+      expect(JSON.stringify(failure.shape)).not.toContain('private')
+    }
+    expect(await api.commands.list.query()).toEqual([])
+  }))
+
+test('definition launches preserve whole inputs, script bases and shell env without leaking to run metadata', () =>
+  withDefinitions(async (api, directory, root) => {
+    const snapshot = await api.definitions.list.query()
+    expect(snapshot.directory).toBe(directory)
+    const text = '$(echo private) * " ;'
+    const code = '000731'
+    for (const commandId of ['literal', 'shell', 'script']) {
+      const definition = { directory, projectId: 'site', fileId: 'tasks', commandId }
+      const inputs: Record<string, string> = commandId === 'literal' ? { code, text } : { code }
+      const { id } = await api.definitions.launch.mutate({ revision: snapshot.revision, definition, inputs })
+      const expected = commandId === 'literal' ? [code, text, code, text].join('|')
+        : commandId === 'shell' ? code : [root + '/task.sh', root + '/work', code].join('|')
+      expect(decode(await output(api, id))).toBe(expected)
+      expect((await api.commands.list.query()).at(-1)).toMatchObject({ id, definition, exitCode: 0 })
+    }
+    const runs = await api.commands.list.query()
+    expect(JSON.stringify(runs)).not.toContain(code)
+    expect(JSON.stringify(runs)).not.toContain('private')
+    expect(runs[2].args).toEqual([root + '/task.sh', '[redacted]'])
+    expect(await api.definitions.list.query()).toEqual(snapshot)
+  }))
+
+test('failed reload preserves launches, edits invalidate submissions and removal retains running commands', () =>
+  withDefinitions(async (api, directory, root) => {
+    const filename = root + '/commands.yaml'
+    const snapshot = await api.definitions.list.query()
+    const definition = { directory, projectId: 'site', fileId: 'tasks', commandId: 'wait' }
+    const request = { definition, revision: snapshot.revision, inputs: {} }
+    await writeFile(filename, 'version: 2')
+    expect(await api.definitions.reload.mutate()).toMatchObject({ ok: false, errors: expect.any(Array) })
+    expect(await api.definitions.list.query()).toEqual(snapshot)
+    expect(await api.commands.list.query()).toEqual([])
+    const first = await api.definitions.launch.mutate(request)
+    await writeFile(filename, definitions.replace('read -r line', 'printf edited'))
+    expect(await api.definitions.reload.mutate()).toMatchObject({ ok: true })
+    await expect(api.definitions.launch.mutate(request)).rejects.toMatchObject({ data: { code: 'CONFLICT' } })
+    const edited = await api.definitions.launch.mutate({ ...request, revision: (await api.definitions.list.query()).revision })
+    expect(decode(await output(api, edited.id))).toBe('readyeditedfinished')
+    await rm(filename)
+    await api.definitions.reload.mutate()
+    const removed = await api.definitions.list.query()
+    await expect(api.definitions.launch.mutate({ ...request, revision: removed.revision }))
+      .rejects.toMatchObject({ data: { code: 'NOT_FOUND' } })
+    expect(await api.commands.list.query()).toMatchObject([
+      { ...first, definition, status: 'running' }, { ...edited, definition, status: 'exited' },
+    ])
+    await api.commands.write.mutate({ ...first, data: '\n' })
+    expect(decode(await output(api, first.id))).toContain('finished')
+  }))
+
+test('definition askpass failure blocks the target even when it has its own PATH', () =>
+  withDefinitions(async (api, directory, root) => {
+    const original = process.env.PATH
+    try {
+      await writeFile(root + '/sudo', '#!/bin/sh\necho controlled-auth; exit 1', { mode: 0o700 })
+      await writeFile(root + '/commands.yaml', definitions.replace('  literal:', '  literal:\n    sudo: askpass'))
+      process.env.PATH = root + ':' + original
+      const loaded = await api.definitions.reload.mutate()
+      if (!loaded.ok) throw new Error('Expected valid definitions')
+      const { id } = await api.definitions.launch.mutate({
+        revision: loaded.revision, definition: { directory, projectId: 'site', fileId: 'tasks', commandId: 'literal' },
+        inputs: { code: 'private', text: 'private' },
+      })
+      const events = await output(api, id)
+      expect(decode(events)).toContain('controlled-auth')
+      expect(decode(events)).not.toContain('private')
+      expect(events.at(-1)).toMatchObject({ exitCode: 1 })
+    } finally {
+      process.env.PATH = original
+    }
+  }))

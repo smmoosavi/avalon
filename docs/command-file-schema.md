@@ -1,7 +1,8 @@
 # Command files
 
 V1 schema, strict parsing, startup discovery and path normalization are implemented.
-Definition-based launching and reload remain proposed. See the [boundary API](../src/shared/command-configuration/README.md).
+Definition-based launches and explicit reload are available through the API.
+Input prompts and layout integration remain planned. See the [boundary API](../src/shared/command-configuration/README.md).
 
 Each project contains `commands.yaml`, named `*.commands.yaml` files, or both.
 All are loaded from the project directory without recursive scanning.
@@ -91,8 +92,8 @@ layout:
 
 Loading normalizes paths without checking that launch targets exist. The backend
 provides checks for a searchable working directory, a readable script file
-when applicable, and an executable program or interpreter. These checks will
-run on each manual launch once definition-based launching is connected.
+when applicable, and an executable program or interpreter. These checks run on each
+manual launch.
 
 ## Launch values
 
@@ -107,7 +108,8 @@ run on each manual launch once definition-based launching is connected.
   values must be strings; quote YAML booleans and numbers. No removal or `.env`
   loading is provided.
 
-Every declared input is a required string, collected afresh before each launch.
+Every declared input is a required string supplied afresh with each API launch.
+The planned prompt will collect these values.
 Cancel starts nothing. Inputs have no persisted values or defaults; `secret`
 defaults to `false` and masks the prompt when enabled. Preserve leading zeroes.
 If configuration is reloaded while a prompt is open, launch again with a fresh

@@ -1,8 +1,14 @@
 import { initTRPC, tracked, TRPCError } from '@trpc/server'
 import { type } from 'arktype'
+import type { ActiveConfiguration } from './configuration/active'
+import { launchDefinition, parseLaunch } from './configuration/definition'
 import type { CommandManager } from './commands/manager'
 
-const t = initTRPC.context<{ commands: CommandManager }>().create({
+const t = initTRPC.context<{ commands: CommandManager; configuration: ActiveConfiguration }>().create({
+  errorFormatter({ shape, error }) {
+    if (!(error.cause instanceof SyntaxError)) return shape
+    return { ...shape, message: 'Malformed request.', data: { ...shape.data, stack: undefined } }
+  },
   sse: { ping: { enabled: true, intervalMs: 10_000 } },
 })
 const id = type('string.uuid')
@@ -31,6 +37,12 @@ export const appRouter = t.router({
   echo: t.procedure
     .input(type({ message: type.string.pipe(value => value.trim()).pipe(type.string.atLeastLength(1).atMostLength(200)) }).onUndeclaredKey('delete'))
     .mutation(({ input }) => ({ message: input.message })),
+  definitions: t.router({
+    list: t.procedure.query(({ ctx }) => ctx.configuration.current),
+    reload: t.procedure.mutation(({ ctx }) => ctx.configuration.reload()),
+    launch: t.procedure.input(parseLaunch).mutation(({ ctx, input }) =>
+      launchDefinition(ctx.configuration.current, ctx.commands, input)),
+  }),
   commands: t.router({
     start: t.procedure.input((value: unknown) => {
       if (!start.allows(value)) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Invalid command request.' })

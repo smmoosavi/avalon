@@ -1,7 +1,8 @@
 # Configuration files
 
 V1 schema, strict YAML parsing, directory discovery and path normalization are
-implemented. Definition-based launching, Reload and saved preferences remain proposed. See the [boundary API](../src/shared/command-configuration/README.md).
+implemented. The backend supports definition launches and reload. UI integration and
+saved preferences remain planned. See the [boundary API](../src/shared/command-configuration/README.md).
 
 Keep each project’s command files and supporting scripts together.
 
@@ -67,12 +68,24 @@ directory.
 A missing default configuration opens an empty project list. An explicitly
 selected directory must exist. Loading configuration never executes commands.
 
-The following Reload behavior is planned; restart the server to rediscover files today.
+Use the authenticated tRPC API to work with definitions. The current UI still
+runs raw commands.
 
-Use Reload configuration after editing files. Invalid changes show errors and
-leave the previous configuration active. Existing runs continue and remain
-available even if their definitions are removed. If a reload changes the
-configuration while an input prompt is open, start again with a fresh prompt.
+- Query `definitions.list` for the active snapshot. Its `directory` and `revision`
+  accompany the discovered projects, files and normalized documents.
+- Call `definitions.reload` after editing files. Success returns `{ ok: true, revision }`
+  with a new token even for unchanged files. Failure returns `{ ok: false, errors }`
+  and keeps the previous snapshot. Overlapping reloads return a conflict.
+- Call `definitions.launch` with `{ definition: { directory, projectId, fileId, commandId }, revision, inputs }`.
+  Use embedded file IDs and supply exactly the declared strings, or `{}` for no inputs.
+  A stale revision requires fetching the new snapshot and supplying fresh values.
+  Success returns a run `{ id }`. Existing runs and their original definition identities
+  remain in `commands.list` after edits or removal.
+
+For native authentication, set `SUDO_ASKPASS` to an executable graphical helper
+before starting the backend, or use sudo's system helper. Start the backend in
+the desktop session. A missing required helper or cancellation prevents target
+execution. Credential caching depends on local sudo policy and expiry.
 
 Project directories must exist when loading. Command working directories and
 scripts may be missing at startup. See [launch checks](command-file-schema.md#paths-and-identity).

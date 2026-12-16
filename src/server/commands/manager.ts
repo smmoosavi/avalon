@@ -1,5 +1,6 @@
 import { spawn, type Subprocess, type Terminal } from 'bun'
 import { Buffer } from 'node:buffer'
+import type { DefinitionIdentity } from '../configuration/definition'
 import { prepareLaunch } from './launch'
 import { setTimeout, clearTimeout } from 'node:timers'
 import { TRPCError } from '@trpc/server'
@@ -20,6 +21,7 @@ export type StartCommand = {
 }
 
 export type CommandInfo = {
+  definition?: DefinitionIdentity
   id: string
   executable: string
   sudo?: 'askpass'
@@ -63,12 +65,13 @@ export class CommandManager {
     this.store = store
   }
 
-  start(input: StartCommand, script?: string): { id: string } {
+  start(input: StartCommand, source?: { definition: DefinitionIdentity; script?: string }): { id: string } {
     if (this.closed) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'Command manager is closed.' })
-    const launch = prepareLaunch(input, script)
+    const launch = prepareLaunch(input, source?.script)
     const eof = defer()
     const session: Session = {
       info: {
+        definition: source && { ...source.definition },
         id: crypto.randomUUID(), ...launch.metadata, label: input.label ?? input.executable,
         cols: input.cols ?? 80, rows: input.rows ?? 24, status: 'running',
         startedAt: new Date().toISOString(), endedAt: null, exitCode: null, signal: null,
@@ -99,7 +102,9 @@ export class CommandManager {
   }
 
   list(): CommandInfo[] {
-    return [...this.sessions.values()].map(({ info }) => ({ ...info, args: [...info.args], env: { ...info.env } }))
+    return [...this.sessions.values()].map(({ info }) => ({
+      ...info, args: [...info.args], env: { ...info.env }, definition: info.definition && { ...info.definition },
+    }))
   }
 
   write(id: string, data: string): void {

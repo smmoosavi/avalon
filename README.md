@@ -151,7 +151,10 @@ Commands belong to the backend, independently of attached browsers. The API runs
 
 | Procedure | Type | Input / result |
 | --- | --- | --- |
-| `commands.start` | Mutation | `{ executable, args?, cwd?, label?, cols?, rows? }` → `{ id }` |
+| `definitions.list` | Query | Active directory, revision, projects, files, definitions and resolved paths |
+| `definitions.reload` | Mutation | New revision on success or diagnostics on failure |
+| `definitions.launch` | Mutation | `{ definition, revision, inputs }` → `{ id }` |
+| `commands.start` | Mutation | `{ executable, args?, env?, redact?, sudo?, cwd?, label?, cols?, rows? }` → `{ id }` |
 | `commands.list` | Query | Running and finished command metadata, including timestamps, status, exit code, signal, terminal size, and last retained sequence |
 | `commands.output` | Subscription | `{ id, afterSequence? }` → replay followed by live output and an exit event |
 | `commands.write` | Mutation | `{ id, data }` → write text or terminal control characters |
@@ -164,7 +167,9 @@ The typed client uses authenticated SSE for subscriptions and HTTP for other ope
 
 `CommandManager` accepts an injected `OutputStore` with asynchronous `append(commandId, event)` and finite snapshot `read(commandId, afterSequence)` methods. `append` must resolve only once the event is readable; `read` yields retained events in ascending sequence order, excluding the cursor. `MemoryOutputStore` is the default and retains all output and exit events without truncation, including finished commands, for the backend's lifetime. Large output consumes memory; there is no automatic eviction or disk persistence yet. A retention write failure is surfaced in metadata and subscriptions, and the command is terminated rather than silently losing output.
 
-Server integrations can inject a custom store with `createServer({ outputStore })`; direct users can construct `new CommandManager(outputStore)`. Use `instance.close()` to stop the HTTP listener and command processes together. The CLI also does this on SIGINT/SIGTERM. Backend shutdown ends running commands and discards the default memory history. File configuration and auto/manual orchestration are not implemented.
+The CLI validates configuration before listening. The synchronous `createServer()` helper starts with no active snapshot by default. Call `definitions.reload` before listing or launching definitions, or pass `createServer({ configuration })` with an `ActiveConfiguration` whose `await configuration.reload()` returned `ok: true`.
+
+Server integrations can inject a custom store with `createServer({ outputStore })`; direct users can construct `new CommandManager(outputStore)`. Use `instance.close()` to stop the HTTP listener and command processes together. The CLI also does this on SIGINT/SIGTERM. Backend shutdown ends running commands and discards the default memory history. The [configuration guide](docs/configuration-files.md) describes manual definition launches through the API. The UI still uses raw commands.
 
 ## Live terminal output
 

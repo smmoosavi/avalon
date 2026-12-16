@@ -3,11 +3,13 @@ import { createAssetHandler, type EmbeddedAssets } from './assets'
 import { appRouter } from './router'
 import { createAccessGuard, protectResponse } from './access'
 import { formatHelp, readLaunchOptions } from './cli'
-import { discoverConfiguration, formatDiscoveryDiagnostic, selectConfigurationDirectory } from './configuration/discovery'
+import { ActiveConfiguration } from './configuration/active'
+import { formatDiscoveryDiagnostic, selectConfigurationDirectory } from './configuration/discovery'
 import { CommandManager } from './commands/manager'
 import type { OutputStore } from './commands/output-store'
 
-export function createRequestHandler(assets: EmbeddedAssets = {}, commands = new CommandManager()) {
+export function createRequestHandler(assets: EmbeddedAssets = {}, commands = new CommandManager(),
+  configuration = new ActiveConfiguration(selectConfigurationDirectory())) {
   const serveAsset = createAssetHandler(assets)
   return (request: Request): Promise<Response> | Response => {
     const { pathname } = new URL(request.url)
@@ -16,7 +18,7 @@ export function createRequestHandler(assets: EmbeddedAssets = {}, commands = new
         endpoint: '/api/trpc',
         req: request,
         router: appRouter,
-        createContext: () => ({ commands }),
+        createContext: () => ({ commands, configuration }),
       })
     }
     return serveAsset(request)
@@ -26,6 +28,7 @@ export function createRequestHandler(assets: EmbeddedAssets = {}, commands = new
 export const handleRequest = createRequestHandler()
 
 type ServerOptions = {
+  configuration?: ActiveConfiguration
   port?: number
   assets?: EmbeddedAssets
   outputStore?: OutputStore
@@ -36,7 +39,7 @@ export function createServer(options: ServerOptions = {}) {
   const access = createAccessGuard(options.development?.token,
     options.development ? [options.development.origin] : undefined)
   const commands = new CommandManager(options.outputStore)
-  const handle = createRequestHandler(options.assets, commands)
+  const handle = createRequestHandler(options.assets, commands, options.configuration)
   const server = Bun.serve({
     hostname: '127.0.0.1',
     idleTimeout: 0,
@@ -71,14 +74,15 @@ export async function startServer(options: ServerOptions = {}) {
     console.log(formatHelp(defaultPort))
     return
   }
-  const configuration = await discoverConfiguration(selectConfigurationDirectory(launch.configDir))
-  if (!configuration.ok) {
-    for (const error of configuration.errors) console.error(`Error: ${formatDiscoveryDiagnostic(error)}`)
+  const configuration = options.configuration ?? new ActiveConfiguration(selectConfigurationDirectory(launch.configDir))
+  const loaded = await configuration.reload()
+  if (!loaded.ok) {
+    for (const error of loaded.errors) console.error(`Error: ${formatDiscoveryDiagnostic(error)}`)
     process.exitCode = 1
     return
   }
   const instance = createServer({
-    ...options,
+    ...options, configuration,
     port: options.port ?? launch.port,
   })
   const { server, token } = instance

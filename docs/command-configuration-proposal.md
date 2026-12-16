@@ -2,7 +2,7 @@
 
 Status: v1 schemas, strict parsing, startup discovery, path normalization and
 manual-launch path checks are implemented. Active snapshots, reload and
-definition-based execution remain proposed. User-facing format and behavior are specified in
+definition-based execution are available through the backend API. User-facing format and behavior are specified in
 [Configuration files](configuration-files.md) and
 [Command files](command-file-schema.md).
 

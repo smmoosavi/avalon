@@ -1,9 +1,7 @@
 # Command configuration feature
 
-Steps 1–3 are implemented. The backend parses and validates configuration,
-discovers projects, resolves paths and provides manual-launch checks.
-Definition-based execution and reload remain planned. Launch integration requires the
-[execution prerequisites](command-execution-prerequisites.md).
+Steps 1–4 are implemented in the backend. The [execution prerequisites](command-execution-prerequisites.md)
+have controlled process coverage. Native GUI and cached sudo checks remain unverified.
 
 References: [configuration guide](../configuration-files.md),
 [command-file guide](../command-file-schema.md), and
@@ -53,7 +51,7 @@ directories. Discovery must load both supported command filenames consistently.
 Delivered backend API: [discovery module](../../src/server/configuration/discovery.ts).
 Startup validates the selected configuration before listening. The discovery result
 retains parsed documents and absolute source paths for later snapshot integration;
-active snapshots and reload are still deferred.
+active snapshots are published at startup and on successful reload.
 
 ## 3. Working directories and supporting scripts
 
@@ -73,28 +71,34 @@ source directory. Their path bases must stay distinct.
 
 Discovery keeps each parsed document alongside its [resolved paths](../../src/server/configuration/paths.ts).
 The [manual-launch check](../../src/server/configuration/launch-paths.ts) takes one
-command’s paths and the merged target `PATH`. Step 4 will call it before launch.
+command’s paths and the merged target `PATH`. The command manager calls it before launch.
 
 ## 4. Active snapshots and definition-based launches
 
 Reloading must not change the meaning of an already-open input prompt or alter
 existing runs. The backend must resolve launches from its active definitions.
 
-- [ ] Publish fully validated immutable snapshots with revision tokens. Failed
+- [x] Publish fully validated immutable snapshots with revision tokens. Failed
   reloads retain the prior valid snapshot and return diagnostics.
-- [ ] Expose authenticated definition listing, explicit reload, and launch APIs.
+- [x] Expose authenticated definition listing, explicit reload, and launch APIs.
   Launch requests carry definition identity, revision, and supplied inputs.
-- [ ] Validate requests against one active snapshot; reject stale or removed
+- [x] Validate requests against one active snapshot; reject stale or removed
   definitions, missing/unknown inputs, invalid strings, and NUL values.
-- [ ] Resolve executable, shell, and script forms into literal launch data.
+- [x] Resolve executable, shell, and script forms into literal launch data.
   Resolve each input reference into one complete argv or environment value;
   mark all input-derived values for the prerequisite redaction mechanism.
-- [ ] Pass env and `sudo: askpass` through the prerequisite execution support.
+- [x] Pass env and `sudo: askpass` through the prerequisite execution support.
   Do not add a second sudo wrapper here.
-- [ ] Associate each new run UUID with its full definition identity and redacted
+- [x] Associate each new run UUID with its full definition identity and redacted
   launch metadata. Definition edits/removal leave existing runs accessible.
-- [ ] Verify successful launches, stale submissions, failed reloads, shell input
+- [x] Verify successful launches, stale submissions, failed reloads, shell input
   through env, literal argv, and retained runs after definition removal.
+
+[Active configuration](../../src/server/configuration/active.ts) freezes each successful
+discovery under a fresh UUID. Concurrent reload attempts return a conflict.
+[Definition launches](../../src/server/configuration/definition.ts) use the same
+command manager as raw launches. Authenticated API tests cover stale and malformed
+submissions, retained live runs, literal inputs, redaction and fake askpass failure.
 
 ## 5. Fresh-input prompts
 
