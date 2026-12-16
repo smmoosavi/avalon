@@ -1,8 +1,8 @@
 # Command configuration feature
 
-Status: steps 1–2 implemented (schemas, strict parsing, CLI configuration selection
-and project discovery). Definition-based execution and reload are not implemented. Work in the order below. Parsing
-and discovery can start independently; launch integration requires the
+Steps 1–3 are implemented. The backend parses and validates configuration,
+discovers projects, resolves paths and provides manual-launch checks.
+Definition-based execution and reload remain planned. Launch integration requires the
 [execution prerequisites](command-execution-prerequisites.md).
 
 References: [configuration guide](../configuration-files.md),
@@ -53,23 +53,27 @@ directories. Discovery must load both supported command filenames consistently.
 Delivered backend API: [discovery module](../../src/server/configuration/discovery.ts).
 Startup validates the selected configuration before listening. The discovery result
 retains parsed documents and absolute source paths for later snapshot integration;
-command cwd/script resolution, active snapshots and reload are still deferred.
+active snapshots and reload are still deferred.
 
 ## 3. Working directories and supporting scripts
 
 Command files and scripts travel together, but commands may run in a separate
 source directory. Their path bases must stay distinct.
 
-- [ ] Resolve file `cwd` against its command-file directory, defaulting to that
+- [x] Resolve file `cwd` against its command-file directory, defaulting to that
   directory; support absolute paths and leading `~/`.
-- [ ] Resolve relative command `cwd` against file `cwd`. Support `./web`,
+- [x] Resolve relative command `cwd` against file `cwd`. Support `./web`,
   `./api`, and parent segments as documented.
-- [ ] Resolve relative script paths against the command-file directory,
+- [x] Resolve relative script paths against the command-file directory,
   independently of effective command `cwd`.
-- [ ] Normalize paths at load time; check command cwd and launch targets at
+- [x] Normalize paths at load time; check command cwd and launch targets at
   manual launch. A missing target must not invalidate configuration loading.
-- [ ] Verify these bases with configuration and source directories in different
+- [x] Verify these bases with configuration and source directories in different
   locations, plus missing cwd/script failures.
+
+Discovery keeps each parsed document alongside its [resolved paths](../../src/server/configuration/paths.ts).
+The [manual-launch check](../../src/server/configuration/launch-paths.ts) takes one
+command’s paths and the merged target `PATH`. Step 4 will call it before launch.
 
 ## 4. Active snapshots and definition-based launches
 

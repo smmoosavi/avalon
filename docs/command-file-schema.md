@@ -1,7 +1,7 @@
 # Command files
 
-V1 schema, strict parsing and startup discovery/loading are implemented;
-definition-based launching and reload remain proposed. See the [boundary API](../src/shared/command-configuration/README.md).
+V1 schema, strict parsing, startup discovery and path normalization are implemented.
+Definition-based launching and reload remain proposed. See the [boundary API](../src/shared/command-configuration/README.md).
 
 Each project contains `commands.yaml`, named `*.commands.yaml` files, or both.
 All are loaded from the project directory without recursive scanning.
@@ -88,6 +88,11 @@ layout:
 - No general path interpolation or environment-variable expansion is performed.
 - Bare executable/interpreter names use the target's merged `PATH`; relative
   paths containing `/` resolve against effective command `cwd`.
+
+Loading normalizes paths without checking that launch targets exist. The backend
+provides checks for a searchable working directory, a readable script file
+when applicable, and an executable program or interpreter. These checks will
+run on each manual launch once definition-based launching is connected.
 
 ## Launch values
 

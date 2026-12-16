@@ -1,6 +1,6 @@
 # Configuration files
 
-V1 schema, strict YAML parsing, directory discovery and startup loading are
+V1 schema, strict YAML parsing, directory discovery and path normalization are
 implemented. Definition-based launching, Reload and saved preferences remain proposed. See the [boundary API](../src/shared/command-configuration/README.md).
 
 Keep each project’s command files and supporting scripts together.
@@ -74,8 +74,8 @@ leave the previous configuration active. Existing runs continue and remain
 available even if their definitions are removed. If a reload changes the
 configuration while an input prompt is open, start again with a fresh prompt.
 
-Project directories must exist when loading. Missing command working directories
-or scripts produce an error when you run that command.
+Project directories must exist when loading. Command working directories and
+scripts may be missing at startup. See [launch checks](command-file-schema.md#paths-and-identity).
 
 ## Application state
 

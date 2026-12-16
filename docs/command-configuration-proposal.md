@@ -1,7 +1,8 @@
 # Command configuration: implementation proposal
 
-Status: v1 schemas, strict parsing and startup discovery/loading implemented;
-command path resolution, active snapshots, reload and definition-based execution remain proposed. User-facing format and behavior are specified in
+Status: v1 schemas, strict parsing, startup discovery, path normalization and
+manual-launch path checks are implemented. Active snapshots, reload and
+definition-based execution remain proposed. User-facing format and behavior are specified in
 [Configuration files](configuration-files.md) and
 [Command files](command-file-schema.md).
 
