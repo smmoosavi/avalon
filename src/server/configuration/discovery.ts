@@ -6,11 +6,12 @@ import {
   idSchema, MAX_FILE_BYTES, parseCommandFile, parseConfig,
   type Diagnostic, type Result, type ValidatedCommandFile, type ValidatedConfig,
 } from '../../shared/command-configuration'
+import { resolveConfigPath, resolveFilePaths } from './paths'
 
 export type DiscoveryDiagnostic = Omit<Diagnostic, 'code'> & { code: Diagnostic['code'] | 'io' | 'duplicate' }
 export type DiscoveryResult<T> = { ok: true; value: T } | { ok: false; errors: DiscoveryDiagnostic[] }
 export interface ConfigurationDirectory { directory: string; explicit: boolean }
-export interface DiscoveredFile { filename: string; document: ValidatedCommandFile }
+export interface DiscoveredFile { filename: string; document: ValidatedCommandFile; paths: ReturnType<typeof resolveFilePaths> }
 export interface DiscoveredProject { id: string; directory: string; files: DiscoveredFile[] }
 export interface DiscoveredConfiguration {
   directory: string
@@ -66,7 +67,7 @@ async function readDocument<T>(filename: string, parser: (text: string, filename
   }
 }
 
-/** Discover only immediate definitions. No writes, cwd/script resolution, or execution. */
+/** Discover only immediate definitions. Normalize paths without probing launch targets or executing commands. */
 export async function discoverConfiguration(
   selection: ConfigurationDirectory,
   context: { home?: string } = {},
@@ -106,8 +107,7 @@ export async function discoverConfiguration(
       errors.push({ filename: configFilename, path: ['projects', id], code: 'duplicate', message: `Duplicate project ID '${id}'; local root: ${roots.get(id)}` })
       continue
     }
-    const path = registration.path
-    roots.set(id, path.startsWith('~/') ? resolve(join(context.home ?? homedir(), path.slice(2))) : resolve(directory, path))
+    roots.set(id, resolveConfigPath(directory, registration.path, context.home))
   }
   const projects: DiscoveredProject[] = []
   for (const [id, root] of [...roots].sort(([a], [b]) => compare(a, b))) {
@@ -125,7 +125,7 @@ export async function discoverConfiguration(
         const previous = ids.get(result.value.id)
         if (previous) errors.push({ filename, path: ['id'], code: 'duplicate', message: `Duplicate file ID '${result.value.id}' in project '${id}'; first defined in ${previous}` })
         else ids.set(result.value.id, filename)
-        files.push({ filename, document: result.value })
+        files.push({ filename, document: result.value, paths: resolveFilePaths(filename, result.value, context.home) })
       }
       projects.push({ id, directory: root, files })
     } catch (error) { errors.push(io(root, error)) }

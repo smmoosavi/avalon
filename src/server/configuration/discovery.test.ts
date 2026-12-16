@@ -120,3 +120,40 @@ test('rejects oversized definitions before parsing and ignores matching director
   expect(result.ok).toBe(false)
   if (!result.ok) expect(result.errors.map(e => e.code)).toEqual(['limit'])
 })
+
+test('normalizes file and command directories independently of supporting scripts', async () => {
+  const root = await fixture()
+  const directory = join(root, 'projects/site')
+  const source = join(root, 'source')
+  await write(join(directory, 'commands.yaml'), command('default'))
+  await write(join(directory, 'home.commands.yaml'), command('home') + 'cwd: ~/source\n')
+  await write(join(directory, 'absolute.commands.yaml'), command('absolute') + `cwd: ${source}\n`)
+  await write(join(directory, 'relative.commands.yaml'), `version: 1
+id: relative
+cwd: ../../source
+commands:
+  web:
+    cwd: ./web
+    run: { script: scripts/serve.sh, interpreter: ../bin/sh }
+  api:
+    cwd: ./api
+    run: { executable: ./bin/start }
+  sibling:
+    cwd: ../tools
+    run: { executable: build }
+`)
+  const result = await load(root, root)
+  if (!result.ok) throw new Error(JSON.stringify(result.errors))
+  const [absolute, defaults, home, relative] = result.value.projects[0].files
+  expect(defaults.paths).toEqual({ cwd: directory, commands: { test: { cwd: directory, executable: '/bin/sh' } } })
+  expect(absolute.paths.cwd).toBe(source)
+  expect(home.paths.commands.test.cwd).toBe(source)
+  expect(relative.paths).toEqual({
+    cwd: source,
+    commands: {
+      web: { cwd: join(source, 'web'), script: join(directory, 'scripts/serve.sh'), executable: join(source, 'bin/sh') },
+      api: { cwd: join(source, 'api'), executable: join(source, 'api/bin/start') },
+      sibling: { cwd: join(root, 'tools'), executable: 'build' },
+    },
+  })
+})
