@@ -9,6 +9,7 @@ import { MemoryOutputStore, type CommandEvent, type CommandEventPayload, type Ou
 
 export type StartCommand = {
   executable: string
+  sudo?: 'askpass'
   args?: string[]
   env?: Record<string, string>
   redact?: { args?: number[]; env?: string[] }
@@ -21,6 +22,7 @@ export type StartCommand = {
 export type CommandInfo = {
   id: string
   executable: string
+  sudo?: 'askpass'
   args: string[]
   env?: Record<string, string>
   cwd: string
@@ -221,6 +223,8 @@ export class CommandManager {
 
   private async finish(session: Session, eof: Promise<void>): Promise<void> {
     const code = await session.process!.exited
+    // Failed preparation can leave helper descendants holding the PTY open.
+    if (session.info.sudo && code !== 0) await this.kill(session).catch(() => {})
     await eof
     // Retain history, but stop tracking an OS session once it is observed empty.
     try {

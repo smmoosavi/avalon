@@ -12,6 +12,7 @@ const sequence = type.number.divisibleBy(1).atLeast(0).atMost(Number.MAX_SAFE_IN
 
 // ArkType diagnostics may include rejected input. Keep launch errors value-free.
 const start = type({
+  'sudo?': type.unit('askpass'),
   'env?': type({ '[string]': type.string }).narrow(value => !Array.isArray(value)),
   'redact?': type({ 'args?': sequence.array(), 'env?': type.string.array() }).onUndeclaredKey('reject'),
   executable: type.string.atLeastLength(1),

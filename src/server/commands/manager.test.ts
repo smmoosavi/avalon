@@ -340,3 +340,64 @@ test('a paused live snapshot drains retained output before reporting a later app
     }
   }, store)
 })
+
+async function withFakeSudo(source: string, run: (manager: CommandManager, cwd: string) => Promise<void>) {
+  const { mkdtemp, writeFile, rm } = await import('node:fs/promises')
+  const root = await mkdtemp('/tmp/command-auth-')
+  const { PATH, SUDO_ASKPASS } = process.env
+  try {
+    await writeFile(root + '/sudo', '#!/bin/sh\n' + source, { mode: 0o700 })
+    process.env.PATH = root + ':' + PATH
+    process.env.SUDO_ASKPASS = root + '/fake-helper'
+    await withManager(manager => run(manager, root))
+  } finally {
+    process.env.PATH = PATH
+    if (SUDO_ASKPASS === undefined) delete process.env.SUDO_ASKPASS
+    else process.env.SUDO_ASKPASS = SUDO_ASKPASS
+    await rm(root, { recursive: true, force: true })
+  }
+}
+
+test('askpass uses backend env then execs literal target in the same PTY session', () => withFakeSudo(`
+  echo "$*|$SUDO_ASKPASS|$CC_PRIVATE|$PPID|$(ps -o sid= -p $$ | tr -d ' ')|$(tty)"
+`, async (manager, cwd) => {
+  const literal = '001 $(false) " *'
+  const { id } = manager.start({
+    executable: '/bin/sh', sudo: 'askpass', cwd, env: { CC_PRIVATE: '002', PATH: '/bin' },
+    args: ['-c', 'echo "$PWD|$PATH|$CC_PRIVATE|$1|$$|$(tty)"', 'test', literal],
+    redact: { args: [3], env: ['CC_PRIVATE'] },
+  })
+  const events = await collect(manager.output(id))
+  const [auth, target] = text(events).trim().split(/\r?\n/)
+  const [, , , leader, sid, tty] = auth.split('|')
+  expect(auth).toBe(`-A true|${cwd}/fake-helper||${leader}|${sid}|${tty}`)
+  expect(leader).toBe(sid)
+  expect(tty).toStartWith('/dev/')
+  expect(target).toBe(`${cwd}|/bin|002|${literal}|${leader}|${tty}`)
+  expect(manager.list()[0].env?.CC_PRIVATE).toBe('[redacted]')
+  expect(manager.list()[0].args[3]).toBe('[redacted]')
+}))
+
+test('failed or cancelled authentication never runs the target', () => withFakeSudo('exit 1', async manager => {
+  const { id } = manager.start({ ...script('echo unexpected'), sudo: 'askpass' })
+  const events = await collect(manager.output(id))
+  expect(text(events)).toContain('askpass helper')
+  expect(text(events)).not.toContain('unexpected')
+  expect(events.at(-1)).toMatchObject({ exitCode: 1 })
+}))
+
+for (const action of ['stop', 'shutdown']) {
+  test(action + ' terminates pending authentication even if the helper handles TERM as success', () =>
+    withFakeSudo("trap 'exit 0' TERM; echo $$; sleep 60", async (manager, cwd) => {
+      const { id } = manager.start({ ...script('touch unexpected'), cwd, sudo: 'askpass' })
+      const iterator = manager.output(id)[Symbol.asyncIterator]()
+      const pid = Number(text([(await iterator.next()).value]))
+      await iterator.return?.()
+      expect(pid).toBeGreaterThan(1)
+      if (action === 'stop') manager.stop(id)
+      else await manager.close()
+      await collect(manager.output(id))
+      await expectTerminated(pid)
+      expect(await Bun.file(cwd + '/unexpected').exists()).toBe(false)
+    }))
+}

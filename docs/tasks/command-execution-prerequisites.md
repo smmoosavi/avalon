@@ -1,6 +1,7 @@
 # Command execution prerequisites
 
-Status: environment, redaction and validation implemented. Sudo preparation remains planned.
+Status: implemented and tested with controlled processes. Native desktop
+authentication, cancellation and credential caching remain unverified.
 
 Related: [implementation proposal](../command-configuration-proposal.md).
 
@@ -55,16 +56,16 @@ Scripts may call ordinary sudo internally. Preauthentication lets those calls
 use cached credentials, but sudo commonly scopes its cache to a terminal/session.
 A separate authentication run would not reliably prepare the target's session.
 
-- [ ] Add optional `sudo: askpass` launch support. Run `sudo -A true` first,
+- [x] Add optional `sudo: askpass` launch support. Run `sudo -A true` first,
   then execute the target only on success, in the same PTY/session with its
   session leader preserved.
-- [ ] Pass target argv literally; never insert it into generated shell source.
-- [ ] Use the backend environment for authentication. Apply command overrides
+- [x] Pass target argv literally; never insert it into generated shell source.
+- [x] Use the backend environment for authentication. Apply command overrides
   and supplied values only to the target afterward. Reject command overrides
   of `SUDO_ASKPASS`.
-- [ ] Ensure authentication failure, cancellation, Stop, and backend shutdown
+- [x] Ensure authentication failure, cancellation, Stop, and backend shutdown
   prevent a pending target from starting and clean up owned processes.
-- [ ] Verify the shared PTY/session, literal arguments, environment separation,
+- [x] Verify the shared PTY/session, literal arguments, environment separation,
   and failure/cleanup behavior with controlled test processes.
 
 This authenticates for later sudo calls; it does not elevate the entire target,
@@ -76,9 +77,9 @@ The current runner provides output viewing without a password-entry UI. A native
 askpass helper supplies that interaction, but it needs a working desktop session.
 Process tests alone cannot establish that real GUI authentication works.
 
-- [ ] Use inherited `SUDO_ASKPASS` or sudo's system-configured helper. Do not
+- [x] Use inherited `SUDO_ASKPASS` or sudo's system-configured helper. Do not
   require a new application configuration field.
-- [ ] Document helper setup and the graphical-session requirement on the backend
+- [x] Document helper setup and the graphical-session requirement on the backend
   machine. If authentication needs an unavailable helper, fail clearly.
 - [ ] On the target system, manually verify real GUI authentication, cancellation,
   and cached authentication for a subsequent ordinary sudo call in the same
