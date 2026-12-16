@@ -187,3 +187,47 @@ test('app shell adapter runs an unchanged quoted pipeline through authenticated 
     await instance.close()
   }
 })
+
+test('raw launches merge inherited env, resolve relative PATH and retain only redacted metadata', async () => {
+  const { mkdtemp, mkdir, writeFile, rm } = await import('node:fs/promises')
+  const root = await mkdtemp('/tmp/command-env-')
+  const instance = createServer({ port: 0 })
+  try {
+    await mkdir(root + '/bin')
+    await writeFile(root + '/bin/probe', '#!/bin/sh\nprintf "%s|%s|%s|%s" "$HOME" "$PATH" "$CODE" "$1"', { mode: 0o700 })
+    const api = client(new URL('/api/trpc', instance.server.url).href, instance.token)
+    const { id } = await api.commands.start.mutate({
+      executable: 'probe', cwd: root, args: ['007 $(false)'], env: { PATH: 'bin', CODE: '008' },
+      redact: { args: [0], env: ['CODE'] },
+    })
+    expect(decode(await output(api, id))).toBe(process.env.HOME + '|bin|008|007 $(false)')
+    expect(await api.commands.list.query()).toMatchObject([{
+      executable: 'probe', args: ['[redacted]'], env: { PATH: 'bin', CODE: '[redacted]' },
+    }])
+  } finally {
+    await instance.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('invalid launch values and spawn failures leave no run or input-bearing errors', async () => {
+  const instance = createServer({ port: 0 })
+  try {
+    const api = client(new URL('/api/trpc', instance.server.url).href, instance.token)
+    const changes: Partial<import("./manager").StartCommand>[] = [
+      { args: ['private\0'] }, { executable: 'private\0' }, { cwd: 'private\0' },
+      { env: { CODE: 'private\0' } }, { env: { 'BAD-NAME': 'private' } },
+      { env: { SUDO_ASKPASS: 'private' } }, { env: { PATH: '/missing/private' } },
+      { cwd: '/missing/private' }, { executable: '/missing/private' },
+      { args: ['private'.repeat(25000)] },
+    ]
+    for (const change of changes) {
+      const result = await api.commands.start.mutate({ executable: 'true', ...change }).catch(error => error)
+      expect(result).toMatchObject({ data: { code: 'BAD_REQUEST' } })
+      expect(JSON.stringify(result.shape)).not.toContain('private')
+    }
+    expect(instance.commands.list()).toEqual([])
+  } finally {
+    await instance.close()
+  }
+})

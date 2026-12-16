@@ -1,21 +1,20 @@
 # Command execution prerequisites
 
-Status: not implemented. Complete these before integrating command files with
-execution. Schema/parser work can proceed independently.
+Status: environment, redaction and validation implemented. Sudo preparation remains planned.
 
 Related: [implementation proposal](../command-configuration-proposal.md).
 
 ## 1. Environment overrides
 
 Command files need per-command settings such as application profiles and custom
-`PATH`. The current start API has no `env` field, so these cannot reach the
-launched process yet.
+`PATH`. Use optional `env` on `commands.start` to configure the
+launched process.
 
-- [ ] Add optional string-to-string `env` overrides to the command start API
+- [x] Add optional string-to-string `env` overrides to the command start API
   and process launcher; merge over the inherited backend environment.
-- [ ] Resolve bare executable names using the resulting `PATH`. Preserve
+- [x] Resolve bare executable names using the resulting `PATH`. Preserve
   existing `cwd`, literal argv, shell, and PTY behavior.
-- [ ] Verify inheritance, overrides, and executable lookup through a custom
+- [x] Verify inheritance, overrides, and executable lookup through a custom
   `PATH`. Omitted `env` must preserve current behavior.
 
 No variable removal, interpolation, or `.env` loading is needed.
@@ -23,16 +22,16 @@ No variable removal, interpolation, or `.env` loading is needed.
 ## 2. Private launch data and public metadata
 
 Fresh inputs such as TOTP codes must reach argv or environment without becoming
-saved command details. The current manager retains raw argv and returns it in
-command listings; masking a future input prompt would not prevent that exposure.
+saved command details. Use `redact.args` (zero-based indexes) and `redact.env` (names) in
+start requests. Only redacted overrides and argv are listed.
 
-- [ ] Separate actual spawn argv/environment from retained public run metadata.
-- [ ] Allow the caller to identify input-derived argv and environment entries
+- [x] Separate actual spawn argv/environment from retained public run metadata.
+- [x] Allow the caller to identify input-derived argv and environment entries
   for redaction, without requiring YAML or input prompts yet.
-- [ ] Redact these entries from metadata and application logs regardless of
+- [x] Redact these entries from metadata and application logs regardless of
   whether the future input field is masked. Do not retain supplied input values
   in history or persistence.
-- [ ] Verify the child receives the original values while command listing and
+- [x] Verify the child receives the original values while command listing and
   logs do not expose them.
 
 OS process inspection and command-generated terminal output are not scrubbed.
@@ -43,11 +42,11 @@ Runtime inputs can contain invalid process values. Spawn errors may include
 rejected values, so redacting normal metadata alone is insufficient. Validate
 before launch and keep failure reporting free of supplied inputs.
 
-- [ ] Reject NUL in launch strings and environment values before spawning.
+- [x] Reject NUL in launch strings and environment values before spawning.
   Validate environment names.
-- [ ] Return useful launch errors without supplied values or raw spawn causes;
+- [x] Return useful launch errors without supplied values or raw spawn causes;
   apply the same rule to application logging.
-- [ ] Verify invalid values, missing executables, and invalid working directories
+- [x] Verify invalid values, missing executables, and invalid working directories
   produce safe errors and leave no launched target behind.
 
 ## 4. Sudo preparation in one PTY

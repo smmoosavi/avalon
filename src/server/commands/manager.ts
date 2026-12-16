@@ -1,6 +1,6 @@
 import { spawn, type Subprocess, type Terminal } from 'bun'
 import { Buffer } from 'node:buffer'
-import process from 'node:process'
+import { prepareLaunch } from './launch'
 import { setTimeout, clearTimeout } from 'node:timers'
 import { TRPCError } from '@trpc/server'
 import { defer } from '../../shared/defer'
@@ -10,6 +10,8 @@ import { MemoryOutputStore, type CommandEvent, type CommandEventPayload, type Ou
 export type StartCommand = {
   executable: string
   args?: string[]
+  env?: Record<string, string>
+  redact?: { args?: number[]; env?: string[] }
   cwd?: string
   label?: string
   cols?: number
@@ -20,6 +22,7 @@ export type CommandInfo = {
   id: string
   executable: string
   args: string[]
+  env?: Record<string, string>
   cwd: string
   label: string
   cols: number
@@ -58,13 +61,13 @@ export class CommandManager {
     this.store = store
   }
 
-  start(input: StartCommand): { id: string } {
+  start(input: StartCommand, script?: string): { id: string } {
     if (this.closed) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'Command manager is closed.' })
+    const launch = prepareLaunch(input, script)
     const eof = defer()
     const session: Session = {
       info: {
-        id: crypto.randomUUID(), executable: input.executable, args: [...(input.args ?? [])],
-        cwd: input.cwd ?? process.cwd(), label: input.label ?? input.executable,
+        id: crypto.randomUUID(), ...launch.metadata, label: input.label ?? input.executable,
         cols: input.cols ?? 80, rows: input.rows ?? 24, status: 'running',
         startedAt: new Date().toISOString(), endedAt: null, exitCode: null, signal: null,
         lastSequence: 0, error: null,
@@ -73,8 +76,9 @@ export class CommandManager {
       version: 0, listeners: new Set(), finished: false, retired: false,
     }
     try {
-      session.process = spawn([input.executable, ...session.info.args], {
-        cwd: session.info.cwd,
+      session.process = spawn(launch.argv, {
+        env: launch.environment,
+        cwd: launch.cwd,
         terminal: {
           cols: session.info.cols, rows: session.info.rows,
           data: (_terminal, bytes) => this.enqueue(session, {
@@ -84,8 +88,8 @@ export class CommandManager {
         },
       })
       session.terminal = session.process.terminal!
-    } catch (cause) {
-      throw new TRPCError({ code: 'BAD_REQUEST', message: 'Could not launch command. Check the executable and working directory.', cause })
+    } catch {
+      throw new TRPCError({ code: 'BAD_REQUEST', message: 'Could not launch command. Check the executable and working directory.' })
     }
     this.sessions.set(session.info.id, session)
     session.done = this.finish(session, eof.promise)
@@ -93,7 +97,7 @@ export class CommandManager {
   }
 
   list(): CommandInfo[] {
-    return [...this.sessions.values()].map(({ info }) => ({ ...info, args: [...info.args] }))
+    return [...this.sessions.values()].map(({ info }) => ({ ...info, args: [...info.args], env: { ...info.env } }))
   }
 
   write(id: string, data: string): void {

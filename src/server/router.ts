@@ -1,4 +1,4 @@
-import { initTRPC, tracked } from '@trpc/server'
+import { initTRPC, tracked, TRPCError } from '@trpc/server'
 import { type } from 'arktype'
 import type { CommandManager } from './commands/manager'
 
@@ -10,6 +10,17 @@ const dimension = type.number.divisibleBy(1).atLeast(1).atMost(1000)
 const size = { cols: dimension, rows: dimension }
 const sequence = type.number.divisibleBy(1).atLeast(0).atMost(Number.MAX_SAFE_INTEGER)
 
+// ArkType diagnostics may include rejected input. Keep launch errors value-free.
+const start = type({
+  'env?': type({ '[string]': type.string }).narrow(value => !Array.isArray(value)),
+  'redact?': type({ 'args?': sequence.array(), 'env?': type.string.array() }).onUndeclaredKey('reject'),
+  executable: type.string.atLeastLength(1),
+  args: type.string.array().or(type.undefined).optional(),
+  cwd: type.string.atLeastLength(1).or(type.undefined).optional(),
+  label: type.string.atLeastLength(1).or(type.undefined).optional(),
+  cols: size.cols.or(type.undefined).optional(), rows: size.rows.or(type.undefined).optional(),
+})
+
 export const appRouter = t.router({
   status: t.procedure.query(() => ({
     name: 'Command Center',
@@ -20,13 +31,10 @@ export const appRouter = t.router({
     .input(type({ message: type.string.pipe(value => value.trim()).pipe(type.string.atLeastLength(1).atMostLength(200)) }).onUndeclaredKey('delete'))
     .mutation(({ input }) => ({ message: input.message })),
   commands: t.router({
-    start: t.procedure.input(type({
-      executable: type.string.atLeastLength(1),
-      args: type.string.array().or(type.undefined).optional(),
-      cwd: type.string.atLeastLength(1).or(type.undefined).optional(),
-      label: type.string.atLeastLength(1).or(type.undefined).optional(),
-      cols: size.cols.or(type.undefined).optional(), rows: size.rows.or(type.undefined).optional(),
-    }).onUndeclaredKey('delete')).mutation(({ ctx, input }) => ctx.commands.start(input)),
+    start: t.procedure.input((value: unknown) => {
+      if (!start.allows(value)) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Invalid command request.' })
+      return value
+    }).mutation(({ ctx, input }) => ctx.commands.start(input)),
     list: t.procedure.query(({ ctx }) => ctx.commands.list()),
     output: t.procedure.input(type({
       id,
