@@ -1,7 +1,9 @@
-# Command configuration feature
+# Command configuration backend
 
-Steps 1–4 are implemented in the backend. The [execution prerequisites](command-execution-prerequisites.md)
-have controlled process coverage. Native GUI and cached sudo checks remain unverified.
+The backend milestone is complete (steps 1–4). The
+[frontend plan](command-configuration-frontend.md) tracks the remaining UI,
+verification, and guide updates. The [execution prerequisites](command-execution-prerequisites.md)
+have one open manual check for native GUI sudo askpass.
 
 References: [configuration guide](../configuration-files.md),
 [command-file guide](../command-file-schema.md), and
@@ -100,40 +102,12 @@ discovery under a fresh UUID. Concurrent reload attempts return a conflict.
 command manager as raw launches. Authenticated API tests cover stale and malformed
 submissions, retained live runs, literal inputs, redaction and fake askpass failure.
 
-## 5. Fresh-input prompts
+## Deferred work
 
-Values such as TOTP codes must be requested on every launch and must never
-become defaults, saved configuration, or retained browser state.
+### 7. Saved application preferences
 
-- [ ] Prompt for all declared required string inputs; mask `secret: true` and
-  preserve leading zeroes. Cancel launches nothing.
-- [ ] Submit the displayed definition's identity and revision. If stale, require
-  a fresh prompt rather than silently retrying with the supplied values.
-- [ ] Clear supplied values after completion, cancellation, or failure; exclude
-  them from persistent state and retained mutation/debug data.
-- [ ] Prevent accidental double submission; deliberate repeated runs may overlap.
-- [ ] Verify fresh values on rerun, cancellation, masking, stale prompts, and
-  failed launches without input retention.
-
-## 6. Project navigation and command viewers
-
-The reusable layout library arranges content but does not execute commands.
-Application viewers must connect definitions to their individual runs.
-
-- [ ] Add project/file navigation, configuration errors, and explicit Reload.
-  Keep each file's layout and local references scoped to that file.
-- [ ] Register command viewers with the existing layout provider; reuse output,
-  run selection, and Stop behavior.
-- [ ] Without a layout, generate horizontal tabs in command declaration order,
-  labeled by title and keyed by stable command IDs.
-- [ ] Keep all commands available through a command list and all retained runs
-  through a run list, including runs whose definitions were removed.
-- [ ] Clear a viewer's selected run when its full definition identity no longer
-  matches the target. Tab mounting/selection and reload never launch commands.
-- [ ] Verify multiple files, repeated command references, hidden tabs, omitted
-  commands, and definition/viewer changes during live runs.
-
-## 7. Saved application preferences
+Defer this step until the frontend establishes which selections users need
+to restore. It is outside the completed backend milestone.
 
 User-authored YAML remains authoritative. SQLite is only for application-owned
 preferences, not a second editable copy of definitions or fresh inputs.
@@ -145,12 +119,7 @@ preferences, not a second editable copy of definitions or fresh inputs.
 - [ ] Restore preferences only when their referenced projects/files still exist.
   Verify persistence across restart and safe fallback for removed references.
 
-## Completion
-
-- [ ] Run covering parser, backend/API, and UI checks plus the repository's
-  required checks. Keep real sudo/GUI verification in the prerequisite task.
-- [ ] Update user guides to match delivered behavior; remove proposed-status
-  notices only for implemented parts.
+## Outside v1
 
 Uploads/import archives, automatic triggers, concurrency policies, retries,
 dependencies/readiness, restarts, scheduling, secret storage, template languages,

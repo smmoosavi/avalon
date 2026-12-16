@@ -1,7 +1,8 @@
 # Command execution prerequisites
 
-Status: implemented and tested with controlled processes. Native desktop
-authentication, cancellation and credential caching remain unverified.
+Implementation is complete and covered by controlled process tests. Only
+[manual verification of native GUI sudo askpass](#5-native-askpass-integration)
+remains open, including cancellation and credential caching.
 
 Related: [implementation proposal](../command-configuration-proposal.md).
 
@@ -91,6 +92,8 @@ Keep real password/GUI checks separate from automated process tests.
 
 Command-file parsing and discovery, cwd/script-path resolution, definition IDs
 and revisions, input-reference resolution, fresh-input prompts, project/layout
-UI, reload behavior, and SQLite preference wiring belong to the configuration
-feature. Existing executable + argv, per-run cwd, shell execution, output
+UI, reload behavior, and SQLite preference wiring belong to the
+[configuration backend](command-configuration-feature.md)
+and [frontend](command-configuration-frontend.md) plans.
+Existing executable + argv, per-run cwd, shell execution, output
 streaming, run listing, and Stop should continue working.
