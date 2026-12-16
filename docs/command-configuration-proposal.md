@@ -32,7 +32,7 @@ revision token. Reload failure leaves the prior snapshot active.
 
 Definition identity is `(configuration directory, projectId, fileId, commandId)`.
 File renames preserve the embedded file ID. Every launch creates a separate run
-UUID and retains its definition identity and redacted launch metadata. Edits
+UUID and retains its definition identity, snapshot revision and redacted launch metadata. Edits
 affect future launches only.
 
 ## Launch boundary and fresh inputs

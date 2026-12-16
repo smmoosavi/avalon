@@ -89,7 +89,7 @@ existing runs. The backend must resolve launches from its active definitions.
   mark all input-derived values for the prerequisite redaction mechanism.
 - [x] Pass env and `sudo: askpass` through the prerequisite execution support.
   Do not add a second sudo wrapper here.
-- [x] Associate each new run UUID with its full definition identity and redacted
+- [x] Associate each new run UUID with its full definition identity, revision and redacted
   launch metadata. Definition edits/removal leave existing runs accessible.
 - [x] Verify successful launches, stale submissions, failed reloads, shell input
   through env, literal argv, and retained runs after definition removal.

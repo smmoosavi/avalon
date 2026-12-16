@@ -74,7 +74,9 @@ test('all six authenticated APIs work over HTTP and SSE, with finished output re
       executable: 'bash', args: ['-c', "printf ready; read -r line; stty size; printf 'answer:%s' \"$line\""],
       label: 'interactive test',
     })
-    expect((await api.commands.list.query())[0]).toMatchObject({ id, label: 'interactive test', status: 'running' })
+    const [raw] = await api.commands.list.query()
+    expect(raw).toMatchObject({ id, label: 'interactive test', status: 'running' })
+    expect(raw).not.toHaveProperty('revision')
     await api.commands.resize.mutate({ id, cols: 99, rows: 31 })
     const live = output(api, id)
     await api.commands.write.mutate({ id, data: 'hello\n' })
@@ -343,7 +345,8 @@ test('failed reload preserves launches, edits invalidate submissions and removal
     await writeFile(filename, definitions.replace('read -r line', 'printf edited'))
     expect(await api.definitions.reload.mutate()).toMatchObject({ ok: true })
     await expect(api.definitions.launch.mutate(request)).rejects.toMatchObject({ data: { code: 'CONFLICT' } })
-    const edited = await api.definitions.launch.mutate({ ...request, revision: (await api.definitions.list.query()).revision })
+    const editedRevision = (await api.definitions.list.query()).revision
+    const edited = await api.definitions.launch.mutate({ ...request, revision: editedRevision })
     expect(decode(await output(api, edited.id))).toBe('readyeditedfinished')
     await rm(filename)
     await api.definitions.reload.mutate()
@@ -351,7 +354,8 @@ test('failed reload preserves launches, edits invalidate submissions and removal
     await expect(api.definitions.launch.mutate({ ...request, revision: removed.revision }))
       .rejects.toMatchObject({ data: { code: 'NOT_FOUND' } })
     expect(await api.commands.list.query()).toMatchObject([
-      { ...first, definition, status: 'running' }, { ...edited, definition, status: 'exited' },
+      { ...first, definition, revision: snapshot.revision, status: 'running' },
+      { ...edited, definition, revision: editedRevision, status: 'exited' },
     ])
     await api.commands.write.mutate({ ...first, data: '\n' })
     expect(decode(await output(api, first.id))).toContain('finished')

@@ -22,6 +22,7 @@ export type StartCommand = {
 
 export type CommandInfo = {
   definition?: DefinitionIdentity
+  revision?: string
   id: string
   executable: string
   sudo?: 'askpass'
@@ -65,13 +66,14 @@ export class CommandManager {
     this.store = store
   }
 
-  start(input: StartCommand, source?: { definition: DefinitionIdentity; script?: string }): { id: string } {
+  start(input: StartCommand, source?: { definition: DefinitionIdentity; revision: string; script?: string }): { id: string } {
     if (this.closed) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'Command manager is closed.' })
     const launch = prepareLaunch(input, source?.script)
     const eof = defer()
     const session: Session = {
       info: {
         definition: source && { ...source.definition },
+        revision: source?.revision,
         id: crypto.randomUUID(), ...launch.metadata, label: input.label ?? input.executable,
         cols: input.cols ?? 80, rows: input.rows ?? 24, status: 'running',
         startedAt: new Date().toISOString(), endedAt: null, exitCode: null, signal: null,

@@ -79,8 +79,7 @@ runs raw commands.
 - Call `definitions.launch` with `{ definition: { directory, projectId, fileId, commandId }, revision, inputs }`.
   Use embedded file IDs and supply exactly the declared strings, or `{}` for no inputs.
   A stale revision requires fetching the new snapshot and supplying fresh values.
-  Success returns a run `{ id }`. Existing runs and their original definition identities
-  remain in `commands.list` after edits or removal.
+  Success returns a run `{ id }`.
 
 For native authentication, set `SUDO_ASKPASS` to an executable graphical helper
 before starting the backend, or use sudo's system helper. Start the backend in
@@ -89,6 +88,23 @@ execution. Credential caching depends on local sudo policy and expiry.
 
 Project directories must exist when loading. Command working directories and
 scripts may be missing at startup. See [launch checks](command-file-schema.md#paths-and-identity).
+
+## Editing and rerunning a command
+
+Edit the YAML, reload the configuration, then launch the command again with the
+new revision. No restart is required. Each launch takes all its settings from
+one snapshot. Until a reload succeeds, launches use the previous snapshot.
+Reloading never starts, stops or updates a run.
+
+The two runs can overlap. In `commands.list`, they share the same `definition`
+if the IDs are unchanged, but each has its own run `id` and keeps the `revision`
+used at launch, even after the definition is removed. The revision identifies
+the entire configuration snapshot. Raw `commands.start` runs have no configuration
+revision.
+
+Snapshots retain resolved script paths. External script contents are read from
+disk when the interpreter opens them, so editing a script can affect execution
+without a configuration reload.
 
 ## Application state
 

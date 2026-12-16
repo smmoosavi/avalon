@@ -51,5 +51,5 @@ export function launchDefinition(snapshot: ActiveConfiguration['current'], comma
       args: values.flatMap((value, index) => typeof value === 'string' ? [] : [index]),
       env: entries.flatMap(([name, value]) => typeof value === 'string' ? [] : [name]),
     },
-  }, { definition, script: paths.script })
+  }, { definition, revision: snapshot.revision, script: paths.script })
 }
