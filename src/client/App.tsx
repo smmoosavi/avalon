@@ -1,3 +1,4 @@
+import { AccessTokenGuard } from './AccessTokenGuard'
 import { api, token } from './api'
 import { CommandOutputSource } from './command-output/CommandOutputSource'
 import { CommandRunner, type CommandRunnerData } from './command-runner/CommandRunner'
@@ -10,5 +11,7 @@ const data: CommandRunnerData = {
 }
 
 export default function App() {
-  return <CommandRunner data={data} hasToken={Boolean(token)} />
+  return <AccessTokenGuard hasToken={Boolean(token)}>
+    <CommandRunner data={data} />
+  </AccessTokenGuard>
 }

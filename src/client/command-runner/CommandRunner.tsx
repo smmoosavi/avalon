@@ -21,7 +21,7 @@ function commandStatus(command: CommandInfo) {
   return command.status === 'stopping' ? 'Stopping' : 'Running'
 }
 
-export function CommandRunner({ data, hasToken = true }: { data: CommandRunnerData; hasToken?: boolean }) {
+export function CommandRunner({ data }: { data: CommandRunnerData }) {
   const [command, setCommand] = useWireState(null, '')
   const [selection, setSelection] = useWireState(null, 'latest')
   const [validation, setValidation] = useWireState(null, '')
@@ -72,7 +72,7 @@ export function CommandRunner({ data, hasToken = true }: { data: CommandRunnerDa
         <TextField label="Command" value={command} fullWidth autoComplete="off" multiline rows={3}
           onChange={event => { setCommand(event.target.value); setValidation('') }}
           helperText="Runs through /bin/sh -c without a login shell. Quotes, pipes and redirects are supported. Use output-only commands." />
-        <Box><Button type="submit" variant="contained" disabled={launch.isPending || !hasToken}>Run</Button></Box>
+        <Box><Button type="submit" variant="contained" disabled={launch.isPending}>Run</Button></Box>
       </Stack>
       <Box role="status" sx={{ minHeight: '3em', pt: 1, color: 'error.main', overflowWrap: 'anywhere' }}>
         {validation || (launch.isError ? `Could not run command: ${launch.error.message}` : '')}
@@ -101,7 +101,7 @@ export function CommandRunner({ data, hasToken = true }: { data: CommandRunnerDa
           : selected ? commandStatus(selected) : selectedId ? 'Fetching command status.' : 'No command selected.'}
       </Box>
       <Box role="status" sx={{ minHeight: '1.6em', color: 'error.main', overflowWrap: 'anywhere' }}>
-        {!hasToken ? 'Open the token URL printed in the terminal to connect.' : commands.isError
+        {commands.isError
           ? `Could not load commands: ${commands.error.message} Open the latest token URL or check the server.` : ''}
       </Box>
       <Box role="status" sx={{ minHeight: '1.6em', color: 'error.main' }}>
