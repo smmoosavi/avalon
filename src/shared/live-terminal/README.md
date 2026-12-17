@@ -118,3 +118,7 @@ the collector and its control remain mounted.
 `<LiveTerminal source={source} label="Command output" />` remains the passive
 convenience composition of control, collector, and viewer, using `useWire`. It
 requires no execution adapter. Unmounting it also unmounts its collector.
+
+Pass `fillHeight` to `LiveTerminal`, `LiveTerminalViewer`, or `TerminalView` to fill
+a parent with a defined height. Long output scrolls inside the terminal.
+By default, the terminal grows with its contents.

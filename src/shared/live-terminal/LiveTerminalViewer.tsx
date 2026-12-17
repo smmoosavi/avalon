@@ -9,6 +9,7 @@ import { useLiveTerminalWire, type ReadonlyLiveTerminalOutputWire } from './live
 export interface LiveTerminalViewerProps {
   wire$?: ReadonlyLiveTerminalOutputWire
   label?: string
+  fillHeight?: boolean
 }
 
 const OutputLine = memo(function OutputLine({ item }: { item: TerminalOutputItem }) {
@@ -16,12 +17,14 @@ const OutputLine = memo(function OutputLine({ item }: { item: TerminalOutputItem
 })
 
 /** Passive display of a snapshot wire; never attaches to an output source. */
-export function LiveTerminalViewer({ wire$, label = 'Terminal output' }: LiveTerminalViewerProps) {
+export function LiveTerminalViewer({ wire$, label = 'Terminal output', fillHeight }: LiveTerminalViewerProps) {
   const snapshot = useWireValue(useLiveTerminalWire(wire$))
   const status = snapshot.state === 'active' ? '' :
     snapshot.message ?? (snapshot.state === 'completed' ? 'Output complete.' : 'Output unavailable.')
-  return <Box>
-    <TerminalView role="region" aria-label={label}>{snapshot.items.map(item => <OutputLine key={item.id} item={item} />)}</TerminalView>
+  return <Box sx={fillHeight ? { height: '100%', display: 'grid', gridTemplateRows: 'minmax(0, 1fr) auto' } : undefined}>
+    <TerminalView role="region" aria-label={label} fillHeight={fillHeight}>
+      {snapshot.items.map(item => <OutputLine key={item.id} item={item} />)}
+    </TerminalView>
     <Box role="status" aria-live="polite" sx={snapshot.state === 'failed' ?
       { color: 'error.main', typography: 'caption' } :
       { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' }}>

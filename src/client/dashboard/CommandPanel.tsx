@@ -23,7 +23,7 @@ export function CommandPanel({ identity, title, requiresInputs, latest, canRun, 
   const terminal$ = useLiveTerminalWire()
   const output = useWireValue(terminal$)
   const completed = !!latest && output.state === 'completed'
-  return <Stack role="group" aria-label={`Command ${identity}`} sx={{ p: 1, gap: 0.5, minHeight: 0, overflow: 'auto' }}>
+  return <Stack role="group" aria-label={`Command ${identity}`} sx={{ flex: 1, p: 1, gap: 0.5, minHeight: 0, overflow: 'auto' }}>
     <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.5 }}>
       <Typography component="span" variant="subtitle2" sx={{ flex: '1 1 auto', overflowWrap: 'anywhere' }}>{title}</Typography>
       <Typography variant="caption" role="status" sx={{ overflowWrap: 'anywhere' }}>
@@ -35,8 +35,8 @@ export function CommandPanel({ identity, title, requiresInputs, latest, canRun, 
     {requiresInputs && <Typography variant="caption">Requires inputs</Typography>}
     {launchError && <Alert severity="error">{launchError.message}</Alert>}
     {stopError && <Alert severity="error">{stopError.message}</Alert>}
-    {latest && <Box sx={{ overflow: 'auto', minHeight: 48 }}>
-      <LiveTerminalViewer label={`Output ${identity}`} />
+    {latest && <Box sx={{ flex: 1, minHeight: 48 }}>
+      <LiveTerminalViewer fillHeight label={`Output ${identity}`} />
     </Box>}
   </Stack>
 }
