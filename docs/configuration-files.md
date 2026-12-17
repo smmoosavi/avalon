@@ -3,7 +3,7 @@
 <!-- Explain where users put configuration and how it is discovered and reloaded. Update when those workflows or storage rules change. -->
 
 V1 schema, strict YAML parsing, directory discovery and path normalization are
-implemented. The backend supports definition launches and reload. The dashboard runs commands from configured layouts. See the [boundary API](../src/shared/command-configuration/README.md).
+implemented. The backend supports definition launches and reload. The dashboard runs commands from layouts and the **Commands** list. See the [boundary API](../src/shared/command-configuration/README.md).
 
 Keep each project’s command files and supporting scripts together.
 
@@ -72,6 +72,9 @@ A missing default configuration opens an empty project list. An explicitly
 selected directory must exist.
 
 Open the printed token URL to view commands in each explicit layout.
+Open **Commands** for every configured command, including those in projects without layouts.
+Open **Runs** to browse all retained runs, including API runs without a definition
+and runs whose command changed or was removed. Select a run to view output or stop it.
 A missing command shows an error in its viewer. Add the command and reload to use it.
 Select a project heading to collapse or expand its layouts. After
 editing files, click **Reload**. If reloading fails, the page shows diagnostics

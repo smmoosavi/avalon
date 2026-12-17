@@ -174,7 +174,8 @@ so any positive `fr` weight fills one viewport. Nested nodes take their size
 from their parent.
 
 Only explicit layouts contribute dashboard items. A commands-only file generates
-no tabs. Multiple viewers can reference the same definition. V1 supports
+no layout. Its commands are available under **Commands** alongside those in layouts.
+Multiple viewers can reference the same definition. V1 supports
 command viewers and the built-in `withTitle` and `panel` wrappers.
 
 Use one of these forms for a command viewer's `options`.

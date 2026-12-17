@@ -92,17 +92,21 @@ become defaults, saved configuration, or retained browser state.
 
 ## Phase 7 — Dashboard refinements
 
-- [ ] Keep all commands available through a command list and all retained runs
+- [x] Keep all commands available through a command list and all retained runs
   through a run list, including runs whose definitions were removed.
-- [ ] Evaluate status summaries, maximize controls, and saved preferences.
+- [x] Evaluate status summaries, maximize controls, and saved preferences.
+  Keep per-run status and running indicators. Consider an active count on **Runs**
+  if scanning long lists becomes difficult. The list dialogs already give output
+  more space. Defer maximize until larger layouts need it, and revisit saving
+  collapsed projects only if repeated setup becomes a problem. Never save inputs.
 
 ## Frontend verification and guides
 
-- [ ] Cover the launch, prompt, navigation, and viewer scenarios above with
+- [x] Cover the launch, prompt, navigation, and viewer scenarios above with
   [Storybook interaction tests](../../README.md#storybook-browser-tests).
   Run them in Chromium with `pnpm test:storybook` and build with `pnpm build-storybook`.
-- [ ] Run `pnpm check`, including parser and backend/API tests. Keep native GUI
+- [x] Run `pnpm check`, including parser and backend/API tests. Keep native GUI
   sudo verification in the [execution prerequisites](command-execution-prerequisites.md#5-native-askpass-integration).
-- [ ] Update the [configuration guide](../configuration-files.md) and
+- [x] Update the [configuration guide](../configuration-files.md) and
   [command-file guide](../command-file-schema.md) to match delivered behavior.
   Remove proposed-status notices only for implemented parts.
