@@ -1,5 +1,7 @@
 # Command files
 
+<!-- Document the YAML contract for file authors. Update for changes to supported syntax, defaults, validation, or behavior. Omit internal preview formats. -->
+
 V1 schema, strict parsing, startup discovery and path normalization are implemented.
 Definition-based launches and explicit reload are available through the API.
 Input prompts and layout integration remain planned. See the [boundary API](../src/shared/command-configuration/README.md).

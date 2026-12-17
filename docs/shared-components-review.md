@@ -1,5 +1,7 @@
 # Shared component migration review ledger
 
+<!-- Historical record of the migration review. Edit only to correct the record of that review. -->
+
 Scope: migration only, against local base `79490d508324965fde11c1dd631c204e708bd213`. No unrelated work, publishing or main changes.
 
 Workflow: sol-loop; provider Codex, model GPT 6.2 Sol, reasoning effort medium. Default budget three rounds, one review delegate at a time. Usage is not exposed.

@@ -1,5 +1,7 @@
 # JsonViewer
 
+<!-- Update when the viewer API, rendering, or wire behavior changes. Keep application-specific preview formats out of this guide. -->
+
 A read-only MUI JSON viewer with two-space indentation, selectable text, syntax colors,
 1-based line numbers, and bounded horizontal/vertical scrolling. The gutter uses CSS
 content so numbers are absent from the JSON text and ordinary copied selections.

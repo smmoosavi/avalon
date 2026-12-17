@@ -1,5 +1,7 @@
 # Command dashboard plan
 
+<!-- Update dashboard requirements, phase design, and rationale when decisions change. Record implementation progress in the frontend checklist. -->
+
 The first page is a dashboard. Users can see layouts from several projects at
 once, run individual commands, and follow their output. Other pages can wait.
 See the [frontend checklist](tasks/command-configuration-frontend.md) for

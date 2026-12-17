@@ -1,5 +1,7 @@
 # Command configuration: implementation proposal
 
+<!-- Update configuration architecture and rationale when design decisions change. Track delivery in docs/tasks/. -->
+
 Status: v1 schemas, strict parsing, startup discovery, path normalization and
 manual-launch path checks are implemented. Active snapshots, reload and
 definition-based execution are available through the backend API. User-facing format and behavior are specified in

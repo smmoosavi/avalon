@@ -1,5 +1,7 @@
 # Command configuration frontend
 
+<!-- Track dashboard phase progress and acceptance criteria here, including intermediate milestones. Keep design rationale in the dashboard proposal. -->
+
 The [backend milestone](command-configuration-feature.md) is complete. Follow
 the [dashboard plan](../command-frontend-proposal.md) for phase order and design
 decisions. [Saved preferences](command-configuration-feature.md#7-saved-application-preferences)

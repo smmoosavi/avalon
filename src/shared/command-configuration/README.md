@@ -1,5 +1,7 @@
 # Command configuration boundary
 
+<!-- Document the parser and validation API for developers. Update for changes to types, limits, diagnostics, or usage. -->
+
 `schemas.ts` exports fluent ArkType runtime schemas and their inferred types for
 v1 config, command files, commands, run alternatives, input references and
 recursive command layouts. Recursive scope names connect layout nodes. Layout

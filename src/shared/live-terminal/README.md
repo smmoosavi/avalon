@@ -1,5 +1,7 @@
 # Live terminal
 
+<!-- Update when terminal APIs, wire ownership, or collection and viewing lifecycles change. -->
+
 One wire connects the control, replaceable logic, collector, and viewers. The
 control provides a stable wire; it contains no execution logic. React owners
 normally create wires with `useWire`:

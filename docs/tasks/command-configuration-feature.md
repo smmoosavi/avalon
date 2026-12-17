@@ -1,5 +1,7 @@
 # Command configuration backend
 
+<!-- Track backend scope, acceptance criteria, and verified completion. Keep frontend progress in the frontend checklist. -->
+
 The backend milestone is complete (steps 1–4). The
 [frontend plan](command-configuration-frontend.md) tracks the remaining UI,
 verification, and guide updates. The [execution prerequisites](command-execution-prerequisites.md)

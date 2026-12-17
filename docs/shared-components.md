@@ -1,5 +1,7 @@
 # Shared components migrated from ptpanel
 
+<!-- Maintain the inventory and public entry points of migrated components. Update when their availability or usage changes. -->
+
 Each directory below exposes its own `src/shared/<module>/index.ts`; import from that boundary. The existing `defer` utility remains unchanged.
 
 | Modules | Public API |

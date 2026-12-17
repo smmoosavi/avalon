@@ -1,5 +1,7 @@
 # Command execution prerequisites
 
+<!-- Track execution prerequisites and verification results. Mark manual checks complete only when performed. -->
+
 Implementation is complete and covered by controlled process tests. Only
 [manual verification of native GUI sudo askpass](#5-native-askpass-integration)
 remains open, including cancellation and credential caching.

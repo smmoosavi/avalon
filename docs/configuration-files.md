@@ -1,5 +1,7 @@
 # Configuration files
 
+<!-- Explain where users put configuration and how it is discovered and reloaded. Update when those workflows or storage rules change. -->
+
 V1 schema, strict YAML parsing, directory discovery and path normalization are
 implemented. The backend supports definition launches and reload. Layout rendering and
 saved preferences remain planned. See the [boundary API](../src/shared/command-configuration/README.md).

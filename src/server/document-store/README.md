@@ -1,5 +1,7 @@
 # JSON document store
 
+<!-- Update when the store API, persistence guarantees, or resource ownership changes. -->
+
 Backend-only storage for small collections (expected below 1,000 documents).
 Import from `src/server/document-store`; no server startup or application data
 path is configured by this module.

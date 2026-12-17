@@ -1,5 +1,7 @@
 # Layouts and viewers
 
+<!-- Update when layout types, rendering behavior, or viewer registration change. Keep dashboard rollout details in the frontend checklist. -->
+
 Saved layout definitions contain JSON values only. Containers arrange children; viewer leaves identify content; optional wrappers compose single-child presentation. Runtime elements, context, selection, and async resources are separate.
 
 ```tsx
