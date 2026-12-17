@@ -162,22 +162,42 @@ children; grids share explicit tracks and use one-based placements and spans.
 Sizes accept nonnegative `px`/`%` and positive `fr`; gap defaults to 8 pixels and
 spans default to 1. Tabs support horizontal and vertical orientation.
 
-Viewer leaves reference local command IDs, not run UUIDs. A viewer chooses a run
-for that definition; mounting or selecting a tab never launches one. Multiple
-leaves may reference the same command. Only command viewers and the built-in
-`withTitle`/`panel` wrappers are supported in v1.
+Only explicit layouts contribute dashboard items. A commands-only file generates
+no tabs. Multiple viewers can reference the same definition. V1 supports
+command viewers and the built-in `withTitle` and `panel` wrappers.
 
-Without a layout, render commands as horizontal tabs in declaration order,
-labeled by title. All commands remain accessible through the command list even
-when the custom layout omits some.
+Use one of these forms for a command viewer's `options`.
+
+| Options | Target |
+| --- | --- |
+| `{ commandId: login }` | The layout's own file |
+| `{ fileId: operations, commandId: login }` | Another file in the same project |
+| `{ projectId: website, fileId: operations, commandId: login }` | A file in the named project |
+
+This layout-only file can live in a separate project.
+
+```yaml
+version: 1
+id: dashboard
+layout:
+  type: viewer
+  id: login-panel
+  kind: command
+  options: { projectId: website, fileId: operations, commandId: login }
+```
+
+Lookup uses embedded IDs across the complete snapshot. A missing project, file,
+or command leaves only that viewer unresolved. Adding the target and reloading
+allows it to resolve. The target file supplies the command and its paths.
 
 ## File rules
 
-Use one YAML document with `version: 1` and at least one command. IDs must match
+Use one YAML document with `version: 1` and at least one command, one layout,
+or both. An empty command map alone is invalid. IDs must match
 `[a-z][a-z0-9_-]*`. Choose exactly one run form: shell, executable, or script.
-Unknown fields, duplicate keys, custom tags, merge keys, and missing command or
-input references are errors. Values must be JSON-compatible; launch strings and
-inputs cannot contain NUL characters.
+Unknown fields, duplicate keys, custom tags, merge keys, malformed viewer
+references, and undeclared input references are errors. Values must be JSON-compatible.
+Launch strings and inputs cannot contain NUL characters.
 
 The parser accepts YAML 1.2 core values and standard JSON-compatible tags (for
 example `!!str`). Files are limited to 1 MiB of UTF-8, 64 field/index levels and
@@ -189,4 +209,4 @@ Layout node IDs must be unique within the file; tab item IDs must be unique
 within their group. Grid placements and positive spans must fit declared tracks.
 
 Dependencies, readiness, restarts, retry policies, scheduling, secret storage,
-cross-file command references, and a template language are outside v1.
+and a template language are outside v1.

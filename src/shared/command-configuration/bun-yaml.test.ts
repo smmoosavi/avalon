@@ -37,8 +37,8 @@ test('Bun reports generic syntax errors without YAML source metadata', () => {
 test('the minimal/full command and config examples in the guides validate', async () => {
   const commandGuide = await Bun.file(new URL('../../../docs/command-file-schema.md', import.meta.url)).text()
   const examples = [...commandGuide.matchAll(/```yaml\n([\s\S]*?)```/g)].map(match => match[1])
-  expect(examples.length).toBe(3)
-  for (const text of examples.slice(0, 2)) {
+  expect(examples.length).toBe(4)
+  for (const text of [examples[0], examples[1], examples[3]]) {
     const result = validateCommandFile(Bun.YAML.parse(text) as unknown, 'guide.commands.yaml')
     expect(result.ok).toBe(true)
   }

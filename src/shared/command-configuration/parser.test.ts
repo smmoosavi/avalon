@@ -21,7 +21,7 @@ test('parses config and command files with defaults and document markers', () =>
 test('parses every documented YAML example through the production text API', async () => {
   const commandGuide = await Bun.file(new URL('../../../docs/command-file-schema.md', import.meta.url)).text()
   const examples = [...commandGuide.matchAll(/```yaml\n([\s\S]*?)```/g)].map(match => match[1])
-  for (const text of examples.slice(0, 2)) expect(parseCommandFile(text, 'guide.commands.yaml').ok).toBe(true)
+  for (const text of [examples[0], examples[1], examples[3]]) expect(parseCommandFile(text, 'guide.commands.yaml').ok).toBe(true)
   const configGuide = await Bun.file(new URL('../../../docs/configuration-files.md', import.meta.url)).text()
   const config = configGuide.match(/```yaml\n([\s\S]*?)```/)![1]
   expect(parseConfig(config, 'config.yaml').ok).toBe(true)

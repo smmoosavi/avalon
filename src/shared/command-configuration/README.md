@@ -11,9 +11,10 @@ Schemas reject undeclared keys; they do not resolve references or touch disk.
 `{ ok: true, value }` or `{ ok: false, errors: Diagnostic[] }`.
 Use these functions for untrusted values, rather than calling a schema alone.
 They check JSON compatibility, finite numbers, depth/node limits, local IDs,
-references and grid bounds. Defaults include titles from IDs, argv `[]`, input
+input references, viewer reference shapes and grid bounds. Defaults include titles from IDs, argv `[]`, input
 `secret: false`, gap `8`, and spans `1`. Config projects default to `{}`.
-Command map insertion order is retained. Relative paths remain literal strings.
+Omitted commands default to `{}` for layout-only files. Command map insertion
+order is retained. Relative paths remain literal strings.
 
 Diagnostics contain `filename`, a path of field names/indexes, `code`, and
 `message`. Locations are optional and must come from the text parser. Cross-file

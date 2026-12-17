@@ -4,7 +4,7 @@ import { validateCommandFile, validateConfig, MAX_DEPTH, MAX_NODES } from './val
 
 const command = (run: unknown = { executable: 'pnpm' }) => ({ run })
 const file = (extra: object = {}) => ({ version: 1, id: 'checks', commands: { test: command() }, ...extra })
-const viewer = (id = 'panel', commandId = 'test') => ({ type: 'viewer', id, kind: 'command', options: { commandId } })
+const viewer = (id = 'panel', commandId = 'test') => ({ type: 'viewer', id, kind: 'command', options: { commandId } } as const)
 function valid(value: unknown) {
   const result = validateCommandFile(value, 'checks.commands.yaml')
   if (!result.ok) throw new Error(JSON.stringify(result.errors))
@@ -100,8 +100,21 @@ describe('recursive command layouts', () => {
   test.each([-1, Infinity, NaN, '8'])('rejects invalid gap %s', gap => {
     invalid(file({ layout: { type: 'stack', id: 'root', options: { direction: 'horizontal', gap }, items: [] } }))
   })
-  test('rejects missing command refs, duplicate nodes/tabs, wrappers and viewer kinds', () => {
-    invalid(file({ layout: viewer('panel', 'missing') }), ['layout', 'options', 'commandId'])
+  test.each([
+    {}, { fileId: 'tasks' }, { projectId: 'site', commandId: 'test' },
+    { commandId: 'Bad' }, { fileId: 'bad.id', commandId: 'test' },
+    { projectId: 42, fileId: 'tasks', commandId: 'test' }, { commandId: 'test', extra: true },
+  ])('rejects malformed viewer references %#', options => {
+    invalid(file({ layout: { ...viewer(), options } }))
+  })
+  test('accepts a layout alone and defers command lookup', () => {
+    const layout = viewer('panel', 'missing')
+    expect(valid({ version: 1, id: 'board', layout })).toMatchObject({ commands: {}, layout })
+    expect(valid(file({ layout })).layout).toEqual(layout)
+    expect(valid(file()).layout).toBeUndefined()
+    invalid({ version: 1, id: 'empty' })
+  })
+  test('rejects duplicate nodes/tabs, wrappers and viewer kinds', () => {
     invalid(file({ layout: { ...viewer(), kind: 'filler' } }))
     invalid(file({ layout: { ...viewer(), wrap: [{ type: 'panel', options: {} }] } }))
     invalid(file({ layout: { type: 'tabs', id: 'tabs', options: { label: 'Tabs', orientation: 'horizontal' }, items: [

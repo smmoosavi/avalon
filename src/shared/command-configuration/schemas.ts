@@ -18,11 +18,14 @@ export const wrapperSchema = type({ type: type.unit('panel') }).or(type({
   type: type.unit('withTitle'), options: { title: launchStringSchema },
 })).onDeepUndeclaredKey('reject')
 const node = { id: idSchema, 'wrap?': wrapperSchema.array() }
+const commandReference = type({ commandId: idSchema }).onUndeclaredKey('reject').or(
+  type({ 'projectId?': idSchema, fileId: idSchema, commandId: idSchema }).onUndeclaredKey('reject'),
+)
 
 // Scope names are the recursive edges; leaf constraints use fluent ArkType.
 const layouts = scope({
   node: 'viewer | stack | grid | tabs',
-  viewer: { ...node, type: type.unit('viewer'), kind: type.unit('command'), options: { commandId: idSchema } },
+  viewer: { ...node, type: type.unit('viewer'), kind: type.unit('command'), options: commandReference },
   stack: { ...node, type: type.unit('stack'), options: { direction: orientation, gap },
     items: [{ size: layoutSizeSchema, content: 'node' }, '[]'] },
   grid: { ...node, type: type.unit('grid'), options: {
@@ -49,7 +52,7 @@ export const commandSchema = type({
 }).onDeepUndeclaredKey('reject')
 export const commandFileSchema = type({
   version: type.unit(1), id: idSchema, 'title?': launchStringSchema, 'cwd?': nonempty,
-  commands: type({ '[string]': commandSchema }).narrow(value => !Array.isArray(value)), 'layout?': commandLayoutSchema,
+  'commands?': type({ '[string]': commandSchema }).narrow(value => !Array.isArray(value)), 'layout?': commandLayoutSchema,
 }).onDeepUndeclaredKey('reject')
 export const configSchema = type({
   version: type.unit(1), projects: type({ '[string]': type({ path: nonempty }).onUndeclaredKey('reject') }).narrow(value => !Array.isArray(value)).default(() => ({})),

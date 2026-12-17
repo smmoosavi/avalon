@@ -44,7 +44,7 @@ export function inspectJson(value: unknown, filename: string): Diagnostic[] {
 const normalizedCommandFileSchema = commandFileSchema.pipe(file => ({
   ...file,
   title: file.title ?? file.id,
-  commands: Object.fromEntries(Object.entries(file.commands).map(([id, command]) => [id, {
+  commands: Object.fromEntries(Object.entries(file.commands ?? {}).map(([id, command]) => [id, {
     ...command, title: command.title ?? id,
   }])),
 }))
@@ -105,7 +105,7 @@ export function validateCommandFile(value: unknown, filename: string): Result<Va
   const file = result
   const add = (path: FieldPath, message: string, code: Diagnostic['code'] = 'schema') => errors.push({ filename, path, message, code })
   const checkId = (id: string, path: FieldPath) => { if (!idSchema.allows(id)) add(path, 'Invalid ID; expected [a-z][a-z0-9_-]*') }
-  if (!Object.keys(file.commands).length) add(['commands'], 'At least one command is required')
+  if (!file.layout && !Object.keys(file.commands).length) add(['commands'], 'Provide at least one command or a layout')
   for (const [id, command] of Object.entries(file.commands)) {
     const base = ['commands', id]
     checkId(id, base)
@@ -125,10 +125,7 @@ export function validateCommandFile(value: unknown, filename: string): Result<Va
   function layout(node: CommandLayout, path: FieldPath) {
     if (ids.has(node.id)) add([...path, 'id'], 'Duplicate layout node ID')
     ids.add(node.id)
-    if (node.type === 'viewer') {
-      if (!Object.hasOwn(file.commands, node.options.commandId)) add([...path, 'options', 'commandId'], 'Unknown command reference', 'reference')
-      return
-    }
+    if (node.type === 'viewer') return
     const tabIds = new Set<string>()
     node.items.forEach((item, i) => {
       const itemPath = [...path, 'items', i]
