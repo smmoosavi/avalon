@@ -7,11 +7,11 @@ Preserve the Phase 1 dashboard behavior. Leave `JsonViewer` and `LayoutTabs` unc
 
 ## 1. Document component responsibilities
 
-- [ ] Update [UI practices](../../.agents/skills/ui-practices/SKILL.md) with the
+- [x] Update [UI practices](../../.agents/skills/ui-practices/SKILL.md) with the
   same principle for components, hooks, and providers. High-level code composes
   other units with minimal logic. Low-level code owns one focused behavior and
   may contain detailed logic.
-- [ ] Document that consumers can require a context without knowing how it is
+- [x] Document that consumers can require a context without knowing how it is
   provided. Keep feature-specific providers within the feature. Keep cohesive
   behavior together even when its implementation is lengthy.
 
