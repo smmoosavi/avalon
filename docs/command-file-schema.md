@@ -4,7 +4,7 @@
 
 V1 schema, strict parsing, startup discovery and path normalization are implemented.
 Definition-based launches and explicit reload are available through the API.
-The dashboard renders layouts with read-only command previews. Input prompts remain planned. See the [boundary API](../src/shared/command-configuration/README.md).
+The dashboard can run commands that declare no inputs. Input prompts remain planned. See the [boundary API](../src/shared/command-configuration/README.md).
 
 Each project contains `commands.yaml`, named `*.commands.yaml` files, or both.
 All are loaded from the project directory without recursive scanning.
@@ -155,7 +155,7 @@ All launches are manual. Each launch creates a separate run; repeated launches
 may overlap. There are no `trigger`, `concurrency`, or `lifetime` fields, and no
 automatic retries.
 Detaching a viewer or reloading definitions does not stop existing runs.
-Existing runs remain available in the run list if you remove their definitions.
+Existing runs remain available through the API if you remove their definitions.
 
 ## Layout
 

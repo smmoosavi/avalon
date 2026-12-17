@@ -44,27 +44,27 @@ remain deferred until the UI needs are known.
 
 ## Phase 5 — Launch configured commands without inputs
 
-- [ ] Show command viewers with Run enabled for commands with no declared inputs.
-- [ ] On Run, call `definitions.launch` with the displayed snapshot's `revision`,
+- [x] Show command viewers with Run enabled for commands with no declared inputs.
+- [x] On Run, call `definitions.launch` with the displayed snapshot's `revision`,
   the full `definition` (`directory`, `projectId`, `fileId`, `commandId`), and
   `inputs: {}`. Select the returned run ID in the existing output viewer.
-- [ ] Verify that listing alone launches nothing, Run starts one command,
+- [x] Verify that listing alone launches nothing, Run starts one command,
   and a stale revision requires refreshing definitions and a new user action.
 
-- [ ] Reuse live output, run selection, and Stop. Clear a viewer's selected run
+- [x] Reuse live output, run selection, and Stop. Clear a viewer's selected run
   when its full definition identity no longer matches the target.
-- [ ] Verify that tab changes and reload never launch commands, and that
+- [x] Verify that tab changes and reload never launch commands, and that
   changing definitions or viewers leaves live runs accessible.
-- [ ] Verify duplicate submissions during a pending launch start only one run.
+- [x] Verify duplicate submissions during a pending launch start only one run.
   Stream output incrementally and preserve it after a failed launch or stream
   disconnect while access remains valid.
-- [ ] Switch between runs and detach without stopping them. Reattach to existing
+- [x] Switch between runs and detach without stopping them. Reattach to existing
   runs, including completed runs after reload, and verify retained output,
   output produced while detached, and exit status without relaunching.
-- [ ] Switch runs while Stop is pending. Verify Stop targets only the original
+- [x] Switch runs while Stop is pending. Verify Stop targets only the original
   run, any failure appears only for that run, and the newly selected run can
   be stopped after the request settles.
-- [ ] If run metadata fails to refresh during output completion, keep the
+- [x] If run metadata fails to refresh during output completion, keep the
   retained output and final exit status visible and disable Stop.
 
 ## Phase 6 — Fresh-input prompts

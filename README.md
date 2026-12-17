@@ -2,7 +2,7 @@
 
 <!-- Keep setup and current usage accurate. Mention temporary UI only when it changes what users can do. -->
 
-A small command runner with a React frontend and authenticated Bun backend. The dashboard groups titled layouts with read-only command previews by project. Select a project heading to collapse or expand its layouts. After editing configuration files, click **Reload**. If the configuration is invalid, the page shows diagnostics and keeps the last valid data visible. If the server rejects your access token, the dashboard is hidden. Open the latest URL printed in the terminal to reconnect.
+A small command runner with a React frontend and authenticated Bun backend. The dashboard groups titled command layouts by project. Select a project heading to collapse or expand its layouts. After editing configuration files, click **Reload**. If the configuration is invalid, the page shows diagnostics and keeps the last valid data visible. If the server rejects your access token, the dashboard is hidden. Open the latest URL printed in the terminal to reconnect.
 
 ## Requirements
 
@@ -30,11 +30,11 @@ PORT=3001 pnpm dev
 
 Vite also reads `PORT` from its mode-specific `.env` files; a shell `PORT` takes precedence. When running client and backend separately, keep their port settings aligned.
 
-## Command runner module
+## Running commands
 
-Use the [definitions API](docs/configuration-files.md#startup-and-reload) to launch configured commands manually. Closing the browser or reloading configuration leaves runs active. By default, the backend retains output and metadata in memory until restart. Large logs consume memory.
+Click **Run** to start a command without inputs. Each click after a launch completes can start another run, even while the previous one is running. Select a run to see its output, **Detach** to stop following it, or **Stop** to end the selected run. Each viewer follows its own selection. Commands with inputs still require the [definitions API](docs/configuration-files.md#startup-and-reload).
 
-The standalone runner module passes shell commands to `/bin/sh` with `['-c', command]` and uses `CommandOutputSource` and `LiveTerminal` for output. It supports selecting running or finished commands, detaching from output, and stopping the selected command. Its Storybook fixtures simulate runs without starting processes.
+If the configuration has changed on the server, click **Reload**, review the updated command and click **Run** again. Closing the browser or reloading configuration leaves runs active. By default, the backend retains output and metadata in memory until restart. Large logs consume memory.
 
 ## Build and run
 
