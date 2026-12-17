@@ -11,6 +11,11 @@ function viewers(node: CommandLayout): Viewer[] {
 
 export function dashboardModel(snapshot: Snapshot) {
   const { directory, revision } = snapshot
+  const commands = snapshot.projects.flatMap(project => project.files.flatMap(({ document }) =>
+    Object.entries(document.commands).map(([commandId, command]) => ({
+      definition: { directory, projectId: project.id, fileId: document.id, commandId },
+      command,
+    }))))
   const projects = snapshot.projects.flatMap(project => {
     const layouts = project.files.flatMap(({ document }) => {
       if (!document.layout) return []
@@ -27,7 +32,7 @@ export function dashboardModel(snapshot: Snapshot) {
     })
     return layouts.length ? [{ id: project.id, layouts }] : []
   })
-  return { directory, revision, projects }
+  return { directory, revision, projects, commands }
 }
 
 export type DashboardLayout = ReturnType<typeof dashboardModel>['projects'][number]['layouts'][number]

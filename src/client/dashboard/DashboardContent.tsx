@@ -1,5 +1,6 @@
 import { Alert, Button, Fade, Stack, Typography } from '@mui/material'
 import { useDashboardData } from './DashboardData'
+import { CommandList } from './CommandList'
 import { RunList } from './RunList'
 import { ProjectSection } from './ProjectSection'
 import { useRuns } from './RunData'
@@ -10,6 +11,7 @@ export function DashboardContent() {
   return <Stack component="main" spacing={3} sx={{ p: { xs: 2, sm: 3 } }}>
     <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
       <Typography component="h1" variant="h5" sx={{ mr: 'auto' }}>Dashboard</Typography>
+      <CommandList />
       <RunList />
       <Button variant="outlined" disabled={reloading} onClick={() => { reload(); refresh() }}>Reload</Button>
     </Stack>

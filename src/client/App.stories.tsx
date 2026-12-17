@@ -994,6 +994,73 @@ export const AccessLostDuringPrompt: StoryObj = {
   },
 }
 
+export const AllCommands: StoryObj = {
+  beforeEach: () => {
+    const data = previewSnapshot(false)
+    data.projects[2].files.push(file({ id: 'tools', commands: { build: command } }))
+    definitions.list.mockReset().mockResolvedValue(data)
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const web = await canvas.findByRole('button', { name: 'web' })
+    await userEvent.click(web)
+    await userEvent.click(canvas.getByRole('button', { name: 'Commands' }))
+    const list = within(await body.findByRole('dialog', { name: 'All commands' }))
+    await expect(list.getAllByRole('tab')).toHaveLength(4)
+    await userEvent.click(list.getByRole('tab', { name: /services\/tools\/build/ }))
+    await userEvent.click(list.getByRole('tab', { name: /admin\/tools\/build/ }))
+    await expect(definitions.launch).not.toHaveBeenCalled()
+    await userEvent.click(list.getByRole('button', { name: 'Run' }))
+    await expect(definitions.launch).toHaveBeenCalledWith({
+      definition: { ...target, projectId: 'admin' }, inputs: {}, revision: 'first',
+    })
+    await userEvent.click(list.getByRole('tab', { name: /Unlisted/ }))
+    await userEvent.click(list.getByRole('button', { name: 'Run' }))
+    await expect(definitions.launch).toHaveBeenLastCalledWith({
+      definition: { directory: '/config', projectId: 'web', fileId: 'local', commandId: 'unused' },
+      revision: 'first', inputs: {},
+    })
+    await userEvent.click(list.getByRole('button', { name: 'Close' }))
+    await canvas.findByRole('button', { name: 'web', expanded: false })
+    await expect(definitions.launch).toHaveBeenCalledTimes(2)
+  },
+}
+
+export const CommandsWithoutLayouts: StoryObj = {
+  beforeEach: () => {
+    const data = inputSnapshot('first')
+    data.projects = [data.projects[1]]
+    definitions.list.mockReset().mockResolvedValue(data)
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await canvas.findByText('No layouts configured.')
+    await userEvent.click(canvas.getByRole('button', { name: 'Commands' }))
+    const list = within(await body.findByRole('dialog', { name: 'All commands' }))
+    const run = list.getByRole('button', { name: 'Run' })
+    await userEvent.click(run)
+    const cancelled = await inputDialog(canvasElement)
+    await userEvent.type(cancelled.code, sample.code)
+    await userEvent.click(cancelled.cancel)
+    await checkCleared(cancelled)
+    await expect(definitions.launch).not.toHaveBeenCalled()
+    for (const stale of [false, true]) {
+      if (stale) definitions.launch.mockRejectedValueOnce(Object.assign(new Error('Changed'), { data: { code: 'CONFLICT' } }))
+      await userEvent.click(run)
+      const prompt = await inputDialog(canvasElement)
+      await userEvent.type(prompt.account, sample.account)
+      await userEvent.type(prompt.code, sample.code)
+      await userEvent.click(prompt.submit)
+      await checkCleared(prompt)
+      await expect(definitions.launch).toHaveBeenLastCalledWith({ definition: target, inputs: sample, revision: 'first' })
+      if (!stale) await list.findByRole('region')
+    }
+    await list.findByRole('alert')
+    await expect(run).toBeDisabled()
+    await expect(definitions.launch).toHaveBeenCalledTimes(2)
+  },
+}
+
 export const AllRuns: StoryObj = {
   beforeEach: () => {
     definitions.list.mockReset().mockResolvedValueOnce(snapshot('first'))
