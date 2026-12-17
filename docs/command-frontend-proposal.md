@@ -2,11 +2,9 @@
 
 The first page is a dashboard. Users can see layouts from several projects at
 once, run individual commands, and follow their output. Other pages can wait.
-The [frontend checklist](tasks/command-configuration-frontend.md) tracks the
-launch and input requirements in more detail.
-
-This is a plan. The [current command-file guide](command-file-schema.md)
-describes the existing schema. Phase 0 is implemented. Dashboard integration remains planned.
+See the [frontend checklist](tasks/command-configuration-frontend.md) for
+implementation progress and detailed launch and input requirements. The
+[command-file guide](command-file-schema.md) describes the current schema.
 
 ## Phase 0 — Update the configuration schema
 
@@ -56,6 +54,9 @@ Fetch the authenticated snapshot with `definitions.list`. Derive a dashboard
 model that keeps each layout's owning project and file separate from the target
 of each viewer. Preserve discovery order and the snapshot revision. Expose the
 model to the page and render it with `JsonViewer` for inspection.
+
+Derive the model on the frontend because the snapshot already contains all
+projects, files, and commands needed to resolve references across projects.
 
 Add explicit Reload through `definitions.reload`. Keep the last valid snapshot
 and show diagnostics if reload fails. On success, resolve references again.
@@ -128,8 +129,6 @@ after the dashboard interactions are clear. Keep fresh inputs out of persistence
 
 ## Decisions to revisit before implementation
 
-- **Phase 1** — Prefer frontend derivation from the existing snapshot. Confirm
-  whether the API exposes everything needed for reference resolution.
 - **Phase 3** — Choose the initial layout height and how users can adjust it.
 - **Phase 5** — Prefer independent run selection per viewer with shared output
   data for viewers following the same run.

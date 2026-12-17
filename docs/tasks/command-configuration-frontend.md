@@ -12,9 +12,9 @@ remain deferred until the UI needs are known.
 
 ## Phase 1 — Dashboard data
 
-- [ ] Load the active snapshot with the authenticated [definitions API](../../src/server/router.ts)
+- [x] Load the active snapshot with the authenticated [definitions API](../../src/server/router.ts)
   using `definitions.list`. Show the dashboard model in `JsonViewer`.
-- [ ] Add explicit Reload via `definitions.reload`. Show diagnostics and keep
+- [x] Add explicit Reload via `definitions.reload`. Show diagnostics and keep
   the last valid snapshot on reload failure.
 
 ## Phase 2 — Shared Filler

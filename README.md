@@ -1,6 +1,6 @@
 # Command Center
 
-A small command runner with a React frontend and authenticated Bun backend. Enter a command, click Run, and follow its streamed output. Select running or finished commands to return to their output, or explicitly Stop a long-lived command.
+A small command runner with a React frontend and authenticated Bun backend. The main page currently previews dashboard data. After editing configuration files, click **Reload**. If reloading fails, the page shows diagnostics and keeps the last valid data visible.
 
 ## Requirements
 
@@ -26,13 +26,11 @@ PORT=3001 pnpm dev
 
 Vite also reads `PORT` from its mode-specific `.env` files; a shell `PORT` takes precedence. When running client and backend separately, keep their port settings aligned.
 
-## Running commands
+## Command runner module
 
-Enter one shell command string, for example `printf '%s\n' 'hello world' | tr 'a-z' 'A-Z'`, then click Run. The app explicitly executes `/bin/sh` with `['-c', command]`; it preserves quotes, arguments, pipes, and redirects without splitting the string or requesting a login shell. Commands inherit the backend working directory and environment. The structured executable/argument API remains available for future direct execution flows.
+Use the [definitions API](docs/configuration-files.md#startup-and-reload) to launch configured commands manually. Closing the browser or reloading configuration leaves runs active. By default, the backend retains output and metadata in memory until restart. Large logs consume memory.
 
-Use output-only commands: this first UI has no stdin, resize, or terminal emulator controls. Run starts a new backend-owned process; selecting another command, choosing Detached, refreshing, or closing the browser does not stop earlier commands. The command selector includes running and finished commands from the backend and reattaches after a reload. Stop explicitly terminates the selected command. Launch or stream errors preserve the previous output; selecting Detached and reselecting a command retries a failed stream. Metadata refreshes every 1.5 seconds, including visible exit code/signal and stopping status.
-
-Output and metadata are retained in backend memory until restart; there is no disk retention or persisted command history. Large logs consume memory. The UI reuses `CommandOutputSource` and the transport-independent `LiveTerminal` view without introducing a shell dependency in that shared view.
+The standalone runner module passes shell commands to `/bin/sh` with `['-c', command]` and uses `CommandOutputSource` and `LiveTerminal` for output. It supports selecting running or finished commands, detaching from output, and stopping the selected command. Its Storybook fixtures simulate runs without starting processes.
 
 ## Build and run
 
@@ -82,9 +80,9 @@ The client imports `AppRouter` only as a TypeScript type. Backend code stays out
 - `status` query: backend name, runtime, and server timestamp
 - `echo` mutation: trims and validates a message of 1–200 characters, then returns it
 
-TanStack Query manages command metadata and mutations; react-wire stores command text and viewer selection. The app injects a small data/source boundary so its Chromium stories do not load browser authentication or contact a real server.
+TanStack Query manages the active snapshot and reload mutation. The standalone runner uses react-wire for command text and viewer selection. The app injects a small data/source boundary so its Chromium stories do not load browser authentication or contact a real server.
 
-The UI uses Material UI with its default Emotion styling engine. `src/client/AppProviders.tsx` supplies the shared TanStack Query client, MUI `ThemeProvider`, and `CssBaseline` with native light color-scheme support. Customize the default light palette, system font stack, and component defaults in `src/client/theme.ts`; new MUI components beneath the root receive this theme automatically. The command form keeps stable Run/Stop labels, reserves feedback space, and guards duplicate requests.
+The UI uses Material UI with its default Emotion styling engine. `src/client/AppProviders.tsx` supplies the shared TanStack Query client, MUI `ThemeProvider`, and `CssBaseline` with native light color-scheme support. Customize the default light palette, system font stack, and component defaults in `src/client/theme.ts`; new MUI components beneath the root receive this theme automatically. The standalone runner’s form keeps stable Run/Stop labels, reserves feedback space, and guards duplicate requests.
 
 ## Verification
 
@@ -169,7 +167,7 @@ The typed client uses authenticated SSE for subscriptions and HTTP for other ope
 
 The CLI validates configuration before listening. The synchronous `createServer()` helper starts with no active snapshot by default. Call `definitions.reload` before listing or launching definitions, or pass `createServer({ configuration })` with an `ActiveConfiguration` whose `await configuration.reload()` returned `ok: true`.
 
-Server integrations can inject a custom store with `createServer({ outputStore })`; direct users can construct `new CommandManager(outputStore)`. Use `instance.close()` to stop the HTTP listener and command processes together. The CLI also does this on SIGINT/SIGTERM. Backend shutdown ends running commands and discards the default memory history. The [configuration guide](docs/configuration-files.md) describes manual definition launches through the API. The UI still uses raw commands.
+Server integrations can inject a custom store with `createServer({ outputStore })`; direct users can construct `new CommandManager(outputStore)`. Use `instance.close()` to stop the HTTP listener and command processes together. The CLI also does this on SIGINT/SIGTERM. Backend shutdown ends running commands and discards the default memory history. The [configuration guide](docs/configuration-files.md) describes manual definition launches through the API.
 
 ## Live terminal output
 
