@@ -1,0 +1,16 @@
+version: 1
+id: status
+title: Project status
+
+commands:
+  status:
+    title: Show status
+    run:
+      executable: echo
+      args: [Tools are ready]
+
+layout:
+  type: viewer
+  id: status-viewer
+  kind: command
+  options: { commandId: status }
