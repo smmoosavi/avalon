@@ -30,10 +30,10 @@ Preserve the Phase 1 dashboard behavior. Leave `JsonViewer` and `LayoutTabs` unc
 
 ## 3. Move the dashboard into its feature directory
 
-- [ ] Move the temporary dashboard UI to `src/client/dashboard/Dashboard.tsx`.
+- [x] Move the temporary dashboard UI to `src/client/dashboard/Dashboard.tsx`.
   Compose `DashboardDataProvider` and the content there. Have the data provider
   obtain its API dependency from context.
-- [ ] Keep the JSON inspection view and Reload control together for now.
+- [x] Keep the JSON inspection view and Reload control together for now.
   Defer the full dashboard structure to Phase 3.
 
 ## 4. Remove the obsolete CommandRunner
