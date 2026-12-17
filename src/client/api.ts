@@ -4,12 +4,12 @@ import { loadAccessToken } from './access'
 import { checkApiResponse } from './response'
 import { EventSource } from 'eventsource'
 
-export const token = loadAccessToken(window.location, {
+const token = loadAccessToken(window.location, {
   getItem: (key) => window.sessionStorage.getItem(key),
   setItem: (key, value) => window.sessionStorage.setItem(key, value),
 }, (url) => window.history.replaceState(null, '', url))
 
-export const api = createTRPCClient<AppRouter>({
+const client = createTRPCClient<AppRouter>({
   links: [splitLink({
     condition: (operation) => operation.type === 'subscription',
     true: httpSubscriptionLink({
@@ -29,3 +29,12 @@ export const api = createTRPCClient<AppRouter>({
     }),
   })],
 })
+
+export const initialAccess = token ? 'present' : 'missing'
+
+export const api = {
+  definitions: {
+    list: (signal: AbortSignal) => client.definitions.list.query(undefined, { signal }),
+    reload: () => client.definitions.reload.mutate(),
+  },
+}

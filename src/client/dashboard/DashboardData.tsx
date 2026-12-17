@@ -1,16 +1,12 @@
 import { createContext, use, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ActiveConfiguration } from '../../server/configuration/active'
-import { dashboardModel, type Snapshot } from './model'
-
-export interface Definitions {
-  list(signal: AbortSignal): Promise<Snapshot>
-  reload(): ReturnType<ActiveConfiguration['reload']>
-}
+import { useApi } from '../ApiProvider'
+import { dashboardModel } from './model'
 
 const queryKey = ['definitions', 'list']
 
-function useDashboardQuery(definitions: Definitions) {
+function useDashboardQuery() {
+  const { definitions } = useApi()
   const client = useQueryClient()
   const snapshot = useQuery({
     queryKey,
@@ -44,8 +40,8 @@ function useDashboardQuery(definitions: Definitions) {
 
 const DashboardContext = createContext<ReturnType<typeof useDashboardQuery> | null>(null)
 
-export function DashboardDataProvider({ definitions, children }: { definitions: Definitions; children: ReactNode }) {
-  const data = useDashboardQuery(definitions)
+export function DashboardDataProvider({ children }: { children: ReactNode }) {
+  const data = useDashboardQuery()
   return <DashboardContext value={data}>{children}</DashboardContext>
 }
 

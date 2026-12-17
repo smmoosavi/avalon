@@ -1,12 +1,11 @@
-import { useState } from 'react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AccessControl } from './AccessControl'
+import { ApiProvider, type Api } from './ApiProvider'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, waitFor } from 'storybook/test'
 import type { DiscoveredFile } from '../shared/command-configuration'
 import { defer } from '../shared/defer'
 import App from './App'
 import { InvalidTokenError } from './response'
-import type { Definitions } from './dashboard/DashboardData'
 import type { Snapshot, dashboardModel } from './dashboard/model'
 
 const second = '00000000-0000-4000-8000-000000000002'
@@ -48,6 +47,7 @@ function snapshot(revision: string): Snapshot {
   }
 }
 
+type Definitions = Api['definitions']
 const definitions = {
   list: fn<Definitions['list']>(),
   reload: fn<Definitions['reload']>(),
@@ -55,10 +55,9 @@ const definitions = {
 }
 
 function Example({ hasToken = true }: { hasToken?: boolean }) {
-  const [client] = useState(() => new QueryClient())
-  return <QueryClientProvider client={client}>
-    <App hasToken={hasToken} definitions={definitions} />
-  </QueryClientProvider>
+  return <AccessControl initial={hasToken ? 'present' : 'missing'}>
+    <ApiProvider api={{ definitions }}><App /></ApiProvider>
+  </AccessControl>
 }
 
 function read(viewer: HTMLElement): ReturnType<typeof dashboardModel> {

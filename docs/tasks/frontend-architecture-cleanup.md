@@ -17,15 +17,15 @@ Preserve the Phase 1 dashboard behavior. Leave `JsonViewer` and `LayoutTabs` unc
 
 ## 2. Simplify application startup and authentication
 
-- [ ] Limit `main` to mounting React, `AppProviders` to composing application-wide
+- [x] Limit `main` to mounting React, `AppProviders` to composing application-wide
   providers, and `App` to composing `AccessTokenGuard` and `Dashboard`.
-- [ ] Give authentication state and token rejection a dedicated owner. Handle
+- [x] Give authentication state and token rejection a dedicated owner. Handle
   invalid tokens centrally, including errors wrapped by tRPC. Let the guard
   read access state from context and decide whether to mount its children.
-- [ ] Provide authenticated API access through context. Keep tRPC procedure
+- [x] Provide authenticated API access through context. Keep tRPC procedure
   adaptation and per-request error handling out of the composition components.
   Adding an authenticated operation should require no changes to `App` or `main`.
-- [ ] Supply Storybook fixtures through the same contexts. Verify that `App`
+- [x] Supply Storybook fixtures through the same contexts. Verify that `App`
   needs neither token nor definitions props.
 
 ## 3. Move the dashboard into its feature directory

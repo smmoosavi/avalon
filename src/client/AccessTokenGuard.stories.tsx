@@ -1,3 +1,5 @@
+import { useWire } from '@forminator/react-wire'
+import { AccessControl, type AccessState } from './AccessControl'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -13,13 +15,18 @@ const data = {
 } satisfies CommandRunnerData
 
 function Example({ initialToken, toggle = false }: { initialToken: boolean; toggle?: boolean }) {
-  const [hasToken, setHasToken] = useState(initialToken)
+  const access$ = useWire<AccessState>(null, initialToken ? 'present' : 'missing')
   const [client] = useState(() => new QueryClient())
+  function toggleAccess() {
+    access$.setValue(access$.getValue() === 'present' ? 'missing' : 'present')
+  }
   return <QueryClientProvider client={client}>
-    {toggle && <button onClick={() => setHasToken(value => !value)}>Toggle access</button>}
-    <AccessTokenGuard hasToken={hasToken}>
-      <CommandRunner data={data} />
-    </AccessTokenGuard>
+    {toggle && <button onClick={toggleAccess}>Toggle access</button>}
+    <AccessControl access$={access$}>
+      <AccessTokenGuard>
+        <CommandRunner data={data} />
+      </AccessTokenGuard>
+    </AccessControl>
   </QueryClientProvider>
 }
 
