@@ -33,8 +33,6 @@ export function useCommandActions(definition: DefinitionIdentity, requiresInputs
     onSuccess: (_, id) => stopping(id),
   })
   const canRun = !requiresInputs && !stale && !launch.isPending
-  const canStop = latest?.status === 'running' &&
-    source?.getSnapshot().state !== 'completed' && !stop.isPending
 
   // Wire requests may arrive twice before React renders the disabled button.
   const pending = useRef(new Set<string>())
@@ -47,15 +45,27 @@ export function useCommandActions(definition: DefinitionIdentity, requiresInputs
     void request().then(() => completion?.resolve(), error => completion?.reject(error))
       .finally(() => pending.current.delete(action))
   }
+  function stopFor(run?: Run, output?: TerminalOutputSource) {
+    const canStop = run?.status === 'running' && output?.getSnapshot().state !== 'completed' && !stop.isPending
+    return {
+      canStop,
+      stopError: stop.variables === run?.id ? stop.error : null,
+      stop: (completion?: Defer<void>) => submit('stop', canStop, () => stop.mutateAsync(run!.id), completion),
+    }
+  }
+
+  const current = stopFor(latest, source)
   const fns: TerminalViewFns = {
     run: completion => submit('run', canRun, () => launch.mutateAsync({ definition, revision, inputs: {} }), completion),
-    stop: completion => submit('stop', canStop, () => stop.mutateAsync(latest!.id), completion),
+    stop: current.stop,
     write: (_, completion) => completion?.reject(new Error('Input is unavailable.')),
   }
 
   return {
-    fns, canRun, canStop,
+    fns, canRun, stopFor, canStop: current.canStop,
     launchError: launch.variables?.revision === revision && !conflict(launch.error) ? launch.error : null,
-    stopError: stop.variables === latest?.id ? stop.error : null,
+    stopError: current.stopError,
   }
 }
+
+export type StopForRun = ReturnType<typeof useCommandActions>['stopFor']

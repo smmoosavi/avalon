@@ -82,7 +82,9 @@ automatically shows the latest run of its command, including completed output
 after reload. **Stop** targets the displayed run. Starting another run leaves
 earlier runs active. Click **History** to see those runs in a dialog with one
 vertical tab per run. Selecting a tab shows retained output and follows new
-output while the run is active. Closing the dialog leaves all runs active.
+output while the run is active. A green dot marks running tabs and appears on
+**History** whenever any run of that command is running. The dialog’s **Stop**
+button targets the selected tab. Closing the dialog leaves runs active.
 
 You can also launch commands through the authenticated tRPC API, including commands with inputs.
 

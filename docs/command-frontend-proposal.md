@@ -109,9 +109,11 @@ the definition and run APIs through a controller. Enable Run for commands with
 no declared inputs. Launch the resolved target using its full identity, the
 displayed revision, and `inputs: {}`. All viewers of the same definition share output and
 automatically follow its most recently launched run, even after completion.
-Stop targets the latest run. History opens a read-only dialog with one vertical
+Dashboard Stop targets the latest run. History opens a dialog with one vertical
 tab per retained run of that definition, newest first. Only the active history
 tab follows output. Browsing earlier runs leaves the dashboard on the latest run.
+Mark running tabs and show an indicator on History if any matching run is running.
+Stop in the dialog targets the selected run at the time of the click.
 
 Verify repeated and overlapping runs, two viewers of one command, stale revisions,
 and reloads during execution. Match runs by the full target identity.

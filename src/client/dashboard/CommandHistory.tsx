@@ -4,12 +4,16 @@ import { Modal } from '../../shared/modal'
 import { OpenButton } from '../../shared/open-button'
 import { OpenControl, OpenWireLogic } from '../../shared/open-wire'
 import type { Run } from '../ApiProvider'
+import { RunningIndicator } from './RunningIndicator'
 import { RunHistoryTabs } from './RunHistoryTabs'
+import type { StopForRun } from './useCommandActions'
 
-export function CommandHistory({ title, runs }: { title: string; runs: Run[] }) {
+export function CommandHistory({ title, runs, stopFor }: { title: string; runs: Run[]; stopFor: StopForRun }) {
+  const hasRunning = runs.some(run => run.status === 'running')
   return <OpenControl>
     <OpenWireLogic />
-    <OpenButton size="small" aria-haspopup="dialog">
+    <OpenButton size="small" aria-haspopup="dialog" aria-description={hasRunning ? 'Active runs' : undefined}>
+      <RunningIndicator running={hasRunning} />
       History
       {runs.length > 1 && <Typography component="span" variant="caption" sx={{
         ml: 0.75, px: 0.75, borderRadius: 10, bgcolor: 'action.selected',
@@ -26,7 +30,7 @@ export function CommandHistory({ title, runs }: { title: string; runs: Run[] }) 
         <CloseButton size="small">Close</CloseButton>
       </Stack>
       <DialogContent dividers sx={{ p: 0, height: runs.length ? '70vh' : 'auto' }}>
-        {runs.length ? <RunHistoryTabs runs={runs} /> : <Typography sx={{ p: 3 }}>No runs yet.</Typography>}
+        {runs.length ? <RunHistoryTabs runs={runs} stopFor={stopFor} /> : <Typography sx={{ p: 3 }}>No runs yet.</Typography>}
       </DialogContent>
     </Modal>
   </OpenControl>

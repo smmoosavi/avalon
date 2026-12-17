@@ -21,13 +21,13 @@ export function CommandController({ identity, definition, command }: {
   const latest = history.at(-1)
   const source = latest && sourceFor(latest.id)
   const requiresInputs = Object.keys(command.inputs ?? {}).length > 0
-  const { fns, ...actions } = useCommandActions(definition, requiresInputs, latest, source)
+  const { fns, stopFor, ...actions } = useCommandActions(definition, requiresInputs, latest, source)
 
   return <LiveTerminalControl>
     <LiveTerminalLogic fns={fns} />
     {source && <LiveTerminalCollector source={source} />}
     <CommandPanel identity={identity} title={command.title} requiresInputs={requiresInputs}
-      history={<CommandHistory title={command.title} runs={history} />}
+      history={<CommandHistory title={command.title} runs={history} stopFor={stopFor} />}
       latest={latest} {...actions} />
   </LiveTerminalControl>
 }

@@ -32,9 +32,9 @@ Vite also reads `PORT` from its mode-specific `.env` files; a shell `PORT` takes
 
 ## Running commands
 
-Click **Run** to start a command without inputs. Each click after a launch completes can start another run, even while the previous one is running. Every viewer of the command follows its latest run, even after it finishes. **Stop** targets only that run. Earlier runs continue in the background. Commands with inputs still require the [definitions API](docs/configuration-files.md#startup-and-reload).
+Click **Run** to start a command without inputs. Each click after a launch completes can start another run, even while the previous one is running. Every viewer of the command follows its latest run, even after it finishes. The dashboard’s **Stop** button targets only that run. Earlier runs continue in the background. Commands with inputs still require the [definitions API](docs/configuration-files.md#startup-and-reload).
 
-Click **History** to browse the command’s retained runs in vertical tabs, newest first. Each tab shows the run’s status and output. Browsing history leaves the dashboard on the latest run.
+Click **History** to browse the command’s retained runs in vertical tabs, newest first. A green dot on **History** means at least one run is active. Each running tab has the same dot. Select a tab to see its output and use **Stop** inside the dialog to stop that run. The dashboard keeps following the latest run.
 
 If the configuration has changed on the server, click **Reload**, review the updated command and click **Run** again. Closing the browser or reloading configuration leaves runs active. By default, the backend retains output and metadata in memory until restart. Large logs consume memory.
 

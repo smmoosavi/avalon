@@ -58,6 +58,9 @@ remain deferred until the UI needs are known.
 - [x] Open History in a modal with a vertical tab for each matching run.
   Verify empty history, completed output, live updates and keyboard navigation
   without changing the dashboard’s latest run or starting or stopping commands.
+- [x] Mark running tabs and show an indicator on History while any matching run
+  is running. Verify Stop targets the chosen run and isolates errors across
+  tab changes, including when a request is pending.
 - [x] Verify that tab changes and reload never launch commands, and that
   changing definitions or viewers leaves live runs accessible.
 - [x] Verify duplicate submissions during a pending launch start only one run.

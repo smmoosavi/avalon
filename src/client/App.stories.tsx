@@ -450,7 +450,7 @@ export const FollowLatestRun: StoryObj = {
     runs = [running('one')]
     pending.resolve({ id: 'one' })
     await a.scope.findByRole('region')
-    await expect(a.scope.getByRole('button', { name: 'History' })).toBeVisible()
+    await waitFor(() => expect(within(a.scope.getByRole('button', { name: 'History' })).getByTitle('Running')).toBeVisible())
     await expect(canvas.queryByRole('combobox')).toBeNull()
     await expect(canvas.queryByRole('button', { name: 'Detach' })).toBeNull()
     emit('one', 'first line\n')
@@ -691,6 +691,7 @@ export const CommandHistory: StoryObj = {
     await expect(commands.output.subscribe).toHaveBeenCalledTimes(1)
     await userEvent.click(tabs[2])
     await expect(tabs[2]).toHaveAccessibleName(/Run 1 · Exit code 7/)
+    await expect(within(tabs[2]).queryByTitle('Running')).toBeNull()
     await expect(modal.getByRole('region')).toHaveTextContent('retained log')
     await userEvent.keyboard('{ArrowUp}{Enter}')
     await waitFor(() => expect(tabs[1]).toHaveAttribute('aria-selected', 'true'))
@@ -716,5 +717,89 @@ export const EmptyHistory: StoryObj = {
     await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
     await expect(commands.output.subscribe).not.toHaveBeenCalled()
     await expect(definitions.launch).not.toHaveBeenCalled()
+  },
+}
+
+export const StopFromHistory: StoryObj = {
+  beforeEach: () => {
+    runs = [running('older'), running('latest')]
+    emit('older', 'previous output')
+    emit('latest', 'current output')
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
+    await userEvent.click(await a.scope.findByRole('button', { name: 'History 2' }))
+    const modal = within(await body.findByRole('dialog', { name: 'Build history' }))
+    const [latest, older] = modal.getAllByRole('tab')
+    const stop = () => modal.getByRole('button', { name: 'Stop' })
+    await userEvent.click(older)
+    await expect(older).toHaveAccessibleName(/Run 1 · Running/)
+    await waitFor(() => expect(within(older).getByTitle('Running')).toBeVisible())
+    const pending = defer<{ ok: boolean }>()
+    commands.stop.mockReturnValueOnce(pending.promise)
+    await userEvent.dblClick(stop())
+    await expect(commands.stop).toHaveBeenCalledTimes(1)
+    await expect(commands.stop).toHaveBeenCalledWith({ id: 'older' })
+    await userEvent.click(latest)
+    pending.reject(new Error('Cannot stop older run'))
+    await waitFor(() => expect(stop()).toBeEnabled())
+    await expect(modal.queryByRole('alert')).toBeNull()
+    await userEvent.click(older)
+    await expect(modal.getByRole('alert')).toHaveTextContent('Cannot stop older run')
+    commands.stop.mockImplementationOnce(async ({ id }) => {
+      runs = runs.map(run => run.id === id ? { ...run, status: 'stopping' } : run)
+      return { ok: true }
+    })
+    await userEvent.click(stop())
+    await waitFor(() => expect(older).toHaveAccessibleName(/Stopping/))
+    await expect(stop()).toBeDisabled()
+    emit('older', 143)
+    await waitFor(() => expect(older).toHaveAccessibleName(/Exit code 143/))
+    await expect(stop()).toBeDisabled()
+    await expect(modal.getByRole('region')).toHaveTextContent('previous output')
+    await expect(within(older).queryByTitle('Running')).toBeNull()
+    await expect(latest).toHaveAccessibleName(/Run 2 · Running/)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(a.output).toHaveTextContent('current output')
+    await expect(a.stop).toBeEnabled()
+    await expect(commands.stop.mock.calls).toEqual([[{ id: 'older' }], [{ id: 'older' }]])
+    await expect(definitions.launch).not.toHaveBeenCalled()
+  },
+}
+
+export const EarlierRunIndicator: StoryObj = {
+  beforeEach: () => {
+    runs = [running('older'), running('latest'), running('unrelated', { ...target, fileId: 'other' })]
+    emit('latest', 0)
+  },
+  play: async ({ canvas, userEvent }) => {
+    const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
+    const history = await a.scope.findByRole('button', { name: 'History 2' })
+    await expect(a.stop).toBeDisabled()
+    await waitFor(() => expect(within(history).getByTitle('Running')).toBeVisible())
+    emit('older', 0)
+    await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
+    await waitFor(() => expect(within(history).queryByTitle('Running')).toBeNull())
+    await expect(history).toHaveAccessibleName('History 2')
+  },
+}
+
+export const ShortRunIndicator: StoryObj = {
+  play: async ({ canvas, userEvent }) => {
+    const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
+    const history = a.scope.getByRole('button', { name: 'History' })
+    const width = history.getBoundingClientRect().width
+    await userEvent.click(a.run)
+    const dot = await within(history).findByTitle('Running')
+    await expect(dot).not.toBeVisible()
+    await expect(a.stop).toBeEnabled()
+    await expect(history.getBoundingClientRect().width).toBe(width)
+    emit('run-1', 0)
+    await waitFor(() => expect(within(history).queryByTitle('Running')).toBeNull())
+    await expect(dot.getAnimations()).toHaveLength(0)
+    await expect(dot).not.toBeVisible()
+    await expect(history.getBoundingClientRect().width).toBe(width)
   },
 }
