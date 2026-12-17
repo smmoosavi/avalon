@@ -19,6 +19,11 @@ remain deferred until the UI needs are known.
 - [x] Add explicit Reload via `definitions.reload`. Show diagnostics and keep
   the last valid snapshot on reload failure.
 
+## Before Phase 2 — Frontend architecture cleanup
+
+- [ ] Complete the [frontend architecture cleanup](frontend-architecture-cleanup.md)
+  and verify that Phase 1 behavior is preserved.
+
 ## Phase 2 — Shared Filler
 
 - [ ] Build `Filler` with optional children, centering, and theme-aware styling.
