@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApi, type Run } from '../ApiProvider'
 import { useAccessErrorHandler } from '../AccessControl'
 import { CommandOutputSource } from '../command-output'
-import { useDashboardData } from './DashboardData'
 
 const queryKey = ['commands', 'list']
 
@@ -11,12 +10,10 @@ function useRunData() {
   const { commands } = useApi()
   const checkAccess = useAccessErrorHandler()
   const client = useQueryClient()
-  const { model } = useDashboardData()
   const [sources] = useState(() => new Map<string, CommandOutputSource>())
   const list = useQuery({
     queryKey,
     queryFn: ({ signal }) => commands.list(signal),
-    enabled: !!model?.projects.length,
     retry: false,
     refetchInterval: 10_000,
   })
@@ -26,6 +23,7 @@ function useRunData() {
   }
 
   function launched(id: string, definition: Run['definition']) {
+    void client.cancelQueries({ queryKey })
     // Show a successful launch even if the following list fails.
     client.setQueryData<Run[]>(queryKey, (runs = []) => runs.some(run => run.id === id) ? runs :
       [...runs, { id, definition, status: 'running', error: null, exitCode: null, signal: null }])
@@ -63,7 +61,7 @@ function useRunData() {
     return source
   }
 
-  return { runs: list.data ?? [], error: list.error, refresh, launched, stopping, sourceFor }
+  return { runs: list.data ?? [], loading: list.isPending, error: list.error, refresh, launched, stopping, sourceFor }
 }
 
 const RunContext = createContext<ReturnType<typeof useRunData> | null>(null)

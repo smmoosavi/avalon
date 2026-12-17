@@ -6,11 +6,16 @@ import { RunningIndicator } from './RunningIndicator'
 import { runStatus } from './runStatus'
 import type { StopForRun } from './useCommandActions'
 
-export function RunHistoryTabs({ runs, stopFor }: { runs: Run[]; stopFor: StopForRun }) {
+export function RunHistoryTabs({ runs, stopFor, showTarget }: { runs: Run[]; stopFor: StopForRun; showTarget?: boolean }) {
   const items = runs.map((run, index) => ({
     id: run.id, run,
     number: index + 1,
     label: <Box component="span" sx={{ textAlign: 'left', width: '100%', textTransform: 'none' }}>
+      {showTarget && <Typography component="span" variant="subtitle2" sx={{ display: 'block' }}>
+        {run.definition
+          ? `${run.definition.projectId}/${run.definition.fileId}/${run.definition.commandId} (${run.definition.directory})`
+          : 'Raw run ' + run.id}
+      </Typography>}
       <RunningIndicator running={run.status === 'running'} />
       Run {index + 1} · {runStatus(run)}
       {run.startedAt && <Typography component="time" dateTime={run.startedAt} variant="caption" sx={{ display: 'block' }}>

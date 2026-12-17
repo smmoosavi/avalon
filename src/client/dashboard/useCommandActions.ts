@@ -14,10 +14,10 @@ function conflict(error: unknown) {
 
 export function useCommandActions(definition: DefinitionIdentity, requiresInputs: boolean,
   latest?: Run, source?: TerminalOutputSource) {
-  const { definitions, commands } = useApi()
+  const { definitions } = useApi()
   const { model, stale, markStale } = useDashboardData()
   const revision = model!.revision
-  const { launched, stopping } = useRuns()
+  const { launched } = useRuns()
   const launch = useMutation({
     mutationFn: (request: { definition: DefinitionIdentity; revision: string }) => definitions.launch({ ...request, inputs: {} }),
     networkMode: 'always',
@@ -39,25 +39,10 @@ export function useCommandActions(definition: DefinitionIdentity, requiresInputs
     }
   }, [revision, stale])
 
-  const stop = useMutation({
-    mutationFn: (id: string) => commands.stop({ id }),
-    networkMode: 'always',
-    retry: false,
-    onSuccess: (_, id) => stopping(id),
-  })
+  const stopFor = useStopRun()
   const canRun = !stale && !launch.isPending && !launching
 
-  // Wire requests may arrive twice before React renders the disabled button.
-  const pending = useRef(new Set<string>())
-  function submit(action: string, enabled: boolean, request: () => Promise<unknown>, completion?: Defer<void>) {
-    if (!enabled || pending.current.has(action)) {
-      completion?.reject(new Error('Action unavailable.'))
-      return
-    }
-    pending.current.add(action)
-    void request().then(() => completion?.resolve(), error => completion?.reject(error))
-      .finally(() => pending.current.delete(action))
-  }
+  const { submit, pending } = useSubmit()
 
   // Launch directly so neither request variables nor raw failures enter the mutation cache.
   async function launchWithInputs(inputs: Record<string, string>) {
@@ -78,8 +63,8 @@ export function useCommandActions(definition: DefinitionIdentity, requiresInputs
   }
 
   function run(completion?: Defer<void>) {
-    if (!requiresInputs) return submit('run', canRun, () => launch.mutateAsync({ definition, revision }), completion)
-    if (!canRun || active.current || pending.current.has('run')) {
+    if (!requiresInputs) return submit(canRun, () => launch.mutateAsync({ definition, revision }), completion)
+    if (!canRun || active.current || pending.current) {
       completion?.reject(new Error('Action unavailable.'))
       return
     }
@@ -91,17 +76,8 @@ export function useCommandActions(definition: DefinitionIdentity, requiresInputs
     if (!prompt || prompt !== active.current) return
     active.current = undefined
     setPrompt(undefined)
-    if (inputs) submit('run', canRun, () => launchWithInputs(inputs), prompt.completion)
+    if (inputs) submit(canRun, () => launchWithInputs(inputs), prompt.completion)
     else prompt.completion?.reject(new Error('Launch cancelled.'))
-  }
-
-  function stopFor(run?: Run, output?: TerminalOutputSource) {
-    const canStop = run?.status === 'running' && output?.getSnapshot().state !== 'completed' && !stop.isPending
-    return {
-      canStop,
-      stopError: stop.variables === run?.id ? stop.error : null,
-      stop: (completion?: Defer<void>) => submit('stop', canStop, () => stop.mutateAsync(run!.id), completion),
-    }
   }
 
   const current = stopFor(latest, source)
@@ -123,4 +99,40 @@ export function useCommandActions(definition: DefinitionIdentity, requiresInputs
   }
 }
 
-export type StopForRun = ReturnType<typeof useCommandActions>['stopFor']
+function useSubmit() {
+  // Wire requests may arrive twice before React renders the disabled button.
+  const pending = useRef(false)
+  function submit(enabled: boolean, request: () => Promise<unknown>, completion?: Defer<void>) {
+    if (!enabled || pending.current) {
+      completion?.reject(new Error('Action unavailable.'))
+      return
+    }
+    pending.current = true
+    void request().then(() => completion?.resolve(), error => completion?.reject(error))
+      .finally(() => { pending.current = false })
+  }
+  return { submit, pending }
+}
+
+export function useStopRun() {
+  const { commands } = useApi()
+  const { stopping } = useRuns()
+  const { submit } = useSubmit()
+  const stop = useMutation({
+    mutationFn: (id: string) => commands.stop({ id }),
+    networkMode: 'always',
+    retry: false,
+    onSuccess: (_, id) => stopping(id),
+  })
+  function stopFor(run?: Run, output?: TerminalOutputSource) {
+    const canStop = run?.status === 'running' && output?.getSnapshot().state !== 'completed' && !stop.isPending
+    return {
+      canStop,
+      stopError: stop.variables === run?.id ? stop.error : null,
+      stop: (completion?: Defer<void>) => submit(canStop, () => stop.mutateAsync(run!.id), completion),
+    }
+  }
+  return stopFor
+}
+
+export type StopForRun = ReturnType<typeof useStopRun>

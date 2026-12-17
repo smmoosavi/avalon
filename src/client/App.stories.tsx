@@ -993,3 +993,64 @@ export const AccessLostDuringPrompt: StoryObj = {
     await expect(definitions.launch).not.toHaveBeenCalled()
   },
 }
+
+export const AllRuns: StoryObj = {
+  beforeEach: () => {
+    definitions.list.mockReset().mockResolvedValueOnce(snapshot('first'))
+      .mockResolvedValue({ directory: '/config', revision: second, projects: [] })
+    runs = [running('removed'), running('previous', { ...target, directory: '/old' }),
+      { ...running('raw'), definition: undefined }]
+    emit('removed', 'still running')
+    emit('previous', 'old log')
+    emit('previous', 3)
+    emit('raw', 'raw output')
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await canvas.findByRole('heading', { name: 'Web overview' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
+    await canvas.findByText('No layouts configured.')
+    await userEvent.click(canvas.getByRole('button', { name: 'Runs' }))
+    const list = within(await body.findByRole('dialog', { name: 'All runs' }))
+    const tabs = list.getAllByRole('tab')
+    await expect(tabs).toHaveLength(3)
+    await expect(tabs[0]).toHaveAccessibleName(/Raw run raw/)
+    const output = () => list.getByRole('region')
+    await waitFor(() => expect(output()).toHaveTextContent('raw output'))
+    await userEvent.click(list.getByRole('tab', { name: /\/old.*Exit code 3/ }))
+    await waitFor(() => expect(output()).toHaveTextContent('old log'))
+    const stop = () => list.getByRole('button', { name: 'Stop' })
+    await expect(stop()).toBeDisabled()
+    await userEvent.click(list.getByRole('tab', { name: /services\/tools\/build.*\/config/ }))
+    await waitFor(() => expect(output()).toHaveTextContent('still running'))
+    emit('removed', ' more')
+    await waitFor(() => expect(output()).toHaveTextContent('still running more'))
+    await expect(commands.stop).not.toHaveBeenCalled()
+    await userEvent.click(stop())
+    await expect(commands.stop).toHaveBeenCalledTimes(1)
+    await expect(commands.stop).toHaveBeenCalledWith({ id: 'removed' })
+    emit('removed', 0)
+    await waitFor(() => expect(stop()).toBeDisabled())
+    await expect(definitions.launch).not.toHaveBeenCalled()
+  },
+}
+
+export const RunsWithoutLayouts: StoryObj = {
+  beforeEach: () => {
+    definitions.list.mockReset().mockResolvedValue({ directory: '/config', revision: second, projects: [] })
+    runs = [running('orphan')]
+    emit('orphan', 'retained on startup')
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await canvas.findByText('No layouts configured.')
+    await userEvent.click(canvas.getByRole('button', { name: 'Runs' }))
+    const body = within(canvasElement.ownerDocument.body)
+    const list = within(await body.findByRole('dialog', { name: 'All runs' }))
+    await waitFor(() => expect(list.getByRole('region')).toHaveTextContent('retained on startup'))
+    commands.stop.mockRejectedValueOnce(new InvalidTokenError())
+    await userEvent.click(list.getByRole('button', { name: 'Stop' }))
+    await expect(await canvas.findByRole('status')).toHaveTextContent('Open the latest URL')
+    await expect(body.queryByRole('dialog')).not.toBeInTheDocument()
+    await expect(definitions.launch).not.toHaveBeenCalled()
+  },
+}

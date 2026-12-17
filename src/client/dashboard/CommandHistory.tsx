@@ -1,6 +1,5 @@
-import { DialogContent, DialogTitle, Stack, Typography } from '@mui/material'
-import { CloseButton } from '../../shared/close-button'
-import { Modal } from '../../shared/modal'
+import { Typography } from '@mui/material'
+import { ListDialog } from './ListDialog'
 import { OpenButton } from '../../shared/open-button'
 import { OpenControl, OpenWireLogic } from '../../shared/open-wire'
 import type { Run } from '../ApiProvider'
@@ -22,16 +21,8 @@ export function CommandHistory({ title, runs, stopFor }: { title: string; runs: 
         {runs.length}
       </Typography>}
     </OpenButton>
-    <Modal fullWidth maxWidth="lg">
-      <Stack direction="row" sx={{ alignItems: 'center', pr: 2 }}>
-        <DialogTitle sx={{ flex: 1, overflowWrap: 'anywhere' }}>
-          {title} history
-        </DialogTitle>
-        <CloseButton size="small">Close</CloseButton>
-      </Stack>
-      <DialogContent dividers sx={{ p: 0, height: runs.length ? '70vh' : 'auto' }}>
-        {runs.length ? <RunHistoryTabs runs={runs} stopFor={stopFor} /> : <Typography sx={{ p: 3 }}>No runs yet.</Typography>}
-      </DialogContent>
-    </Modal>
+    <ListDialog title={title + ' history'} empty={runs.length ? null : 'No runs yet.'}>
+      <RunHistoryTabs runs={runs} stopFor={stopFor} />
+    </ListDialog>
   </OpenControl>
 }
