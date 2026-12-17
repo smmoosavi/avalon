@@ -6,7 +6,22 @@ commands:
   hello:
     run:
       executable: echo
-      args: [Hello from the local project]
+      args:
+        - |-
+          Hello from the local project
+          This is a short greeting.
+          Thanks for visiting!
+          Goodbye!
+
+  long:
+    title: Long greeting
+    run:
+      shell: |
+        line=1
+        while [ "$line" -le 50 ]; do
+          printf 'Line %02d of 50: Hello from the local project!\n' "$line"
+          line=$((line + 1))
+        done
 
 layout:
   type: stack
@@ -46,7 +61,7 @@ layout:
               options: { direction: vertical }
               items:
                 - size: 1fr
-                  content: { type: viewer, id: top, kind: command, options: *local }
+                  content: { type: viewer, id: top, kind: command, options: { commandId: long } }
                 - size: 1fr
                   content: { type: viewer, id: bottom, kind: command, options: *external }
 
