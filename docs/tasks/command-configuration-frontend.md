@@ -21,7 +21,7 @@ remain deferred until the UI needs are known.
 
 ## Before Phase 2 — Frontend architecture cleanup
 
-- [ ] Complete the [frontend architecture cleanup](frontend-architecture-cleanup.md)
+- [x] Complete the [frontend architecture cleanup](frontend-architecture-cleanup.md)
   and verify that Phase 1 behavior is preserved.
 
 ## Phase 2 — Shared Filler

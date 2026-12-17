@@ -51,10 +51,10 @@ Preserve the Phase 1 dashboard behavior. Leave `JsonViewer` and `LayoutTabs` unc
 
 ## 5. Verify and resume the dashboard plan
 
-- [ ] Verify missing and rejected tokens prevent protected content from
+- [x] Verify missing and rejected tokens prevent protected content from
   rendering. Cover access changes and invalid tokens during list and reload.
-- [ ] Verify initial loading and successful reload display the expected model,
+- [x] Verify initial loading and successful reload display the expected model,
   failed configuration reload retains the last valid model with diagnostics,
   and neither listing nor reloading launches a command.
-- [ ] Run `pnpm check`, `pnpm test:storybook`, and `pnpm build-storybook`.
-- [ ] Mark the cleanup complete in the frontend checklist and resume Phase 2.
+- [x] Run `pnpm check`, `pnpm test:storybook`, and `pnpm build-storybook`.
+- [x] Mark the cleanup complete in the frontend checklist and resume Phase 2.
