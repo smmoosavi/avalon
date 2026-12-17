@@ -31,7 +31,7 @@ remain deferred until the UI needs are known.
 
 ## Phase 3 — Dashboard structure
 
-- [ ] Stack projects and their titled layout items vertically with collapse
+- [x] Stack projects and their titled layout items vertically with collapse
   controls and `Filler` bodies. Omit projects without layouts and handle an
   empty dashboard. Never generate a fallback layout.
 

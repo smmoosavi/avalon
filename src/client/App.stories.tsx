@@ -4,7 +4,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, waitFor } from 'storybook/test'
 import type { DiscoveredFile } from '../shared/command-configuration'
 import { defer } from '../shared/defer'
+import { JsonViewer } from '../shared/json-viewer'
 import App from './App'
+import { DashboardDataProvider, useDashboardData } from './dashboard/DashboardData'
 import { InvalidTokenError } from './response'
 import type { Snapshot, dashboardModel } from './dashboard/model'
 
@@ -15,7 +17,7 @@ const viewer = (id: string, commandId: string) => ({
   options: { projectId: 'services', fileId: 'tools', commandId },
 })
 
-function file(document: Omit<DiscoveredFile['document'], 'version' | 'title'>): DiscoveredFile {
+function file(document: Omit<DiscoveredFile['document'], 'version' | 'title'> & { title?: string }): DiscoveredFile {
   return {
     filename: document.id + '.commands.yaml',
     document: { version: 1, title: document.id, ...document },
@@ -28,7 +30,7 @@ function snapshot(revision: string): Snapshot {
     directory: '/config', revision,
     projects: [
       { id: 'web', directory: '/web', files: [
-        file({ id: 'overview', commands: {}, layout: {
+        file({ id: 'overview', title: 'Web overview', commands: {}, layout: {
           type: 'stack', id: 'stack', options: { direction: 'vertical', gap: 8 },
           items: [
             { size: '1fr', content: viewer('missing', 'test') },
@@ -54,9 +56,20 @@ const definitions = {
   launch: fn(),
 }
 
-function Example({ hasToken = true }: { hasToken?: boolean }) {
+function ModelInspector() {
+  const { model, reload, error } = useDashboardData()
+  return <>
+    <button onClick={() => reload()}>Reload</button>
+    {error && <div role="alert">{error.message}</div>}
+    {model && <JsonViewer value={model} />}
+  </>
+}
+
+function Example({ hasToken = true, inspect = false }: { hasToken?: boolean; inspect?: boolean }) {
   return <AccessControl initial={hasToken ? 'present' : 'missing'}>
-    <ApiProvider api={{ definitions }}><App /></ApiProvider>
+    <ApiProvider api={{ definitions }}>
+      {inspect ? <DashboardDataProvider><ModelInspector /></DashboardDataProvider> : <App />}
+    </ApiProvider>
   </AccessControl>
 }
 
@@ -80,7 +93,7 @@ export const MissingToken: StoryObj = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('status')).toHaveTextContent('Open the full URL')
     await expect(canvas.queryByRole('button')).not.toBeInTheDocument()
-    await expect(canvas.queryByLabelText('JSON viewer')).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('heading', { name: 'Dashboard' })).not.toBeInTheDocument()
     await expect(definitions.list).not.toHaveBeenCalled()
     await expect(definitions.reload).not.toHaveBeenCalled()
   },
@@ -100,24 +113,97 @@ export const InvalidToken: StoryObj = {
 
 export const ExpiredOnReload: StoryObj = {
   play: async ({ canvas, userEvent }) => {
-    await canvas.findByLabelText('JSON viewer')
+    await canvas.findByRole('heading', { name: 'Web overview' })
     definitions.reload.mockRejectedValueOnce(new InvalidTokenError())
     await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
     await expect(await canvas.findByRole('status')).toHaveTextContent('Open the latest URL')
     await expect(canvas.queryByRole('button')).not.toBeInTheDocument()
-    await expect(canvas.queryByLabelText('JSON viewer')).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('heading', { name: 'Dashboard' })).not.toBeInTheDocument()
     await expect(definitions.list).toHaveBeenCalledTimes(1)
   },
 }
 
+export const Projects: StoryObj = {
+  play: async ({ canvas, userEvent }) => {
+    const web = await canvas.findByRole('button', { name: 'web', expanded: true })
+    const admin = canvas.getByRole('button', { name: 'admin', expanded: true })
+    const headings = () => canvas.getAllByRole('heading').map(node => node.textContent)
+    await expect(headings()).toEqual(['Dashboard', 'web', 'Web overview', 'build', 'admin', 'panel'])
+    await expect(canvas.getAllByRole('article')).toHaveLength(3)
+    await expect(canvas.queryByText('services')).not.toBeInTheDocument()
+
+    web.focus()
+    await userEvent.keyboard('{Enter}')
+    await expect(web).toHaveAttribute('aria-expanded', 'false')
+    await expect(headings()).toEqual(['Dashboard', 'web', 'admin', 'panel'])
+    await userEvent.tab()
+    await expect(admin).toHaveFocus()
+    await userEvent.keyboard(' ')
+    await expect(canvas.queryByRole('article')).not.toBeInTheDocument()
+    await userEvent.keyboard('{Enter}')
+    await expect(headings()).toEqual(['Dashboard', 'web', 'admin', 'panel'])
+
+    const next = snapshot(second)
+    next.projects.reverse()
+    next.projects[0].files[0].document.title = 'Updated panel'
+    definitions.list.mockResolvedValueOnce(next)
+    await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
+    await canvas.findByRole('heading', { name: 'Updated panel' })
+    await expect(headings()).toEqual(['Dashboard', 'admin', 'Updated panel', 'web'])
+    web.focus()
+    await userEvent.keyboard(' ')
+    await expect(headings()).toEqual(['Dashboard', 'admin', 'Updated panel', 'web', 'Web overview', 'build'])
+    await expect(definitions.launch).not.toHaveBeenCalled()
+  },
+}
+
+export const Empty: StoryObj = {
+  beforeEach: () => {
+    const data = snapshot('first')
+    data.projects = data.projects.filter(project => project.id === 'services')
+    definitions.list.mockReset().mockResolvedValue(data)
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('status')).toHaveTextContent('No layouts configured.')
+    await expect(canvas.queryByRole('heading', { level: 2 })).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('article')).not.toBeInTheDocument()
+  },
+}
+
+let pending: ReturnType<typeof defer<Snapshot>>
+
+function deferInitialList() {
+  pending = defer<Snapshot>()
+  definitions.list.mockReset().mockReturnValueOnce(pending.promise).mockResolvedValue(snapshot(second))
+}
+
+export const InitialFailure: StoryObj = {
+  beforeEach: deferInitialList,
+  play: async ({ canvas, userEvent }) => {
+    await waitFor(() => expect(canvas.getByText('Loading dashboard…')).toBeVisible())
+    await expect(canvas.queryByText('No layouts configured.')).not.toBeInTheDocument()
+    pending.reject(new Error('Unavailable'))
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('Unavailable')
+    await expect(canvas.queryByText('No layouts configured.')).not.toBeInTheDocument()
+    const reload = canvas.getByRole('button', { name: 'Reload' })
+    await userEvent.click(reload)
+    await canvas.findByRole('heading', { name: 'Web overview' })
+    definitions.reload.mockRejectedValueOnce(new Error('Connection lost'))
+    await userEvent.click(reload)
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('Connection lost')
+    await expect(canvas.getAllByRole('article')).toHaveLength(3)
+  },
+}
+
 export const Reload: StoryObj = {
+  render: () => <Example inspect />,
   play: async ({ canvas, userEvent }) => {
     const json = await canvas.findByLabelText('JSON viewer')
     const { projects, revision } = read(json)
     await expect(revision).toBe('first')
     await expect(projects.map(project => project.id)).toEqual(['web', 'admin'])
     const layouts = projects[0].layouts
-    await expect(layouts.map(layout => layout.title)).toEqual(['overview', 'build'])
+    await expect(layouts.map(layout => layout.title)).toEqual(['Web overview', 'build'])
     await expect(layouts[0].owner).toEqual({ directory: '/config', projectId: 'web', fileId: 'overview' })
     const target = { directory: '/config', projectId: 'services', fileId: 'tools' }
     await expect(layouts[0].viewers).toEqual([
@@ -134,6 +220,7 @@ export const Reload: StoryObj = {
 }
 
 export const FailedReload: StoryObj = {
+  render: () => <Example inspect />,
   play: async ({ canvas, userEvent }) => {
     const json = await canvas.findByLabelText('JSON viewer')
     const previous = read(json)
@@ -156,13 +243,9 @@ export const FailedReload: StoryObj = {
   },
 }
 
-let pending: ReturnType<typeof defer<Snapshot>>
-
 export const LateList: StoryObj = {
-  beforeEach: () => {
-    pending = defer<Snapshot>()
-    definitions.list.mockReset().mockReturnValueOnce(pending.promise).mockResolvedValue(snapshot(second))
-  },
+  render: () => <Example inspect />,
+  beforeEach: deferInitialList,
   play: async ({ canvas, userEvent }) => {
     await waitFor(() => expect(definitions.list).toHaveBeenCalledTimes(1))
     const [signal] = definitions.list.mock.calls[0]

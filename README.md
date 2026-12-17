@@ -2,7 +2,7 @@
 
 <!-- Keep setup and current usage accurate. Mention temporary UI only when it changes what users can do. -->
 
-A small command runner with a React frontend and authenticated Bun backend. The main page currently previews dashboard data. After editing configuration files, click **Reload**. If the configuration is invalid, the page shows diagnostics and keeps the last valid data visible. If the server rejects your access token, the dashboard is hidden. Open the latest URL printed in the terminal to reconnect.
+A small command runner with a React frontend and authenticated Bun backend. The dashboard groups titled layout placeholders by project. Select a project heading to collapse or expand its layouts. After editing configuration files, click **Reload**. If the configuration is invalid, the page shows diagnostics and keeps the last valid data visible. If the server rejects your access token, the dashboard is hidden. Open the latest URL printed in the terminal to reconnect.
 
 ## Requirements
 
@@ -20,7 +20,7 @@ pnpm dev
 
 Open the token URL printed in the terminal (`http://127.0.0.1:5173/#token=…`). This starts Vite with React hot reload and a Bun server on port 3000. Restart `pnpm dev` after backend changes; stopping it cleans up command processes and stops both servers. Each process can also run separately with `pnpm dev:client` and `pnpm dev:server`.
 
-To preview the example dashboard, run `pnpm dev --config-dir fixtures/main` from the repository root. Its two viewers reference a local command and a command from the sibling project in `fixtures/other`.
+To preview the example dashboard, run `pnpm dev --config-dir fixtures/main` from the repository root. The **Greetings** layout appears as a single placeholder.
 
 The browser uses `/api/trpc`; Vite proxies `/api` to Bun during development. Set `PORT` to change the backend port for both the server and proxy:
 

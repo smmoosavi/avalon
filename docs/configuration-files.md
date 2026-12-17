@@ -72,7 +72,8 @@ directory.
 A missing default configuration opens an empty project list. An explicitly
 selected directory must exist.
 
-Open the printed token URL to preview dashboard data on the main page. After
+Open the printed token URL to see a titled placeholder for each explicit layout.
+Select a project heading to collapse or expand its layouts. After
 editing files, click **Reload**. If reloading fails, the page shows diagnostics
 and keeps the last valid data visible. Loading and reloading never run commands.
 
