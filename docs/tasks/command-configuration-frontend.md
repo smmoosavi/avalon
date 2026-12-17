@@ -26,7 +26,7 @@ remain deferred until the UI needs are known.
 
 ## Phase 2 — Shared Filler
 
-- [ ] Build `Filler` with optional children, centering, and theme-aware styling.
+- [x] Build `Filler` with optional children, centering, and theme-aware styling.
   Verify sizing and alignment in Storybook.
 
 ## Phase 3 — Dashboard structure
