@@ -32,6 +32,12 @@ function useRunData() {
     refresh()
   }
 
+  function stopping(id: string) {
+    client.setQueryData<Run[]>(queryKey, runs => runs?.map(run => run.id === id && run.status === 'running'
+      ? { ...run, status: 'stopping' } : run))
+    refresh()
+  }
+
   function sourceFor(id: string) {
     const existing = sources.get(id)
     if (existing) return existing
@@ -57,7 +63,7 @@ function useRunData() {
     return source
   }
 
-  return { runs: list.data ?? [], error: list.error, refresh, launched, sourceFor }
+  return { runs: list.data ?? [], error: list.error, refresh, launched, stopping, sourceFor }
 }
 
 const RunContext = createContext<ReturnType<typeof useRunData> | null>(null)

@@ -525,6 +525,23 @@ export const ReplayAfterReload: StoryObj = {
   },
 }
 
+export const StopWithFailedRefresh: StoryObj = {
+  beforeEach: () => { runs = [running('one')] },
+  play: async ({ canvas, userEvent }) => {
+    const [a, b] = (await canvas.findAllByLabelText('Command services/tools/build')).map(panel)
+    await a.scope.findByRole('region')
+    commands.list.mockRejectedValue(new Error('Metadata unavailable'))
+    await userEvent.click(a.stop)
+    await canvas.findByText(/Metadata unavailable/)
+    for (const viewer of [a, b]) {
+      await expect(viewer.stop).toBeDisabled()
+      await expect(viewer.node).toHaveTextContent('Stopping')
+    }
+    emit('one', 0)
+    await waitFor(() => expect(a.scope.getAllByRole('status')[0]).toHaveTextContent('Command exited with code 0.'))
+  },
+}
+
 export const StopDuringSwitch: StoryObj = {
   beforeEach: () => { runs = [running('one')] },
   play: async ({ canvas, userEvent }) => {
