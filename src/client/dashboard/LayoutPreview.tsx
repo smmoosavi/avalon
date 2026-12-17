@@ -5,7 +5,7 @@ import type { DashboardLayout } from './model'
 
 export function LayoutPreview({ item }: { item: DashboardLayout }) {
   const targets = new Map(item.viewers.map(viewer => [viewer.id, viewer]))
-  return <Box sx={{ height: 'clamp(10rem, 30vh, 24rem)' }}>
+  return <Box sx={{ height: '75vh' }}>
     <LayoutProvider viewers={{ command: <CommandViewer targets={targets} /> }}>
       <LayoutRenderer layout={item.layout} />
     </LayoutProvider>

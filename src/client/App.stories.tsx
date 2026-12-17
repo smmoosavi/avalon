@@ -356,6 +356,10 @@ export const LayoutViewers: StoryObj = {
   },
   play: async ({ canvas, userEvent }) => {
     const [single, overview, admin] = await canvas.findAllByRole('article')
+    for (const article of [single, overview, admin]) {
+      const layout = article.querySelector('[data-layout-id]')!
+      await expect(layout.getBoundingClientRect().height).toBeCloseTo(window.innerHeight * 0.75, 0)
+    }
     const viewers = (article: HTMLElement) => [...article.querySelectorAll<HTMLElement>('[role="group"]')]
     const titles = (article: HTMLElement) => viewers(article).map(node => node.firstElementChild!.firstElementChild!.textContent)
     await expect(titles(single)).toEqual([local.title])
