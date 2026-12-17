@@ -257,3 +257,97 @@ export const LateList: StoryObj = {
     await expect(read(json).revision).toBe(second)
   },
 }
+
+const local = { title: 'Local build', env: { MODE: 'preview' }, run: { shell: 'echo ' + 'x'.repeat(500) } }
+const testCommand = { title: 'Service tests', run: { shell: 'make test' } }
+
+function previewSnapshot(recovered: boolean): Snapshot {
+  const data = snapshot(recovered ? second : 'first')
+  data.projects[0].files = [
+    file({ id: 'local', commands: { build: local, unused: { title: 'Unlisted', run: { shell: 'unused' } } },
+      layout: { type: 'viewer', kind: 'command', id: 'working', options: { commandId: 'build' } },
+    }),
+    file({ id: 'overview', commands: {}, layout: {
+      type: 'stack', id: 'overview', options: { direction: 'horizontal', gap: 8 },
+      items: [
+        { size: '1fr', content: {
+          type: 'grid', id: 'copies', options: { columns: ['1fr'], rows: ['1fr', '1fr'], gap: 4 },
+          items: [
+            { row: 1, column: 1, rowSpan: 1, columnSpan: 1, content: {
+              type: 'viewer', kind: 'command', id: 'linked', options: { fileId: 'local', commandId: 'build' },
+              wrap: [{ type: 'panel' }],
+            } },
+            { row: 2, column: 1, rowSpan: 1, columnSpan: 1, content: viewer('working', 'build') },
+          ],
+        } },
+        { size: '1fr', content: {
+          type: 'tabs', id: 'groups', options: { orientation: 'horizontal', label: 'Groups' },
+          items: [
+            { id: 'first', label: 'Summary', content: {
+              ...viewer('summary', 'build'), wrap: [{ type: 'withTitle', options: { title: 'Service build' } }],
+            } },
+            { id: 'second', label: 'Details', content: {
+              type: 'tabs', id: 'services', options: { orientation: 'vertical', label: 'Services' },
+              items: [
+                { id: 'build', label: 'Build', content: viewer('repeat', 'build') },
+                { id: 'test', label: 'Test', content: viewer('missing', 'test') },
+              ],
+            } },
+          ],
+        } },
+      ],
+    } }),
+  ]
+  data.projects[2].files[0].document.layout = viewer('working', 'build')
+  if (recovered) data.projects[1].files[0].document.commands.test = testCommand
+  return data
+}
+
+export const LayoutPreviews: StoryObj = {
+  beforeEach: () => {
+    definitions.list.mockReset().mockResolvedValueOnce(previewSnapshot(false)).mockResolvedValue(previewSnapshot(true))
+  },
+  play: async ({ canvas, userEvent }) => {
+    const [single, overview, admin] = await canvas.findAllByRole('article')
+    const content = (node: HTMLElement) => JSON.parse(node.textContent!)
+    const previews = (article: HTMLElement) => [...article.querySelectorAll('pre')]
+    await expect(previews(single).map(content)).toEqual([local])
+    await expect(previews(overview).map(content)).toEqual([local, command, command, command])
+    await expect(previews(admin).map(content)).toEqual([command])
+    await expect(canvas.getByRole('main')).not.toHaveTextContent('Unlisted')
+    await expect(canvas.getByRole('heading', { name: 'Service build' })).toBeVisible()
+    await expect(canvas.queryByRole('alert')).not.toBeInTheDocument()
+    const [long, copy, summary, hidden] = previews(overview)
+    await expect(hidden).not.toBeVisible()
+    await expect(long.clientHeight).toBeGreaterThan(0)
+    await expect(long.scrollWidth).toBeGreaterThan(long.clientWidth)
+    await expect(long.scrollHeight).toBeGreaterThan(long.clientHeight)
+    long.scrollTo(50, 20)
+    await expect(long.scrollLeft).toBeGreaterThan(0)
+    await expect(long.scrollTop).toBeGreaterThan(0)
+    await expect(long.getBoundingClientRect().bottom).toBeLessThan(copy.getBoundingClientRect().top)
+    await expect(long.getBoundingClientRect().right).toBeLessThan(summary.getBoundingClientRect().left)
+    await expect(overview.scrollWidth).toBe(overview.clientWidth)
+    await expect(overview.scrollHeight).toBe(overview.clientHeight)
+
+    await userEvent.click(canvas.getByRole('tab', { name: 'Details' }))
+    await expect(summary).not.toBeVisible()
+    await expect(hidden).toBeVisible()
+    await expect(canvas.getByRole('tablist', { name: 'Services' })).toHaveAttribute('aria-orientation', 'vertical')
+    await userEvent.click(canvas.getByRole('tab', { name: 'Test' }))
+    const panel = canvas.getByRole('tabpanel', { name: 'Test' })
+    const error = canvas.getByRole('alert')
+    await expect(panel).toContainElement(error)
+    await expect(error).toHaveTextContent('Command not found: services/tools/test')
+    await expect(error).toHaveTextContent('/config')
+    await expect(copy).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
+    const recovered = await canvas.findByLabelText('Command services/tools/test')
+    await expect(panel).toContainElement(recovered)
+    await expect(recovered).toBeVisible()
+    await expect(content(recovered)).toEqual(testCommand)
+    await expect(error).not.toBeInTheDocument()
+    await expect(copy).toBeVisible()
+    await expect(definitions.launch).not.toHaveBeenCalled()
+  },
+}

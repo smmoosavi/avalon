@@ -4,7 +4,7 @@
 
 V1 schema, strict parsing, startup discovery and path normalization are implemented.
 Definition-based launches and explicit reload are available through the API.
-Input prompts and layout integration remain planned. See the [boundary API](../src/shared/command-configuration/README.md).
+The dashboard renders layouts with read-only command previews. Input prompts remain planned. See the [boundary API](../src/shared/command-configuration/README.md).
 
 Each project contains `commands.yaml`, named `*.commands.yaml` files, or both.
 All are loaded from the project directory without recursive scanning.

@@ -29,3 +29,5 @@ export function dashboardModel(snapshot: Snapshot) {
   })
   return { directory, revision, projects }
 }
+
+export type DashboardLayout = ReturnType<typeof dashboardModel>['projects'][number]['layouts'][number]

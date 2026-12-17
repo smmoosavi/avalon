@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Box, ButtonBase, Paper, Stack, Typography } from '@mui/material'
-import { Filler } from '../../shared/filler'
+import { LayoutPreview } from './LayoutPreview'
 import type { dashboardModel } from './model'
 
 type Project = ReturnType<typeof dashboardModel>['projects'][number]
@@ -24,12 +24,12 @@ export function ProjectSection({ project }: { project: Project }) {
         {project.id}
       </ButtonBase>
     </Typography>
-    {expanded && project.layouts.map(({ owner, title }) =>
-      <Paper key={owner.fileId} component="article" variant="outlined" sx={{ overflow: 'hidden' }}>
+    {expanded && project.layouts.map(item =>
+      <Paper key={item.owner.fileId} component="article" variant="outlined" sx={{ overflow: 'hidden' }}>
         <Typography component="h3" variant="subtitle1" sx={{ px: 2, py: 1, overflowWrap: 'anywhere' }}>
-          {title}
+          {item.title}
         </Typography>
-        <Filler sx={{ height: 'clamp(10rem, 30vh, 24rem)' }} />
+        <LayoutPreview item={item} />
       </Paper>
     )}
   </Stack>

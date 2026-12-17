@@ -17,7 +17,7 @@ const viewers = {
 </Box>
 ```
 
-Registry values are static React elements. They can have preset props or composed children, such as `<ListViewer><FancyItems /></ListViewer>`. Each rendered instance receives its own nearest `ViewerContext`, so static elements can appear in multiple leaves with independent local state. A viewer calls `useViewerOptions('command')` to get its typed options (`{ commandId }`). Nested components can read the same context. `ViewerContext` also exposes the complete discriminated definition for components shared by multiple kinds. No render callback or prop injection is used.
+Registry values are static React elements. They can have preset props or composed children, such as `<ListViewer><FancyItems /></ListViewer>`. Each rendered instance receives its own nearest `ViewerContext`, so static elements can appear in multiple leaves with independent local state. A viewer calls `useViewerOptions('command')` to get its typed options (`{ commandId }`). Nested components can read the same context. `ViewerContext` also exposes the complete discriminated definition for components shared by multiple kinds. When rendered by `LayoutRenderer`, the context includes the viewer node’s `id`, scoped to that layout. Standalone `ViewerRenderer` definitions can omit it. No render callback or prop injection is used.
 
 ```json
 {

@@ -37,9 +37,9 @@ remain deferred until the UI needs are known.
 
 ## Phase 4 — Layout previews
 
-- [ ] Register preview viewers with the existing layout provider. Show command
+- [x] Register preview viewers with the existing layout provider. Show command
   configuration in place, keeping unresolved-reference errors local to each viewer.
-- [ ] Verify multiple files, cross-project and repeated references, hidden tabs,
+- [x] Verify multiple files, cross-project and repeated references, hidden tabs,
   omitted commands, and recovery after reload.
 
 ## Phase 5 — Launch configured commands without inputs

@@ -4,7 +4,7 @@ import type { ViewerDefinition, WrapperDefinition, ViewerOptionsMap, WrapperOpti
 export type ViewerRegistry = Partial<Record<ViewerDefinition['kind'], ReactElement>>;
 export type WrapperRegistry = Partial<Record<WrapperDefinition['type'], ReactElement>>;
 
-export const ViewerContext = createContext<ViewerDefinition | null>(null);
+export const ViewerContext = createContext<(ViewerDefinition & { id?: string }) | null>(null);
 export const WrapperContext = createContext<{ definition: WrapperDefinition; children: ReactNode } | null>(null);
 
 /** Validate the kind before exposing its specifically typed options. */
