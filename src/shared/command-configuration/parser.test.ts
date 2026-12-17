@@ -11,6 +11,19 @@ function errors(text: string) {
   return result.errors
 }
 
+test('parses root layout heights as viewport multiples or layout sizes', () => {
+  for (const [yaml, height] of [['.5', 0.5], ['1', 1], ['2', 2], ['350px', '350px'], ['40%', '40%'], ['.5fr', '.5fr']]) {
+    const result = parseCommandFile(minimal + `layout:
+  height: ${yaml}
+  type: viewer
+  id: output
+  kind: command
+  options: { commandId: test }
+`, 'checks.commands.yaml')
+    expect(result).toMatchObject({ ok: true, value: { layout: { height } } })
+  }
+})
+
 test('parses config and command files with defaults and document markers', () => {
   expect(parseConfig('version: 1', 'config.yaml')).toEqual({ ok: true, value: { version: 1, projects: {} } })
   const result = parseCommandFile('---\n' + minimal + '...\n', 'checks.commands.yaml')

@@ -83,7 +83,9 @@ for failures.
 Stack projects vertically on one scrollable page. Within each project, stack a
 separate titled item for every explicit layout. Show the project title and a
 collapse control. Use `Filler` for each layout body. Show a clear empty state
-when no project has a layout.
+when no project has a layout. Each body defaults to 75% of the viewport height.
+The root `layout.height` can override it with a viewport multiple or a layout
+size string so tall layouts can use more than one screen.
 
 Verify the order and titles with several projects, two layouts in one project,
 and a project that only supplies commands. Check collapse and expand behavior.
@@ -130,9 +132,7 @@ from layouts and runs whose definitions were removed. Consider status summaries
 and maximizing a layout or viewer. Decide which preferences to restore only
 after the dashboard interactions are clear. Keep fresh inputs out of persistence.
 
-## Decisions to revisit before implementation
-
-- **Phase 3** — Choose the initial layout height and how users can adjust it.
+## Verification
 
 Each phase should be independently verifiable. Keep tests with the behavior
 they cover. Use Bun for schema and API checks and Storybook in Chromium for UI

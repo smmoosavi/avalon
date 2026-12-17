@@ -79,6 +79,15 @@ describe('command definition schemas', () => {
 })
 
 describe('recursive command layouts', () => {
+  test('rejects invalid layout heights and height on nested nodes', () => {
+    for (const height of [-1, '2', '1vh', '0fr', '-10px', null]) {
+      invalid(file({ layout: { ...viewer(), height } }), ['layout', 'height'])
+    }
+    invalid(file({ layout: {
+      type: 'stack', id: 'root', height: 2, options: { direction: 'vertical' },
+      items: [{ size: '1fr', content: { ...viewer(), height: 1 } }],
+    } }))
+  })
   test('validates renderer-compatible wrappers, grids, stacks and tabs with defaults', () => {
     const result = valid(file({ layout: { type: 'grid', id: 'root', wrap: [{ type: 'withTitle', options: { title: 'Title' } }, { type: 'panel' }],
       options: { columns: ['0px', '100%', '.5fr'], rows: ['1fr'] }, items: [{ column: 1, row: 1, content: {

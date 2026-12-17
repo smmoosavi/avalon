@@ -34,6 +34,8 @@ remain deferred until the UI needs are known.
 - [x] Stack projects and their titled layout items vertically with collapse
   controls and `Filler` bodies. Omit projects without layouts and handle an
   empty dashboard. Never generate a fallback layout.
+- [x] Default layout bodies to 75% of the viewport height. Verify root
+  `layout.height` overrides with viewport multiples and size strings on reload.
 
 ## Phase 4 — Layout previews
 

@@ -350,6 +350,33 @@ function previewSnapshot(recovered: boolean): Snapshot {
   return data
 }
 
+export const LayoutHeights: StoryObj = {
+  beforeEach: () => {
+    const numeric = snapshot('first')
+    const strings = snapshot(second)
+    const layouts = (data: Snapshot) => data.projects.flatMap(project =>
+      project.files.flatMap(({ document }) => document.layout ? [document.layout] : []))
+    layouts(numeric).forEach((layout, index) => { layout.height = [0.5, 1, 2][index] })
+    layouts(strings).forEach((layout, index) => { layout.height = (['320px', '40%', '.5fr'] as const)[index] })
+    definitions.list.mockReset().mockResolvedValueOnce(numeric).mockResolvedValue(strings)
+  },
+  play: async ({ canvas, userEvent }) => {
+    const articles = await canvas.findAllByRole('article')
+    const check = async (heights: number[]) => {
+      for (const [index, article] of articles.entries()) {
+        const layout = article.querySelector('[data-layout-id]')!
+        await expect(layout.getBoundingClientRect().height).toBeCloseTo(heights[index], 0)
+      }
+    }
+    const vh = window.innerHeight
+    await check([vh / 2, vh, vh * 2])
+    await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
+    await canvas.findByLabelText('Command services/tools/test')
+    await check([320, vh * 0.4, vh])
+    await expect(definitions.launch).not.toHaveBeenCalled()
+  },
+}
+
 export const LayoutViewers: StoryObj = {
   beforeEach: () => {
     definitions.list.mockReset().mockResolvedValueOnce(previewSnapshot(false)).mockResolvedValue(previewSnapshot(true))

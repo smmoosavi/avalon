@@ -164,6 +164,16 @@ children; grids share explicit tracks and use one-based placements and spans.
 Sizes accept nonnegative `px`/`%` and positive `fr`; gap defaults to 8 pixels and
 spans default to 1. Tabs support horizontal and vertical orientation.
 
+Set `height` on the root `layout` to size the dashboard body below its title.
+The default is `0.75` (75% of the viewport height). A nonnegative number
+specifies a multiple of the viewport height. For example, `.5` uses half a
+screen, `1` uses one screen, and `2` uses two. Leave numbers unquoted.
+
+Strings use the same units as stack and grid sizes. `480px` fixes the height in
+pixels and `50%` uses half the viewport height. A root layout has one track,
+so any positive `fr` weight fills one viewport. Nested nodes take their size
+from their parent.
+
 Only explicit layouts contribute dashboard items. A commands-only file generates
 no tabs. Multiple viewers can reference the same definition. V1 supports
 command viewers and the built-in `withTitle` and `panel` wrappers.
@@ -182,6 +192,7 @@ This layout-only file can live in a separate project.
 version: 1
 id: dashboard
 layout:
+  height: 2
   type: viewer
   id: login-panel
   kind: command

@@ -34,7 +34,9 @@ const layouts = scope({
   tabs: { ...node, type: type.unit('tabs'), options: { label: launchStringSchema, orientation },
     items: [{ id: idSchema, label: launchStringSchema, content: 'node' }, '[]'] },
 }).export()
-export const commandLayoutSchema = layouts.node.onDeepUndeclaredKey('reject')
+export const commandLayoutSchema = layouts.node.and({
+  'height?': layoutSizeSchema.or(finite.atLeast(0)),
+}).onDeepUndeclaredKey('reject')
 export type CommandLayout = typeof commandLayoutSchema.infer
 
 export const inputRefSchema = type({ input: idSchema }).onUndeclaredKey('reject')

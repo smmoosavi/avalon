@@ -6,6 +6,8 @@
 v1 config, command files, commands, run alternatives, input references and
 recursive command layouts. Recursive scope names connect layout nodes. Layout
 sizes map to the renderer's `LayoutSize`; tests check compatibility with `Layout`.
+The root layout also accepts an optional `height` as a nonnegative viewport
+multiple or a `LayoutSize` string. The dashboard defaults to 0.75 when omitted.
 Schemas reject undeclared keys; they do not resolve references or touch disk.
 
 `validateConfig(value: unknown, filename)` and
