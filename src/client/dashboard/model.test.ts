@@ -9,9 +9,22 @@ test('the example dashboard resolves local and external commands', async () => {
   expect(await configuration.reload()).toMatchObject({ ok: true })
 
   const { projects } = dashboardModel(configuration.current)
-  const { viewers } = projects[0].layouts[0]
-  expect(viewers).toMatchObject([
-    { definition: { projectId: 'local' }, command: expect.any(Object) },
-    { definition: { projectId: 'other' }, command: expect.any(Object) },
-  ])
+  const { layout, viewers } = projects[0].layouts[0]
+  expect(layout).toMatchObject({
+    type: 'stack', options: { direction: 'vertical' },
+    items: [
+      { content: { type: 'stack', options: { direction: 'horizontal' } } },
+      { content: {
+        type: 'tabs', options: { orientation: 'vertical' },
+        items: [
+          { content: { type: 'stack', options: { direction: 'vertical' } } },
+          { content: { type: 'stack', options: { direction: 'horizontal' } } },
+          { content: { type: 'grid', options: { columns: ['1fr', '1fr'], rows: ['1fr', '1fr'] } } },
+        ],
+      } },
+    ],
+  })
+  expect(viewers).toHaveLength(10)
+  expect(new Set(viewers.map(viewer => viewer.definition.projectId))).toEqual(new Set(['local', 'other']))
+  for (const viewer of viewers) expect(viewer.command).not.toBeNull()
 })

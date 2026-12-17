@@ -10,23 +10,76 @@ commands:
 
 layout:
   type: stack
-  id: greetings
-  options:
-    direction: horizontal
+  id: dashboard
+  options: { direction: vertical }
   items:
     - size: 1fr
       content:
-        type: viewer
-        id: local-greeting
-        kind: command
-        options:
-          commandId: hello
-    - size: 1fr
+        type: stack
+        id: greetings
+        options: { direction: horizontal }
+        items:
+          - size: 1fr
+            content:
+              type: viewer
+              id: local-greeting
+              kind: command
+              options: &local { commandId: hello }
+          - size: 1fr
+            content:
+              type: viewer
+              id: external-greeting
+              kind: command
+              options: &external { projectId: other, fileId: greetings, commandId: hello }
+
+    - size: 2fr
       content:
-        type: viewer
-        id: external-greeting
-        kind: command
-        options:
-          projectId: other
-          fileId: greetings
-          commandId: hello
+        type: tabs
+        id: arrangements
+        options: { label: Greeting layouts, orientation: vertical }
+        items:
+          - id: vertical
+            label: Vertical stack
+            content:
+              type: stack
+              id: vertical-stack
+              options: { direction: vertical }
+              items:
+                - size: 1fr
+                  content: { type: viewer, id: top, kind: command, options: *local }
+                - size: 1fr
+                  content: { type: viewer, id: bottom, kind: command, options: *external }
+
+          - id: horizontal
+            label: Horizontal stack
+            content:
+              type: stack
+              id: horizontal-stack
+              options: { direction: horizontal }
+              items:
+                - size: 1fr
+                  content: { type: viewer, id: left, kind: command, options: *local }
+                - size: 1fr
+                  content: { type: viewer, id: right, kind: command, options: *external }
+
+          - id: grid
+            label: 2×2 grid
+            content:
+              type: grid
+              id: greeting-grid
+              options:
+                columns: [1fr, 1fr]
+                rows: [1fr, 1fr]
+              items:
+                - row: 1
+                  column: 1
+                  content: { type: viewer, id: top-left, kind: command, options: *local }
+                - row: 1
+                  column: 2
+                  content: { type: viewer, id: top-right, kind: command, options: *external }
+                - row: 2
+                  column: 1
+                  content: { type: viewer, id: bottom-left, kind: command, options: *external }
+                - row: 2
+                  column: 2
+                  content: { type: viewer, id: bottom-right, kind: command, options: *local }
