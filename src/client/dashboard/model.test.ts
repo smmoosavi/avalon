@@ -11,6 +11,7 @@ test('the example dashboard resolves local and external commands', async () => {
   const { projects } = dashboardModel(configuration.current)
   expect(projects.find(project => project.id === 'tools')?.layouts[0].viewers).toMatchObject([
     { definition: { projectId: 'tools', commandId: 'status' }, command: expect.any(Object) },
+    { definition: { projectId: 'tools', commandId: 'heartbeat' }, command: expect.any(Object) },
   ])
 
   const { layout, viewers } = projects.find(project => project.id === 'local')!.layouts[0]

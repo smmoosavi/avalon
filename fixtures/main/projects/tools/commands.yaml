@@ -9,8 +9,31 @@ commands:
       executable: echo
       args: [Tools are ready]
 
+  heartbeat:
+    title: Live heartbeat
+    run:
+      shell: |
+        count=1
+        while true; do
+          echo "Heartbeat $count"
+          count=$((count + 1))
+          sleep 3 || exit 1
+        done
+
 layout:
-  type: viewer
-  id: status-viewer
-  kind: command
-  options: { commandId: status }
+  type: stack
+  id: tools
+  options: { direction: horizontal }
+  items:
+    - size: 1fr
+      content:
+        type: viewer
+        id: status-viewer
+        kind: command
+        options: { commandId: status }
+    - size: 1fr
+      content:
+        type: viewer
+        id: heartbeat-viewer
+        kind: command
+        options: { commandId: heartbeat }
