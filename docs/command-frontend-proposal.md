@@ -6,7 +6,7 @@ The [frontend checklist](tasks/command-configuration-frontend.md) tracks the
 launch and input requirements in more detail.
 
 This is a plan. The [current command-file guide](command-file-schema.md)
-describes the existing schema. Phase 0 changes its reference and layout rules.
+describes the existing schema. Phase 0 is implemented. Dashboard integration remains planned.
 
 ## Phase 0 — Update the configuration schema
 

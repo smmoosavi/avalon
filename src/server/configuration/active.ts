@@ -1,5 +1,6 @@
+import type { DiscoveredConfiguration } from '../../shared/command-configuration'
 import { TRPCError } from '@trpc/server'
-import { discoverConfiguration, type ConfigurationDirectory, type DiscoveredConfiguration } from './discovery'
+import { discoverConfiguration, type ConfigurationDirectory } from './discovery'
 
 type Snapshot = DiscoveredConfiguration & { revision: string }
 

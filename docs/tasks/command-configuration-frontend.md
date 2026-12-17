@@ -7,7 +7,7 @@ remain deferred until the UI needs are known.
 
 ## Phase 0 — Configuration changes
 
-- [ ] Support commands-only, layout-only, and combined files. Validate local,
+- [x] Support commands-only, layout-only, and combined files. Validate local,
   cross-file, and cross-project reference shapes. Allow missing targets to load.
 
 ## Phase 1 — Dashboard data

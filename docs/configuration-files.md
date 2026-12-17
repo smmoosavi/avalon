@@ -26,7 +26,9 @@ without recursive scanning. Both forms may coexist; all discovered files are
 loaded in deterministic filename order; projects are ordered by ID. Supporting
 files can use subdirectories. No `project.yaml` is needed.
 
-See [Command files](command-file-schema.md) for YAML fields and examples.
+Each file can supply commands, a layout, or both. Projects without layouts
+remain available as command sources and contribute no dashboard items.
+See [Command files](command-file-schema.md#layout) for viewer examples.
 
 ## config.yaml
 
@@ -73,11 +75,16 @@ runs raw commands.
 
 - Query `definitions.list` for the active snapshot. Its `directory` and `revision`
   accompany the discovered projects, files and normalized documents.
+  Layout-only files have an empty command map. Resolve viewers against this
+  full snapshot after each successful reload. Missing viewer targets do not
+  block loading. Malformed references and duplicate identities still do.
 - Call `definitions.reload` after editing files. Success returns `{ ok: true, revision }`
   with a new token even for unchanged files. Failure returns `{ ok: false, errors }`
   and keeps the previous snapshot. Overlapping reloads return a conflict.
 - Call `definitions.launch` with `{ definition: { directory, projectId, fileId, commandId }, revision, inputs }`.
-  Use embedded file IDs and supply exactly the declared strings, or `{}` for no inputs.
+  Use the target project's ID and the target file's embedded ID, even when
+  another project owns the layout. Supply exactly the declared strings, or `{}`
+  for no inputs.
   A stale revision requires fetching the new snapshot and supplying fresh values.
   Success returns a run `{ id }`.
 

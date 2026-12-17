@@ -68,11 +68,12 @@ run or elevate the entire target implicitly.
 ## Viewers and run retention
 
 Reuse the existing `type/options/items` layout shape and built-in wrappers.
-Resolve viewer command IDs within the containing file. Layouts never execute
+Resolve local, cross-file and cross-project viewer references against the full
+snapshot. Missing targets affect only their viewer. Layouts never execute
 commands, including when hidden tab panels mount.
 
-Preserve YAML declaration order during normalization; use command IDs as stable
-fallback tab IDs. When a viewer target changes, clear a selected run whose full
+Preserve YAML declaration order during normalization. Only explicit layouts
+contribute dashboard items. When a viewer target changes, clear a selected run whose full
 definition identity no longer matches. Keep all runs reachable through the run
 list after definitions or viewers are removed. UI launch guards prevent accidental
 double submission; deliberate repeated launches may overlap.
@@ -110,7 +111,7 @@ type Command = {
 
 type Node = { id: string; wrap?: WrapperDefinition[] }
 type CommandLayout = Node & (
-  | { type: 'viewer'; kind: 'command'; options: { commandId: string } }
+  | { type: 'viewer'; kind: 'command'; options: { commandId: string } | { projectId?: string; fileId: string; commandId: string } }
   | { type: 'stack';
       options: { direction: 'horizontal' | 'vertical'; gap?: number };
       items: { size: LayoutSize; content: CommandLayout }[] }
@@ -128,7 +129,7 @@ type CommandFile = {
   id: string
   title?: string
   cwd?: string
-  commands: Record<string, Command>
+  commands?: Record<string, Command>
   layout?: CommandLayout
 }
 ```
@@ -143,10 +144,11 @@ Backend [discovery](../src/server/configuration/discovery.ts) adds directory
 selection, filesystem loading and cross-file/project identity checks.
 
 Reject unsupported versions, unknown fields, duplicate YAML keys, custom tags,
-merge keys, non-JSON values, invalid run unions, and missing references. Bound
+merge keys, non-JSON values, invalid run unions, malformed viewer references,
+and missing input references. Bound
 file size, nesting, and alias expansion. Report source locations.
 
-Require IDs matching `[a-z][a-z0-9_-]*`, a nonempty command map, nonempty launch
+Require IDs matching `[a-z][a-z0-9_-]*`, a nonempty command map or a layout, nonempty launch
 paths/text, and valid environment names and string values without NUL. Layout
 node IDs must be unique per file; tab item IDs must be unique per group. Validate
 track sizes, nonnegative gaps, and grid placements/spans within declared tracks.
@@ -160,4 +162,4 @@ Implementation order:
 4. Fresh-input prompts and command viewers, including reload-safe run selection.
 
 Dependencies, readiness, restarts, retry policies, scheduling, secret storage,
-cross-file command references, and a template language are deferred.
+and a template language are deferred.

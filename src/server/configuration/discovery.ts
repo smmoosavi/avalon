@@ -4,20 +4,13 @@ import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import {
   idSchema, MAX_FILE_BYTES, parseCommandFile, parseConfig,
-  type Diagnostic, type Result, type ValidatedCommandFile, type ValidatedConfig,
+  type Diagnostic, type DiscoveredConfiguration, type DiscoveredFile, type DiscoveredProject, type Result,
 } from '../../shared/command-configuration'
 import { resolveConfigPath, resolveFilePaths } from './paths'
 
 export type DiscoveryDiagnostic = Omit<Diagnostic, 'code'> & { code: Diagnostic['code'] | 'io' | 'duplicate' }
 export type DiscoveryResult<T> = { ok: true; value: T } | { ok: false; errors: DiscoveryDiagnostic[] }
 export interface ConfigurationDirectory { directory: string; explicit: boolean }
-export interface DiscoveredFile { filename: string; document: ValidatedCommandFile; paths: ReturnType<typeof resolveFilePaths> }
-export interface DiscoveredProject { id: string; directory: string; files: DiscoveredFile[] }
-export interface DiscoveredConfiguration {
-  directory: string
-  config?: ValidatedConfig
-  projects: DiscoveredProject[]
-}
 
 /** Defaults are evaluated per call; callers can supply an isolated environment. */
 export function selectConfigurationDirectory(

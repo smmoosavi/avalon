@@ -65,3 +65,9 @@ export type Run = typeof runSchema.infer
 export type Command = typeof commandSchema.infer
 export type CommandFile = typeof commandFileSchema.infer
 export type Config = typeof configSchema.infer
+
+export const definitionIdentitySchema = type({
+  directory: launchStringSchema.atLeastLength(1),
+  projectId: idSchema, fileId: idSchema, commandId: idSchema,
+}).onUndeclaredKey('reject')
+export type DefinitionIdentity = typeof definitionIdentitySchema.infer

@@ -1,15 +1,9 @@
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import type { ValidatedCommandFile } from '../../shared/command-configuration'
+import type { CommandPaths, ValidatedCommandFile } from '../../shared/command-configuration'
 
 export function resolveConfigPath(base: string, path: string, home = homedir()) {
   return path.startsWith('~/') ? resolve(join(home, path.slice(2))) : resolve(base, path)
-}
-
-export interface CommandPaths {
-  cwd: string
-  executable: string
-  script?: string
 }
 
 export function resolveFilePaths(filename: string, document: ValidatedCommandFile, home?: string) {

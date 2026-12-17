@@ -1,3 +1,4 @@
+import { resolveCommandViewer } from '../../shared/command-configuration/resolution'
 import { ActiveConfiguration } from '../configuration/active'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { expect, test } from 'bun:test'
@@ -381,4 +382,56 @@ test('definition askpass failure blocks the target even when it has its own PATH
     } finally {
       process.env.PATH = original
     }
+  }))
+
+test('layout-only files resolve siblings independently against each listed snapshot', () =>
+  withDefinitions(async (api, directory) => {
+    const board = directory + '/projects/board'
+    await mkdir(board)
+    const options = [
+      { commandId: 'local' },
+      { fileId: 'tools', commandId: 'check' },
+      { projectId: 'absent', fileId: 'tasks', commandId: 'shell' },
+      { projectId: 'site', fileId: 'tasks', commandId: 'constructor' },
+      { projectId: 'site', fileId: 'tasks', commandId: 'shell' },
+    ]
+    await writeFile(board + '/commands.yaml', JSON.stringify({
+      version: 1, id: 'monitor',
+      layout: {
+        type: 'stack', id: 'root', options: { direction: 'vertical' },
+        items: options.map((options, i) => ({
+          size: '1fr', content: { type: 'viewer', id: 'view-' + i, kind: 'command', options },
+        })),
+      },
+    }))
+    async function reload() {
+      expect(await api.definitions.reload.mutate()).toMatchObject({ ok: true })
+      const snapshot = await api.definitions.list.query()
+      const [owner, site] = snapshot.projects
+      expect(site.files[0].document.layout).toBeUndefined()
+      const { document, paths } = owner.files[0]
+      expect(document.commands).toEqual({})
+      expect(paths.commands).toEqual({})
+      const layout = document.layout
+      if (layout?.type !== 'stack') throw new Error('Expected the monitoring layout')
+      const viewers = layout.items.map(({ content }) => {
+        if (content.type !== 'viewer') throw new Error('Expected a command viewer')
+        return resolveCommandViewer(snapshot, { projectId: owner.id, fileId: document.id }, content.options)
+      })
+      return { viewers, revision: snapshot.revision }
+    }
+    const first = await reload()
+    expect(first.viewers.map(viewer => viewer.target?.command.title)).toEqual([
+      undefined, undefined, undefined, undefined, 'shell',
+    ])
+    expect(first.viewers[0].definition).toEqual({ directory, projectId: 'board', fileId: 'monitor', commandId: 'local' })
+    await writeFile(board + '/extra.commands.yaml', 'version: 1\nid: tools\ncommands: {check: {run: {shell: echo}}}')
+    const { viewers, revision } = await reload()
+    expect(viewers[1].definition).toEqual({ directory, projectId: 'board', fileId: 'tools', commandId: 'check' })
+    expect(viewers[1].target?.command.title).toBe('check')
+    expect(await api.commands.list.query()).toEqual([])
+    const { definition } = viewers[4]
+    expect(definition).toEqual({ directory, projectId: 'site', fileId: 'tasks', commandId: 'shell' })
+    const { id } = await api.definitions.launch.mutate({ definition, revision, inputs: { code: '007' } })
+    expect(decode(await output(api, id))).toBe('007')
   }))

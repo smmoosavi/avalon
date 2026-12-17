@@ -21,6 +21,11 @@ Diagnostics contain `filename`, a path of field names/indexes, `code`, and
 identity collisions and filesystem existence belong to later aggregation and
 launch stages. No definition executes anything.
 
+After discovery, call `resolveCommandViewer(snapshot, owner, options)` for each
+viewer. Pass the layout's `{ projectId, fileId }` as owner. The result includes
+the full requested `definition` and a `target` containing the file and command,
+or `undefined` for a miss. Resolve again with the new snapshot after reload.
+
 ## Text API and YAML policy
 
 `parseConfig(text, filename)` and `parseCommandFile(text, filename)` return the

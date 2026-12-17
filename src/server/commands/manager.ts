@@ -1,6 +1,6 @@
 import { spawn, type Subprocess, type Terminal } from 'bun'
 import { Buffer } from 'node:buffer'
-import type { DefinitionIdentity } from '../configuration/definition'
+import type { DefinitionIdentity } from '../../shared/command-configuration'
 import { prepareLaunch } from './launch'
 import { setTimeout, clearTimeout } from 'node:timers'
 import { TRPCError } from '@trpc/server'

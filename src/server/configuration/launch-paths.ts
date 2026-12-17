@@ -1,6 +1,6 @@
 import { accessSync, constants, statSync } from 'node:fs'
 import { delimiter, resolve } from 'node:path'
-import type { CommandPaths } from './paths'
+import type { CommandPaths } from '../../shared/command-configuration'
 
 function usable(path: string, mode: number, directory = false) {
   try {
