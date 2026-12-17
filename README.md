@@ -2,7 +2,7 @@
 
 <!-- Keep setup and current usage accurate. Mention temporary UI only when it changes what users can do. -->
 
-A small command runner with a React frontend and authenticated Bun backend. The main page currently previews dashboard data. After editing configuration files, click **Reload**. If reloading fails, the page shows diagnostics and keeps the last valid data visible.
+A small command runner with a React frontend and authenticated Bun backend. The main page currently previews dashboard data. After editing configuration files, click **Reload**. If the configuration is invalid, the page shows diagnostics and keeps the last valid data visible. If the server rejects your access token, the dashboard is hidden. Open the latest URL printed in the terminal to reconnect.
 
 ## Requirements
 

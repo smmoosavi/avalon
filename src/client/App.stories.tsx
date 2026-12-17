@@ -5,6 +5,7 @@ import { expect, fn, waitFor } from 'storybook/test'
 import type { DiscoveredFile } from '../shared/command-configuration'
 import { defer } from '../shared/defer'
 import App from './App'
+import { InvalidTokenError } from './response'
 import type { Definitions } from './dashboard/DashboardData'
 import type { Snapshot, dashboardModel } from './dashboard/model'
 
@@ -83,6 +84,30 @@ export const MissingToken: StoryObj = {
     await expect(canvas.queryByLabelText('JSON viewer')).not.toBeInTheDocument()
     await expect(definitions.list).not.toHaveBeenCalled()
     await expect(definitions.reload).not.toHaveBeenCalled()
+  },
+}
+
+export const InvalidToken: StoryObj = {
+  beforeEach: () => {
+    definitions.list.mockReset().mockRejectedValue(new Error('Unauthorized', { cause: new InvalidTokenError() }))
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('status')).toHaveTextContent('Open the latest URL')
+    await expect(canvas.queryByRole('button')).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('alert')).not.toBeInTheDocument()
+    await expect(definitions.list).toHaveBeenCalledTimes(1)
+  },
+}
+
+export const ExpiredOnReload: StoryObj = {
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByLabelText('JSON viewer')
+    definitions.reload.mockRejectedValueOnce(new InvalidTokenError())
+    await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
+    await expect(await canvas.findByRole('status')).toHaveTextContent('Open the latest URL')
+    await expect(canvas.queryByRole('button')).not.toBeInTheDocument()
+    await expect(canvas.queryByLabelText('JSON viewer')).not.toBeInTheDocument()
+    await expect(definitions.list).toHaveBeenCalledTimes(1)
   },
 }
 

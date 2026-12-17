@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { Alert, Button, Stack, Typography } from '@mui/material'
 import { JsonViewer } from '../shared/json-viewer'
 import { AccessTokenGuard } from './AccessTokenGuard'
 import { DashboardDataProvider, useDashboardData, type Definitions } from './dashboard/DashboardData'
+import { InvalidTokenError } from './response'
 
 function Dashboard() {
   const { model, error, reload, reloading } = useDashboardData()
@@ -18,8 +20,20 @@ function Dashboard() {
 }
 
 export default function App({ hasToken, definitions }: { hasToken: boolean; definitions: Definitions }) {
-  return <AccessTokenGuard hasToken={hasToken}>
-    <DashboardDataProvider definitions={definitions}>
+  const [rejected, setRejected] = useState(false)
+  function handleError(error: unknown): never {
+    // tRPC wraps errors thrown by the HTTP link.
+    if (error instanceof InvalidTokenError || (error instanceof Error && error.cause instanceof InvalidTokenError)) {
+      setRejected(true)
+    }
+    throw error
+  }
+
+  return <AccessTokenGuard hasToken={hasToken} rejected={rejected}>
+    <DashboardDataProvider definitions={{
+      list: signal => definitions.list(signal).catch(handleError),
+      reload: () => definitions.reload().catch(handleError),
+    }}>
       <Dashboard />
     </DashboardDataProvider>
   </AccessTokenGuard>

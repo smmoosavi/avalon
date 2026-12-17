@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { createTRPCClient, httpBatchLink } from '@trpc/client'
 import type { AppRouter } from '../server/router'
-import { checkApiResponse } from './response'
+import { checkApiResponse, InvalidTokenError } from './response'
 
 test('tRPC reports a readable authentication error for a plain-text 401', async () => {
   const api = createTRPCClient<AppRouter>({
@@ -13,7 +13,9 @@ test('tRPC reports a readable authentication error for a plain-text 401', async 
       },
     })],
   })
-  await expect(api.echo.mutate({ message: 'hello' })).rejects.toThrow(
+  const request = api.echo.mutate({ message: 'hello' })
+  await expect(request).rejects.toMatchObject({ cause: expect.any(InvalidTokenError) })
+  await expect(request).rejects.toThrow(
     'Unauthorized. Open the latest token URL printed in the terminal to connect.',
   )
 })
