@@ -1,22 +1,55 @@
 # Command configuration frontend
 
-The [backend milestone](command-configuration-feature.md) is complete. Start
-with a manual launch from a simple command list, then add prompts and project
-navigation. [Saved preferences](command-configuration-feature.md#7-saved-application-preferences)
+The [backend milestone](command-configuration-feature.md) is complete. Follow
+the [dashboard plan](../command-frontend-proposal.md) for phase order and design
+decisions. [Saved preferences](command-configuration-feature.md#7-saved-application-preferences)
 remain deferred until the UI needs are known.
 
-## Launch configured commands without inputs
+## Phase 0 — Configuration changes
 
-- [ ] Use the authenticated [definitions API](../../src/server/router.ts) to
-  load the active snapshot with `definitions.list`. Show configured commands
-  and enable Run for commands with no declared inputs.
+- [ ] Support commands-only, layout-only, and combined files. Validate local,
+  cross-file, and cross-project reference shapes. Allow missing targets to load.
+
+## Phase 1 — Dashboard data
+
+- [ ] Load the active snapshot with the authenticated [definitions API](../../src/server/router.ts)
+  using `definitions.list`. Show the dashboard model in `JsonViewer`.
+- [ ] Add explicit Reload via `definitions.reload`. Show diagnostics and keep
+  the last valid snapshot on reload failure.
+
+## Phase 2 — Shared Filler
+
+- [ ] Build `Filler` with optional children, centering, and theme-aware styling.
+  Verify sizing and alignment in Storybook.
+
+## Phase 3 — Dashboard structure
+
+- [ ] Stack projects and their titled layout items vertically with collapse
+  controls and `Filler` bodies. Omit projects without layouts and handle an
+  empty dashboard. Never generate a fallback layout.
+
+## Phase 4 — Layout previews
+
+- [ ] Register preview viewers with the existing layout provider. Show command
+  configuration in place, keeping unresolved-reference errors local to each viewer.
+- [ ] Verify multiple files, cross-project and repeated references, hidden tabs,
+  omitted commands, and recovery after reload.
+
+## Phase 5 — Launch configured commands without inputs
+
+- [ ] Show command viewers with Run enabled for commands with no declared inputs.
 - [ ] On Run, call `definitions.launch` with the displayed snapshot's `revision`,
   the full `definition` (`directory`, `projectId`, `fileId`, `commandId`), and
   `inputs: {}`. Select the returned run ID in the existing output viewer.
 - [ ] Verify that listing alone launches nothing, Run starts one command,
   and a stale revision requires refreshing definitions and a new user action.
 
-## 5. Fresh-input prompts
+- [ ] Reuse live output, run selection, and Stop. Clear a viewer's selected run
+  when its full definition identity no longer matches the target.
+- [ ] Verify that tab changes and reload never launch commands, and that
+  changing definitions or viewers leaves live runs accessible.
+
+## Phase 6 — Fresh-input prompts
 
 Values such as TOTP codes must be requested on every launch and must never
 become defaults, saved configuration, or retained browser state.
@@ -31,25 +64,11 @@ become defaults, saved configuration, or retained browser state.
 - [ ] Verify fresh values on rerun, cancellation, masking, stale prompts, and
   failed launches without input retention.
 
-## 6. Project navigation and command viewers
+## Phase 7 — Dashboard refinements
 
-The reusable layout library arranges content but does not execute commands.
-Application viewers must connect definitions to their individual runs.
-
-- [ ] Add project/file navigation, configuration errors, and explicit Reload
-  via `definitions.reload`. Show diagnostics and keep the last valid snapshot
-  on reload failure.
-  Keep each file's layout and local references scoped to that file.
-- [ ] Register command viewers with the existing layout provider; reuse output,
-  run selection, and Stop behavior.
-- [ ] Without a layout, generate horizontal tabs in command declaration order,
-  labeled by title and keyed by stable command IDs.
 - [ ] Keep all commands available through a command list and all retained runs
   through a run list, including runs whose definitions were removed.
-- [ ] Clear a viewer's selected run when its full definition identity no longer
-  matches the target. Tab mounting/selection and reload never launch commands.
-- [ ] Verify multiple files, repeated command references, hidden tabs, omitted
-  commands, and definition/viewer changes during live runs.
+- [ ] Evaluate status summaries, maximize controls, and saved preferences.
 
 ## Frontend verification and guides
 
