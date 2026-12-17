@@ -1,0 +1,32 @@
+version: 1
+id: dashboard
+title: Greetings
+
+commands:
+  hello:
+    run:
+      executable: echo
+      args: [Hello from the local project]
+
+layout:
+  type: stack
+  id: greetings
+  options:
+    direction: horizontal
+  items:
+    - size: 1fr
+      content:
+        type: viewer
+        id: local-greeting
+        kind: command
+        options:
+          commandId: hello
+    - size: 1fr
+      content:
+        type: viewer
+        id: external-greeting
+        kind: command
+        options:
+          projectId: other
+          fileId: greetings
+          commandId: hello

@@ -1,9 +1,13 @@
 import { randomBytes } from 'node:crypto'
+import { parseArgs } from 'node:util'
+
+const serverArgs = process.argv.slice(2)
+parseArgs({ args: serverArgs, options: { 'config-dir': { type: 'string' } } })
 
 const token = randomBytes(32).toString('hex')
 
 const children = [
-  Bun.spawn([process.execPath, 'src/server/index.ts'], {
+  Bun.spawn([process.execPath, 'src/server/index.ts', ...serverArgs], {
     stdin: 'inherit', stdout: 'inherit', stderr: 'inherit',
     env: { ...process.env, COMMAND_CENTER_DEV_TOKEN: token },
   }),

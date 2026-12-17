@@ -20,6 +20,8 @@ pnpm dev
 
 Open the token URL printed in the terminal (`http://127.0.0.1:5173/#token=…`). This starts Vite with React hot reload and a Bun server on port 3000. Restart `pnpm dev` after backend changes; stopping it cleans up command processes and stops both servers. Each process can also run separately with `pnpm dev:client` and `pnpm dev:server`.
 
+To preview the example dashboard, run `pnpm dev --config-dir fixtures/main` from the repository root. Its two viewers reference a local command and a command from the sibling project in `fixtures/other`.
+
 The browser uses `/api/trpc`; Vite proxies `/api` to Bun during development. Set `PORT` to change the backend port for both the server and proxy:
 
 ```sh
@@ -47,6 +49,7 @@ The build runs Vite using Node.js, embeds the generated HTML/CSS/JS into the bac
 
 ```sh
 ./command-center
+./command-center --config-dir fixtures/main
 ./command-center --port 4040
 ./command-center --help
 ```
