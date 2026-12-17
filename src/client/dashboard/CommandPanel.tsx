@@ -32,10 +32,10 @@ export function CommandPanel({ identity, title, requiresInputs, latest, history,
         {latest ? completion ?? runStatus(latest) : 'No runs'}
       </Typography>
       {history}
-      <Button size="small" variant="contained" disabled={!canRun} onClick={() => terminal$.fns.run()}>Run</Button>
+      <Button size="small" variant="contained" aria-haspopup={requiresInputs ? 'dialog' : undefined}
+        disabled={!canRun} onClick={() => terminal$.fns.run()}>Run</Button>
       <Button size="small" disabled={!canStop || completion !== null} onClick={() => terminal$.fns.stop()}>Stop</Button>
     </Stack>
-    {requiresInputs && <Typography variant="caption">Requires inputs</Typography>}
     {launchError && <Alert severity="error">{launchError.message}</Alert>}
     {stopError && <Alert severity="error">{stopError.message}</Alert>}
     {latest && <Box sx={{ flex: 1, minHeight: 48 }}>

@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { AccessControl } from './AccessControl'
 import { ApiProvider, type Api, type Run } from './ApiProvider'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -97,9 +99,20 @@ function ModelInspector() {
   </>
 }
 
+let storyClient: QueryClient | undefined
+function CacheProbe() {
+  const client = useQueryClient()
+  useEffect(() => {
+    storyClient = client
+    return () => { storyClient = undefined }
+  }, [client])
+  return null
+}
+
 function Example({ hasToken = true, inspect = false }: { hasToken?: boolean; inspect?: boolean }) {
   return <AccessControl initial={hasToken ? 'present' : 'missing'}>
     <ApiProvider api={{ definitions, commands }}>
+      <CacheProbe />
       {inspect ? <DashboardDataProvider><ModelInspector /></DashboardDataProvider> : <App />}
     </ApiProvider>
   </AccessControl>
@@ -605,8 +618,8 @@ export const RetargetDuringLaunch: StoryObj = {
     emit('late', 'late launch')
     await waitFor(() => expect(original.output).toHaveTextContent('late launch'))
     await expect(replacement.scope.queryByRole('region')).toBeNull()
-    await expect(replacement.run).toBeDisabled()
-    await expect(replacement.node).toHaveTextContent('Requires inputs')
+    await expect(replacement.run).toBeEnabled()
+    await expect(replacement.run).toHaveAttribute('aria-haspopup', 'dialog')
     await expect([...observers.keys()]).toEqual(['late'])
     await expect(commands.stop).not.toHaveBeenCalled()
     await expect(definitions.launch).toHaveBeenCalledTimes(1)
@@ -801,5 +814,182 @@ export const ShortRunIndicator: StoryObj = {
     await expect(dot.getAnimations()).toHaveLength(0)
     await expect(dot).not.toBeVisible()
     await expect(history.getBoundingClientRect().width).toBe(width)
+  },
+}
+
+function inputSnapshot(revision: string) {
+  const data = snapshot(revision)
+  data.projects[1].files[0].document.commands.build = {
+    ...command, inputs: {
+      account: { label: 'Account', secret: false },
+      code: { label: 'Access code', secret: true },
+    },
+  }
+  return data
+}
+
+function withInputs() {
+  definitions.list.mockReset().mockResolvedValueOnce(inputSnapshot('first')).mockResolvedValue(inputSnapshot(second))
+}
+
+const sample = { account: ' demo-user ', code: '001728' }
+
+async function inputDialog(canvasElement: HTMLElement) {
+  const body = within(canvasElement.ownerDocument.body)
+  const dialog = within(await body.findByRole('dialog', { name: 'Run Build' }))
+  const account = dialog.getByLabelText(/Account/) as HTMLInputElement
+  const code = dialog.getByLabelText(/Access code/) as HTMLInputElement
+  await expect(account).toHaveValue('')
+  await expect(code).toHaveValue('')
+  return { account, code, submit: dialog.getByRole('button', { name: 'Run' }), cancel: dialog.getByRole('button', { name: 'Cancel' }) }
+}
+
+async function checkCleared({ account, code }: Awaited<ReturnType<typeof inputDialog>>) {
+  await waitFor(() => expect(code).not.toBeInTheDocument())
+  await expect(account).toHaveValue('')
+  await expect(code).toHaveValue('')
+  const retained = JSON.stringify([
+    localStorage, sessionStorage, location.href, document.body.innerText,
+    storyClient!.getMutationCache().getAll().map(mutation => mutation.state),
+    storyClient!.getQueryCache().getAll().map(query => query.state),
+  ], (_, value) => value instanceof Error ? value.message : value)
+  await expect(retained.includes(sample.account.trim())).toBe(false)
+  await expect(retained.includes(sample.code)).toBe(false)
+}
+
+export const FreshInputs: StoryObj = {
+  beforeEach: withInputs,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const [a, b] = (await canvas.findAllByLabelText('Command services/tools/build')).map(panel)
+    await userEvent.click(a.run)
+    const first = await inputDialog(canvasElement)
+    await expect(first.account).toHaveFocus()
+    await expect(first.account).toHaveAttribute('type', 'text')
+    await expect(first.code).toHaveAttribute('type', 'password')
+    await expect(first.account).toBeRequired()
+    await expect(first.code).toBeRequired()
+    await userEvent.type(first.account, sample.account)
+    await userEvent.click(first.submit)
+    await expect(definitions.launch).not.toHaveBeenCalled()
+    await userEvent.type(first.code, sample.code)
+    const pending = defer<{ id: string }>()
+    definitions.launch.mockReturnValueOnce(pending.promise)
+    await userEvent.dblClick(first.submit)
+    await checkCleared(first)
+    await expect(a.run).toBeDisabled()
+    await expect(definitions.launch).toHaveBeenCalledTimes(1)
+    await expect(definitions.launch).toHaveBeenCalledWith({ definition: target, revision: 'first', inputs: sample })
+    runs = [running('one')]
+    pending.resolve({ id: 'one' })
+    await b.scope.findByRole('region')
+    await checkCleared(first)
+    await userEvent.click(a.run)
+    const next = await inputDialog(canvasElement)
+    await userEvent.type(next.account, 'other')
+    await userEvent.type(next.code, '000012{Enter}')
+    await a.scope.findByRole('button', { name: 'History 2' })
+    await expect(definitions.launch).toHaveBeenCalledTimes(2)
+    await expect(definitions.launch).toHaveBeenLastCalledWith({
+      definition: target, revision: 'first', inputs: { account: 'other', code: '000012' },
+    })
+    await expect(runs.map(run => run.status)).toEqual(['running', 'running'])
+    await expect(commands.stop).not.toHaveBeenCalled()
+  },
+}
+
+export const CancelAndFailInputs: StoryObj = {
+  beforeEach: withInputs,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
+    for (const action of ['cancel', 'escape', 'fail']) {
+      await userEvent.click(a.run)
+      const fields = await inputDialog(canvasElement)
+      await userEvent.type(fields.account, sample.account)
+      await userEvent.type(fields.code, sample.code)
+      if (action === 'cancel') await userEvent.click(fields.cancel)
+      else if (action === 'escape') await userEvent.keyboard('{Escape}')
+      else {
+        definitions.launch.mockRejectedValueOnce(new Error(sample.code))
+        await userEvent.click(fields.submit)
+        await expect(await a.scope.findByRole('alert')).toHaveTextContent('Could not launch command')
+      }
+      await checkCleared(fields)
+      await expect(definitions.launch).toHaveBeenCalledTimes(action === 'fail' ? 1 : 0)
+    }
+    await userEvent.click(a.run)
+    const retry = await inputDialog(canvasElement)
+    definitions.launch.mockRejectedValueOnce(new InvalidTokenError())
+    await userEvent.type(retry.account, sample.account)
+    await userEvent.type(retry.code, sample.code)
+    await userEvent.click(retry.submit)
+    await canvas.findByText(/Open the latest URL/)
+    await checkCleared(retry)
+  },
+}
+
+export const StaleInputs: StoryObj = {
+  beforeEach: withInputs,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
+    definitions.launch.mockRejectedValueOnce(Object.assign(new Error('Changed'), { data: { code: 'CONFLICT' } }))
+    await userEvent.click(a.run)
+    const old = await inputDialog(canvasElement)
+    await userEvent.type(old.account, sample.account)
+    await userEvent.type(old.code, sample.code)
+    await userEvent.click(old.submit)
+    await canvas.findByText(/Reload before running again/)
+    await checkCleared(old)
+    await expect(a.run).toBeDisabled()
+    await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
+    await waitFor(() => expect(a.run).toBeEnabled())
+    await userEvent.click(a.run)
+    const fresh = await inputDialog(canvasElement)
+    await expect(definitions.launch).toHaveBeenCalledTimes(1)
+    await userEvent.type(fresh.account, 'fresh')
+    await userEvent.type(fresh.code, '010203')
+    await userEvent.click(fresh.submit)
+    await a.scope.findByRole('region')
+    await expect(definitions.launch).toHaveBeenLastCalledWith({
+      revision: second, definition: target, inputs: { account: 'fresh', code: '010203' },
+    })
+  },
+}
+
+export const ReloadDuringPrompt: StoryObj = {
+  beforeEach: withInputs,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const reload = defer<Awaited<ReturnType<Definitions['reload']>>>()
+    definitions.reload.mockReturnValueOnce(reload.promise)
+    const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
+    await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
+    await userEvent.click(a.run)
+    const old = await inputDialog(canvasElement)
+    await userEvent.type(old.account, sample.account)
+    await userEvent.type(old.code, sample.code)
+    reload.resolve({ ok: true, revision: second })
+    await checkCleared(old)
+    await userEvent.click(a.run)
+    const fresh = await inputDialog(canvasElement)
+    await userEvent.click(fresh.cancel)
+    await expect(definitions.launch).not.toHaveBeenCalled()
+  },
+}
+
+export const AccessLostDuringPrompt: StoryObj = {
+  beforeEach: () => {
+    withInputs()
+    runs = [running('one')]
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
+    await a.scope.findByRole('region')
+    await userEvent.click(a.run)
+    const fields = await inputDialog(canvasElement)
+    await userEvent.type(fields.account, sample.account)
+    await userEvent.type(fields.code, sample.code)
+    observers.get('one')!.onError(new InvalidTokenError())
+    await canvas.findByText(/Open the latest URL/)
+    await checkCleared(fields)
+    await expect(definitions.launch).not.toHaveBeenCalled()
   },
 }

@@ -3,6 +3,7 @@ import { LiveTerminalCollector, LiveTerminalControl, LiveTerminalLogic } from '.
 import { useCommandActions } from './useCommandActions'
 import { useRuns } from './RunData'
 import { CommandHistory } from './CommandHistory'
+import { CommandInputDialog } from './CommandInputDialog'
 import { CommandPanel } from './CommandPanel'
 import type { DashboardLayout } from './model'
 
@@ -21,10 +22,11 @@ export function CommandController({ identity, definition, command }: {
   const latest = history.at(-1)
   const source = latest && sourceFor(latest.id)
   const requiresInputs = Object.keys(command.inputs ?? {}).length > 0
-  const { fns, stopFor, ...actions } = useCommandActions(definition, requiresInputs, latest, source)
+  const { fns, stopFor, prompt, ...actions } = useCommandActions(definition, requiresInputs, latest, source)
 
   return <LiveTerminalControl>
     <LiveTerminalLogic fns={fns} />
+    {prompt && <CommandInputDialog title={command.title} inputs={command.inputs!} {...prompt} />}
     {source && <LiveTerminalCollector source={source} />}
     <CommandPanel identity={identity} title={command.title} requiresInputs={requiresInputs}
       history={<CommandHistory title={command.title} runs={history} stopFor={stopFor} />}

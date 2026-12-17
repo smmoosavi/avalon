@@ -4,7 +4,7 @@
 
 V1 schema, strict parsing, startup discovery and path normalization are implemented.
 Definition-based launches and explicit reload are available through the API.
-The dashboard can run commands that declare no inputs. Input prompts remain planned. See the [boundary API](../src/shared/command-configuration/README.md).
+The dashboard prompts for declared inputs on each launch. See the [boundary API](../src/shared/command-configuration/README.md).
 
 Each project contains `commands.yaml`, named `*.commands.yaml` files, or both.
 All are loaded from the project directory without recursive scanning.
@@ -110,12 +110,11 @@ manual launch.
   values must be strings; quote YAML booleans and numbers. No removal or `.env`
   loading is provided.
 
-Every declared input is a required string supplied afresh with each API launch.
-The planned prompt will collect these values.
-Cancel starts nothing. Inputs have no persisted values or defaults; `secret`
-defaults to `false` and masks the prompt when enabled. Preserve leading zeroes.
-If configuration is reloaded while a prompt is open, launch again with a fresh
-prompt.
+Every declared input is a required string. The dashboard uses its `label`
+and preserves leading zeroes. Set `secret: true` to mask the field (default
+`false`). Cancel starts nothing. Inputs have no saved values or defaults.
+After a failure or configuration change, click **Run** again and enter fresh
+values.
 
 An `{ input: name }` reference supplies one complete argument or environment
 value. References must name declared inputs. No substitution inside strings is

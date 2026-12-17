@@ -80,14 +80,14 @@ remain deferred until the UI needs are known.
 Values such as TOTP codes must be requested on every launch and must never
 become defaults, saved configuration, or retained browser state.
 
-- [ ] Prompt for all declared required string inputs; mask `secret: true` and
+- [x] Prompt for all declared required string inputs; mask `secret: true` and
   preserve leading zeroes. Cancel launches nothing.
-- [ ] Submit the displayed definition's identity and revision. If stale, require
+- [x] Submit the displayed definition's identity and revision. If stale, require
   a fresh prompt rather than silently retrying with the supplied values.
-- [ ] Clear supplied values after completion, cancellation, or failure; exclude
+- [x] Clear supplied values after completion, cancellation, or failure; exclude
   them from persistent state and retained mutation/debug data.
-- [ ] Prevent accidental double submission; deliberate repeated runs may overlap.
-- [ ] Verify fresh values on rerun, cancellation, masking, stale prompts, and
+- [x] Prevent accidental double submission; deliberate repeated runs may overlap.
+- [x] Verify fresh values on rerun, cancellation, masking, stale prompts, and
   failed launches without input retention.
 
 ## Phase 7 — Dashboard refinements

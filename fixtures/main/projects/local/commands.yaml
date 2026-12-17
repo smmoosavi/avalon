@@ -23,6 +23,26 @@ commands:
           line=$((line + 1))
         done
 
+  check-code:
+    title: Check demo code
+    inputs:
+      account:
+        label: Demo account
+      code:
+        label: Demo code (try 001234)
+        secret: true
+    env:
+      DEMO_ACCOUNT: { input: account }
+      DEMO_CODE: { input: code }
+    run:
+      shell: |
+        if [ -n "$DEMO_ACCOUNT" ] && [ "$DEMO_CODE" = "001234" ]; then
+          echo "Demo code accepted."
+        else
+          echo "Demo code rejected."
+          exit 1
+        fi
+
 layout:
   type: stack
   id: dashboard
@@ -63,7 +83,7 @@ layout:
                 - size: 1fr
                   content: { type: viewer, id: top, kind: command, options: { commandId: long } }
                 - size: 1fr
-                  content: { type: viewer, id: bottom, kind: command, options: *external }
+                  content: { type: viewer, id: bottom, kind: command, options: { commandId: check-code } }
 
           - id: horizontal
             label: Horizontal stack

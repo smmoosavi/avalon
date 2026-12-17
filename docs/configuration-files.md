@@ -3,7 +3,7 @@
 <!-- Explain where users put configuration and how it is discovered and reloaded. Update when those workflows or storage rules change. -->
 
 V1 schema, strict YAML parsing, directory discovery and path normalization are
-implemented. The backend supports definition launches and reload. The dashboard runs commands without inputs from configured layouts. See the [boundary API](../src/shared/command-configuration/README.md).
+implemented. The backend supports definition launches and reload. The dashboard runs commands from configured layouts. See the [boundary API](../src/shared/command-configuration/README.md).
 
 Keep each project’s command files and supporting scripts together.
 
@@ -77,8 +77,12 @@ Select a project heading to collapse or expand its layouts. After
 editing files, click **Reload**. If reloading fails, the page shows diagnostics
 and keeps the last valid data visible. Loading and reloading never run commands.
 
-Click **Run** to start a command without inputs and follow its output. Each viewer
-automatically shows the latest run of its command, including completed output
+Click **Run** to start a command. If prompted, fill in every field and click
+**Run** in the dialog. **Cancel** or Escape closes the dialog without launching.
+Each attempt needs fresh values, including after a failure or configuration
+change. If the dashboard reports a stale configuration, click **Reload** first.
+
+Each viewer automatically shows the latest run of its command, including completed output
 after reload. **Stop** targets the displayed run. Starting another run leaves
 earlier runs active. Click **History** to see those runs in a dialog with one
 vertical tab per run. Selecting a tab shows retained output and follows new

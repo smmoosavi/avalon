@@ -30,6 +30,10 @@ test('the example dashboard resolves local and external commands', async () => {
     ],
   })
   expect(viewers).toHaveLength(10)
+  expect(viewers.find(viewer => viewer.id === 'bottom')).toMatchObject({
+    definition: { projectId: 'local', commandId: 'check-code' },
+    command: { inputs: { account: { secret: false }, code: { secret: true } } },
+  })
   expect(new Set(viewers.map(viewer => viewer.definition.projectId))).toEqual(new Set(['local', 'other']))
   for (const viewer of viewers) expect(viewer.command).not.toBeNull()
 })

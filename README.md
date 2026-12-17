@@ -32,7 +32,7 @@ Vite also reads `PORT` from its mode-specific `.env` files; a shell `PORT` takes
 
 ## Running commands
 
-Click **Run** to start a command without inputs. Each click after a launch completes can start another run, even while the previous one is running. Every viewer of the command follows its latest run, even after it finishes. The dashboard’s **Stop** button targets only that run. Earlier runs continue in the background. Commands with inputs still require the [definitions API](docs/configuration-files.md#startup-and-reload).
+Click **Run** to start a command. If the command declares inputs, enter fresh values and click **Run** in the dialog. **Cancel** starts nothing. Each click after a launch completes can start another run, even while the previous one is running. Every viewer of the command follows its latest run, even after it finishes. The dashboard’s **Stop** button targets only that run. Earlier runs continue in the background.
 
 Click **History** to browse the command’s retained runs in vertical tabs, newest first. A green dot on **History** means at least one run is active. Each running tab has the same dot. Select a tab to see its output and use **Stop** inside the dialog to stop that run. The dashboard keeps following the latest run.
 
