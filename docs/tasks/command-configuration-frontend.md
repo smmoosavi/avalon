@@ -55,6 +55,17 @@ remain deferred until the UI needs are known.
   when its full definition identity no longer matches the target.
 - [ ] Verify that tab changes and reload never launch commands, and that
   changing definitions or viewers leaves live runs accessible.
+- [ ] Verify duplicate submissions during a pending launch start only one run.
+  Stream output incrementally and preserve it after a failed launch or stream
+  disconnect while access remains valid.
+- [ ] Switch between runs and detach without stopping them. Reattach to existing
+  runs, including completed runs after reload, and verify retained output,
+  output produced while detached, and exit status without relaunching.
+- [ ] Switch runs while Stop is pending. Verify Stop targets only the original
+  run, any failure appears only for that run, and the newly selected run can
+  be stopped after the request settles.
+- [ ] If run metadata fails to refresh during output completion, keep the
+  retained output and final exit status visible and disable Stop.
 
 ## Phase 6 — Fresh-input prompts
 

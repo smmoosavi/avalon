@@ -158,14 +158,13 @@ test('retention failure reaches the typed SSE client as a terminal error', async
   }
 })
 
-test('app shell adapter runs an unchanged quoted pipeline through authenticated API and live output source', async () => {
-  const { shellCommand } = await import('../../client/command-runner/shell-command')
+test('authenticated API preserves a quoted shell pipeline and streams its live output', async () => {
   const { CommandOutputSource } = await import('../../client/command-output/CommandOutputSource')
   const instance = createServer({ port: 0 })
   try {
     const api = client(new URL('/api/trpc', instance.server.url).href, instance.token)
     const command = `printf '%s\\n' 'hello quoted world' | tr 'a-z' 'A-Z'; sleep 0.2; printf '%s\\n' 'finished safely'`
-    const { id } = await api.commands.start.mutate(shellCommand(command))
+    const { id } = await api.commands.start.mutate({ executable: '/bin/sh', args: ['-c', command], label: command })
     const source = new CommandOutputSource(api.commands.output, id)
     const seen: string[] = []
     let detach = () => {}

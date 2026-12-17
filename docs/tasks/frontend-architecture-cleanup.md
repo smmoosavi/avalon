@@ -38,14 +38,14 @@ Preserve the Phase 1 dashboard behavior. Leave `JsonViewer` and `LayoutTabs` unc
 
 ## 4. Remove the obsolete CommandRunner
 
-- [ ] Replace the runner in the guard stories with a small child that makes
+- [x] Replace the runner in the guard stories with a small child that makes
   mounting and unmounting observable.
-- [ ] Record relevant runner scenarios in the [Phase 5 checklist](command-configuration-frontend.md#phase-5--launch-configured-commands-without-inputs)
+- [x] Record relevant runner scenarios in the [Phase 5 checklist](command-configuration-frontend.md#phase-5--launch-configured-commands-without-inputs)
   before deleting its stories. Include switching while Stop is pending,
   reattaching to existing runs, and output completion when metadata fails.
-- [ ] Remove `CommandRunner` and its stories. Preserve `CommandOutputSource`
+- [x] Remove `CommandRunner` and its stories. Preserve `CommandOutputSource`
   and `LiveTerminal` for configured commands.
-- [ ] Move or replace the shell command helper used by the
+- [x] Move or replace the shell command helper used by the
   [backend API test](../../src/server/commands/api.test.ts) so the test retains
   coverage without importing the removed feature.
 
