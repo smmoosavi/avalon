@@ -109,6 +109,11 @@ Unknown or unregistered viewer/wrapper kinds show a local explanatory fallback. 
 
 Node IDs must be stable and unique throughout a definition; tab item IDs must be unique within their group. Reordering siblings with stable IDs preserves local state. Changing a viewer kind resets its view state. Removing nodes, moving them to another parent, or changing wrapper composition can unmount content. Keep wrappers and IDs stable when updating options if view state should persist.
 
+For runtime content, `TabLayout` accepts `label`, `orientation`, items with an
+`id` and a React `label`, and `renderPanel(item, active)`. The renderer can
+return `null` for inactive panels to defer mounting their contents. The saved
+layout renderer uses this component and keeps all its children mounted.
+
 Tabs declare `options.label` (accessible tablist name), `options.orientation` (`horizontal` or `vertical`), and `items: [{ id, label, content }]`. MUI handles arrow keys, Home/End, and Enter/Space activation. Tabs and panels have associated IDs. Selection is local react-wire state outside the definition: reorder retains selection; removal selects the first remaining item; an empty list has no panels. All panels mount immediately and remain mounted while hidden. Callers own subscriptions and execution policy, including inactive viewers. Layouts never start or stop commands. Selection is not persisted or externally controlled.
 
 ## Geometry

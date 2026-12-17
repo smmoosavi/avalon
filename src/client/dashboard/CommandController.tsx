@@ -9,6 +9,7 @@ import {
 import { useApi, type Api } from '../ApiProvider'
 import { useDashboardData } from './DashboardData'
 import { useRuns } from './RunData'
+import { CommandHistory } from './CommandHistory'
 import { CommandPanel } from './CommandPanel'
 import type { DashboardLayout } from './model'
 
@@ -28,9 +29,10 @@ export function CommandController({ identity, definition, command }: {
   const revision = model!.revision
   const { runs, launched, refresh, sourceFor } = useRuns()
   // commands.list preserves launch order, including completed runs.
-  const latest = runs.findLast(({ definition: target }) =>
+  const history = runs.filter(({ definition: target }) =>
     target?.directory === definition.directory && target.projectId === definition.projectId &&
     target.fileId === definition.fileId && target.commandId === definition.commandId)
+  const latest = history.at(-1)
   const source = latest && sourceFor(latest.id)
   const launch = useMutation({
     mutationFn: (request: Parameters<Api['definitions']['launch']>[0]) => definitions.launch(request),
@@ -73,6 +75,7 @@ export function CommandController({ identity, definition, command }: {
     <LiveTerminalLogic fns={fns} />
     {source && <LiveTerminalCollector source={source} />}
     <CommandPanel identity={identity} title={command.title} requiresInputs={requiresInputs}
+      history={<CommandHistory title={command.title} runs={history} />}
       latest={latest} canRun={canRun} canStop={canStop}
       launchError={launch.variables?.revision === revision && !conflict(launch.error) ? launch.error : null}
       stopError={stop.variables === latest?.id ? stop.error : null} />

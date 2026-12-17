@@ -54,7 +54,10 @@ remain deferred until the UI needs are known.
   and a stale revision requires refreshing definitions and a new user action.
 
 - [x] Automatically show the latest run matching the full definition identity,
-  with live output and Stop. Omit the run picker and Detach action.
+  with live output and Stop. Omit the inline run picker and Detach action.
+- [x] Open History in a modal with a vertical tab for each matching run.
+  Verify empty history, completed output, live updates and keyboard navigation
+  without changing the dashboard’s latest run or starting or stopping commands.
 - [x] Verify that tab changes and reload never launch commands, and that
   changing definitions or viewers leaves live runs accessible.
 - [x] Verify duplicate submissions during a pending launch start only one run.

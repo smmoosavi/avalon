@@ -1,7 +1,7 @@
-import { useWire, useWireValue } from '@forminator/react-wire';
-import { Box, Tab, Tabs } from '@mui/material';
-import { useEffect, useId, type ReactNode } from 'react';
+import { Box } from '@mui/material';
+import type { ReactNode } from 'react';
 
+import { TabLayout } from './TabLayout';
 import { bounded, LayoutBoundary, ViewerRenderer, WrapperRenderer } from './LayoutRuntime';
 import type { Layout, GridLayout, LayoutSize, StackLayout, TabsLayout } from './types';
 
@@ -50,37 +50,8 @@ export function LayoutGrid({ layout }: { layout: GridLayout }) {
 }
 
 export function LayoutTabs({ layout }: { layout: TabsLayout }) {
-  const selection$ = useWire<string | null>(null, null);
-  const selectedId = useWireValue(selection$);
-  const selected = layout.items.find((item) => item.id === selectedId)?.id ?? layout.items[0]?.id;
-  useEffect(() => {
-    if (selectedId !== (selected ?? null)) selection$.setValue(selected ?? null);
-  }, [selected, selectedId, selection$]);
-  const prefix = useId();
-  const vertical = layout.options.orientation === 'vertical';
-  return (
-    <Box sx={{ ...bounded, display: 'flex', flexDirection: vertical ? 'row' : 'column' }}>
-      <Tabs aria-label={layout.options.label} orientation={layout.options.orientation} value={selected ?? false}
-        variant="scrollable" onChange={(_, id: string) => selection$.setValue(id)}
-        sx={{ flexShrink: 0, maxWidth: '100%', ...(vertical ? { maxHeight: '100%', maxWidth: '40%' } : {}) }}>
-        {layout.items.map((item) => (
-          <Tab key={item.id} value={item.id} label={item.label} wrapped={vertical}
-            sx={vertical ? { minWidth: 0, maxWidth: '100%', width: '100%', overflowWrap: 'anywhere' } : undefined}
-            id={`${prefix}-tab-${encodeURIComponent(item.id)}`}
-            aria-controls={`${prefix}-panel-${encodeURIComponent(item.id)}`} />
-        ))}
-      </Tabs>
-      <Box sx={{ ...cell, flex: 1, position: 'relative', overflow: 'hidden' }}>
-        {layout.items.map((item) => (
-          <Box key={item.id} role="tabpanel" id={`${prefix}-panel-${encodeURIComponent(item.id)}`}
-            aria-labelledby={`${prefix}-tab-${encodeURIComponent(item.id)}`} hidden={item.id !== selected} tabIndex={0}
-            sx={{ ...bounded, display: item.id === selected ? 'block' : 'none' }}>
-            <LayoutRenderer layout={item.content} />
-          </Box>
-        ))}
-      </Box>
-    </Box>
-  );
+  return <TabLayout {...layout.options} items={layout.items}
+    renderPanel={item => <LayoutRenderer layout={item.content} />} />;
 }
 
 function LayoutContent({ layout }: { layout: Layout }) {

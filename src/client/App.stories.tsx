@@ -450,6 +450,7 @@ export const FollowLatestRun: StoryObj = {
     runs = [running('one')]
     pending.resolve({ id: 'one' })
     await a.scope.findByRole('region')
+    await expect(a.scope.getByRole('button', { name: 'History' })).toBeVisible()
     await expect(canvas.queryByRole('combobox')).toBeNull()
     await expect(canvas.queryByRole('button', { name: 'Detach' })).toBeNull()
     emit('one', 'first line\n')
@@ -460,6 +461,7 @@ export const FollowLatestRun: StoryObj = {
     await expect(commands.output.subscribe).toHaveBeenCalledTimes(1)
     await userEvent.click(a.run)
     await waitFor(() => expect(observers.has('run-2')).toBe(true))
+    await expect(a.scope.getByRole('button', { name: 'History 2' })).toBeVisible()
     await expect(observers.has('one')).toBe(false)
     await expect(a.output).not.toHaveTextContent('first line')
     emit('run-2', 'new process')
@@ -642,5 +644,60 @@ export const LiveLayoutChanges: StoryObj = {
     await waitFor(() => expect(other.output).toHaveTextContent('still running'))
     await expect(definitions.launch).toHaveBeenCalledTimes(1)
     await expect(commands.stop).not.toHaveBeenCalled()
+  },
+}
+
+export const CommandHistory: StoryObj = {
+  beforeEach: () => {
+    runs = [
+      { ...running('done'), startedAt: '2026-01-02T12:34:56Z' },
+      running('earlier'), running('latest'), running('unrelated', { ...target, projectId: 'other' }),
+    ]
+    emit('done', 'retained log')
+    emit('done', 7)
+    emit('earlier', 'working')
+    emit('latest', 'current log')
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
+    await waitFor(() => expect(a.output).toHaveTextContent('current log'))
+    const historyButton = a.scope.getByRole('button', { name: 'History 3' })
+    await userEvent.click(historyButton)
+    const modal = within(await body.findByRole('dialog', { name: 'Build history' }))
+    await expect(modal.getByRole('tablist', { name: 'Run history' })).toHaveAttribute('aria-orientation', 'vertical')
+    const tabs = modal.getAllByRole('tab')
+    await expect(tabs).toHaveLength(3)
+    await expect(tabs[0]).toHaveAccessibleName(/Run 3 · Running/)
+    await expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
+    await expect(modal.getByRole('region')).toHaveTextContent('current log')
+    await expect(commands.output.subscribe).toHaveBeenCalledTimes(1)
+    await userEvent.click(tabs[2])
+    await expect(tabs[2]).toHaveAccessibleName(/Run 1 · Exit code 7/)
+    await expect(modal.getByRole('region')).toHaveTextContent('retained log')
+    await userEvent.keyboard('{ArrowUp}{Enter}')
+    await waitFor(() => expect(tabs[1]).toHaveAttribute('aria-selected', 'true'))
+    emit('earlier', ' live')
+    emit('latest', ' updated')
+    await waitFor(() => expect(modal.getByRole('region')).toHaveTextContent('working live'))
+    await userEvent.click(modal.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect([...observers.keys()]).toEqual(['latest'])
+    await expect(a.output).toHaveTextContent('current log updated')
+    await expect(commands.stop).not.toHaveBeenCalled()
+    await expect(definitions.launch).not.toHaveBeenCalled()
+  },
+}
+
+export const EmptyHistory: StoryObj = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const [button] = await canvas.findAllByRole('button', { name: 'History' })
+    await userEvent.click(button)
+    await waitFor(() => expect(body.getByText('No runs yet.')).toBeVisible())
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(commands.output.subscribe).not.toHaveBeenCalled()
+    await expect(definitions.launch).not.toHaveBeenCalled()
   },
 }

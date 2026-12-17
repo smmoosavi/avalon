@@ -80,7 +80,9 @@ and keeps the last valid data visible. Loading and reloading never run commands.
 Click **Run** to start a command without inputs and follow its output. Each viewer
 automatically shows the latest run of its command, including completed output
 after reload. **Stop** targets the displayed run. Starting another run leaves
-earlier runs active.
+earlier runs active. Click **History** to see those runs in a dialog with one
+vertical tab per run. Selecting a tab shows retained output and follows new
+output while the run is active. Closing the dialog leaves all runs active.
 
 You can also launch commands through the authenticated tRPC API, including commands with inputs.
 

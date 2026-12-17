@@ -6,7 +6,8 @@ import type { DefinitionIdentity } from '../shared/command-configuration'
 import type { CommandOutputSource } from './command-output'
 import { useAccessErrorHandler } from './AccessControl'
 
-export type Run = Pick<CommandInfo, 'id' | 'definition' | 'status' | 'exitCode' | 'signal' | 'error'>
+export type Run = Pick<CommandInfo, 'id' | 'definition' | 'status' | 'exitCode' | 'signal' | 'error'> &
+  Partial<Pick<CommandInfo, 'startedAt'>>
 
 export interface Api {
   definitions: {

@@ -1,20 +1,17 @@
+import type { ReactNode } from 'react'
 import { useWireValue } from '@forminator/react-wire'
 import { Alert, Box, Button, Stack, Typography } from '@mui/material'
 import { LiveTerminalViewer, useLiveTerminalWire } from '../../shared/live-terminal'
 import type { Run } from '../ApiProvider'
+import { runStatus } from './runStatus'
 
-function status(run: Run) {
-  if (run.status === 'failed') return run.error ?? 'Failed'
-  if (run.status === 'exited') return run.signal !== null ? `Signal ${run.signal}` : `Exit code ${run.exitCode}`
-  return run.status === 'stopping' ? 'Stopping' : 'Running'
-}
-
-export function CommandPanel({ identity, title, requiresInputs, latest, canRun, canStop,
+export function CommandPanel({ identity, title, requiresInputs, latest, history, canRun, canStop,
   launchError, stopError }: {
   identity: string
   title: string
   requiresInputs: boolean
   latest?: Run
+  history: ReactNode
   canRun: boolean
   canStop: boolean
   launchError: Error | null
@@ -27,8 +24,9 @@ export function CommandPanel({ identity, title, requiresInputs, latest, canRun, 
     <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.5 }}>
       <Typography component="span" variant="subtitle2" sx={{ flex: '1 1 auto', overflowWrap: 'anywhere' }}>{title}</Typography>
       <Typography variant="caption" role="status" sx={{ overflowWrap: 'anywhere' }}>
-        {completed ? output.message : latest ? status(latest) : 'No runs'}
+        {completed ? output.message : latest ? runStatus(latest) : 'No runs'}
       </Typography>
+      {history}
       <Button size="small" variant="contained" disabled={!canRun} onClick={() => terminal$.fns.run()}>Run</Button>
       <Button size="small" disabled={!canStop || completed} onClick={() => terminal$.fns.stop()}>Stop</Button>
     </Stack>
