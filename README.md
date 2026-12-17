@@ -32,7 +32,7 @@ Vite also reads `PORT` from its mode-specific `.env` files; a shell `PORT` takes
 
 ## Running commands
 
-Click **Run** to start a command without inputs. Each click after a launch completes can start another run, even while the previous one is running. Select a run to see its output, **Detach** to stop following it, or **Stop** to end the selected run. Each viewer follows its own selection. Commands with inputs still require the [definitions API](docs/configuration-files.md#startup-and-reload).
+Click **Run** to start a command without inputs. Each click after a launch completes can start another run, even while the previous one is running. Every viewer of the command follows its latest run, even after it finishes. **Stop** targets only that run. Earlier runs continue in the background. Commands with inputs still require the [definitions API](docs/configuration-files.md#startup-and-reload).
 
 If the configuration has changed on the server, click **Reload**, review the updated command and click **Run** again. Closing the browser or reloading configuration leaves runs active. By default, the backend retains output and metadata in memory until restart. Large logs consume memory.
 
@@ -85,9 +85,9 @@ The client imports `AppRouter` only as a TypeScript type. Backend code stays out
 - `status` query: backend name, runtime, and server timestamp
 - `echo` mutation: trims and validates a message of 1–200 characters, then returns it
 
-TanStack Query manages the active snapshot and reload mutation. The standalone runner uses react-wire for command text and viewer selection. The app injects a small data/source boundary so its Chromium stories do not load browser authentication or contact a real server.
+TanStack Query manages the active snapshot and reload mutation. Dashboard viewers use react-wire for terminal actions and output. The app injects a small data/source boundary so its Chromium stories do not load browser authentication or contact a real server.
 
-The UI uses Material UI with its default Emotion styling engine. `src/client/AppProviders.tsx` supplies the shared TanStack Query client, MUI `ThemeProvider`, and `CssBaseline` with native light color-scheme support. Customize the default light palette, system font stack, and component defaults in `src/client/theme.ts`; new MUI components beneath the root receive this theme automatically. The standalone runner’s form keeps stable Run/Stop labels, reserves feedback space, and guards duplicate requests.
+The UI uses Material UI with its default Emotion styling engine. `src/client/AppProviders.tsx` supplies the shared TanStack Query client, MUI `ThemeProvider`, and `CssBaseline` with native light color-scheme support. Customize the default light palette, system font stack, and component defaults in `src/client/theme.ts`; new MUI components beneath the root receive this theme automatically. The dashboard keeps Run and Stop labels stable and guards duplicate requests.
 
 ## Verification
 
@@ -127,7 +127,7 @@ Install Chromium's headless shell once after dependency installation (and again 
 
 The browser test dependencies are `@storybook/addon-vitest` 10.6.9, `vitest` and `@vitest/browser-playwright` 4.1.12, and `playwright` 1.65.1. Vitest 4.1.12's Vite peer range includes Vite 8, and the addon accepts Vitest 4. The setup follows ptpanel's named-project and Chromium approach, without its application preparation or coverage infrastructure. `pnpm test` still runs the existing Bun tests; `pnpm check` retains the existing production verification. Run `pnpm check && pnpm test:storybook` to validate both suites. No backend tests run through Vitest.
 
-Validate with `pnpm check`, `pnpm test:storybook`, and `pnpm build-storybook`. Command runner stories exercise React 19 with react-wire, quoted pipeline submission, duplicate guards, streaming, failures, switching/detachment, Stop, and reattachment. The Bun API suite also runs the app shell adapter through authenticated HTTP/SSE and `CommandOutputSource`, checking incremental output from a safe quoted pipeline and cleaning up its server/processes. The static build emits Vite's warning about a Storybook chunk exceeding 500 kB; the build succeeds. These are rendering and interaction tests, not screenshot comparisons.
+Validate with `pnpm check`, `pnpm test:storybook`, and `pnpm build-storybook`. Dashboard stories exercise duplicate guards, streaming, failures, automatic switching to the latest run, Stop, and replay. The Bun API suite also runs the app shell adapter through authenticated HTTP/SSE and `CommandOutputSource`, checking incremental output from a safe quoted pipeline and cleaning up its server/processes. The static build emits Vite's warning about a Storybook chunk exceeding 500 kB; the build succeeds. These are rendering and interaction tests, not screenshot comparisons.
 
 Official documentation read for this setup (2026-11-27):
 

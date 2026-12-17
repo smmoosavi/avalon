@@ -402,13 +402,11 @@ function panel(node: HTMLElement) {
     node, scope,
     get run() { return button('Run') },
     get stop() { return button('Stop') },
-    get detach() { return button('Detach') },
-    get selection() { return scope.getByRole('combobox') },
     get output() { return scope.getByRole('region') },
   }
 }
 
-export const IndependentViewers: StoryObj = {
+export const FollowLatestRun: StoryObj = {
   play: async ({ canvas, userEvent }) => {
     const [a, b] = (await canvas.findAllByLabelText('Command services/tools/build')).map(panel)
     await expect(definitions.launch).not.toHaveBeenCalled()
@@ -420,27 +418,27 @@ export const IndependentViewers: StoryObj = {
     await expect(definitions.launch).toHaveBeenCalledWith({ revision: 'first', definition: target, inputs: {} })
     runs = [running('one')]
     pending.resolve({ id: 'one' })
-    await waitFor(() => expect(a.selection).toHaveValue('one'))
-    await expect(b.selection).toHaveValue('')
+    await a.scope.findByRole('region')
+    await expect(canvas.queryByRole('combobox')).toBeNull()
+    await expect(canvas.queryByRole('button', { name: 'Detach' })).toBeNull()
     emit('one', 'first line\n')
     await waitFor(() => expect(a.output).toHaveTextContent('first line'))
-    await userEvent.selectOptions(b.selection, 'one')
     emit('one', 'next line')
     await waitFor(() => expect(b.output).toHaveTextContent('first line next line'))
     await expect(a.output).toHaveTextContent('next line')
     await expect(commands.output.subscribe).toHaveBeenCalledTimes(1)
     await userEvent.click(a.run)
-    await waitFor(() => expect(a.selection).toHaveValue('run-2'))
-    await expect(b.selection).toHaveValue('one')
+    await waitFor(() => expect(observers.has('run-2')).toBe(true))
+    await expect(observers.has('one')).toBe(false)
     await expect(a.output).not.toHaveTextContent('first line')
     emit('run-2', 'new process')
     await waitFor(() => expect(a.output).toHaveTextContent('new process'))
     await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
     await canvas.findByLabelText('Command services/tools/test')
-    await expect(a.selection).toHaveValue('run-2')
-    await expect(b.output).toHaveTextContent('next line')
+    await expect(a.output).toHaveTextContent('new process')
+    await expect(b.output).toHaveTextContent('new process')
     await userEvent.click(canvas.getByRole('button', { name: 'web' }))
-    await expect(observers.size).toBe(0)
+    await expect(observers.has('run-2')).toBe(true)
     await expect(commands.stop).not.toHaveBeenCalled()
     await expect(definitions.launch).toHaveBeenCalledTimes(2)
   },
@@ -450,7 +448,7 @@ export const RetainedOutput: StoryObj = {
   play: async ({ canvas, userEvent }) => {
     const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
     await userEvent.click(a.run)
-    await waitFor(() => expect(a.selection).toHaveValue('run-1'))
+    await a.scope.findByRole('region')
     emit('run-1', 'retained')
     definitions.launch.mockRejectedValueOnce(new Error('Cannot launch'))
     await userEvent.click(a.run)
@@ -459,19 +457,20 @@ export const RetainedOutput: StoryObj = {
     observers.get('run-1')!.onError(new Error('Disconnected'))
     await a.scope.findByText('Disconnected')
     await expect(a.output).toHaveTextContent('retained')
-    await userEvent.click(a.detach)
-    await expect(a.scope.queryByRole('region')).not.toBeInTheDocument()
+    const web = canvas.getByRole('button', { name: 'web' })
+    await userEvent.click(web)
+    await userEvent.click(canvas.getByRole('button', { name: 'admin' }))
     emit('run-1', ' while detached')
-    await userEvent.selectOptions(a.selection, 'run-1')
+    await userEvent.click(web)
+    const reopened = panel(canvas.getAllByLabelText('Command services/tools/build')[0])
     await expect(commands.output.subscribe.mock.lastCall![0]).toEqual({ id: 'run-1', afterSequence: 1 })
-    await waitFor(() => expect(a.output).toHaveTextContent('retained while detached'))
+    await waitFor(() => expect(reopened.output).toHaveTextContent('retained while detached'))
     commands.list.mockRejectedValue(new Error('Metadata unavailable'))
     emit('run-1', 17)
     await canvas.findByText(/Metadata unavailable/)
-    await expect(a.scope.getAllByRole('status')[0]).toHaveTextContent('Command exited with code 17.')
-    await expect(a.selection).toHaveDisplayValue(/Exit code 17/)
-    await expect(a.output).toHaveTextContent('retained while detached')
-    await expect(a.stop).toBeDisabled()
+    await expect(reopened.scope.getAllByRole('status')[0]).toHaveTextContent('Command exited with code 17.')
+    await expect(reopened.output).toHaveTextContent('retained while detached')
+    await expect(reopened.stop).toBeDisabled()
     await expect(definitions.launch).toHaveBeenCalledTimes(2)
     await expect(commands.stop).not.toHaveBeenCalled()
   },
@@ -479,16 +478,14 @@ export const RetainedOutput: StoryObj = {
 
 export const ReplayAfterReload: StoryObj = {
   beforeEach: () => {
-    runs = [running('old'), running('other', { ...target, directory: '/elsewhere' })]
+    runs = [running('earlier'), running('old'), running('other', { ...target, directory: '/elsewhere' })]
     emit('old', 'finished before opening')
     emit('old', 0)
   },
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas }) => {
     const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
-    await a.scope.findByRole('option', { name: /old/ })
-    await expect(a.scope.queryByRole('option', { name: /other/ })).toBeNull()
-    await userEvent.selectOptions(a.selection, 'old')
-    await expect(a.output).toHaveTextContent('finished before opening')
+    await waitFor(() => expect(a.output).toHaveTextContent('finished before opening'))
+    await expect(commands.output.subscribe).toHaveBeenCalledTimes(1)
     await expect(a.node).toHaveTextContent('Command exited with code 0.')
     await expect(a.stop).toBeDisabled()
     await expect(definitions.launch).not.toHaveBeenCalled()
@@ -496,23 +493,22 @@ export const ReplayAfterReload: StoryObj = {
 }
 
 export const StopDuringSwitch: StoryObj = {
-  beforeEach: () => { runs = [running('one'), running('two')] },
+  beforeEach: () => { runs = [running('one')] },
   play: async ({ canvas, userEvent }) => {
     const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
-    await a.scope.findByRole('option', { name: /one/ })
+    await a.scope.findByRole('region')
     const pending = defer<{ ok: boolean }>()
     commands.stop.mockReturnValueOnce(pending.promise)
-    await userEvent.selectOptions(a.selection, 'one')
     await userEvent.click(a.stop)
-    await userEvent.selectOptions(a.selection, 'two')
+    runs = [...runs, running('two')]
+    emit('two', 'newest')
+    await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
+    await waitFor(() => expect(a.output).toHaveTextContent('newest'))
     await expect(commands.stop).toHaveBeenCalledTimes(1)
     await expect(commands.stop).toHaveBeenCalledWith({ id: 'one' })
     pending.reject(new Error('Unable to stop one'))
     await waitFor(() => expect(a.stop).toBeEnabled())
     await expect(a.scope.queryByRole('alert')).toBeNull()
-    await userEvent.selectOptions(a.selection, 'one')
-    await expect(a.scope.getByRole('alert')).toHaveTextContent('Unable to stop one')
-    await userEvent.selectOptions(a.selection, 'two')
     await userEvent.click(a.stop)
     await expect(commands.stop).toHaveBeenLastCalledWith({ id: 'two' })
     await expect(commands.stop).toHaveBeenCalledTimes(2)
@@ -530,7 +526,7 @@ export const StaleRevision: StoryObj = {
     await waitFor(() => expect(a.run).toBeEnabled())
     await expect(definitions.launch).toHaveBeenCalledTimes(1)
     await userEvent.click(a.run)
-    await waitFor(() => expect(a.selection).toHaveValue('run-1'))
+    await a.scope.findByRole('region')
     await expect(definitions.launch).toHaveBeenLastCalledWith({ revision: second, definition: target, inputs: {} })
   },
 }
@@ -547,8 +543,7 @@ export const RetargetDuringLaunch: StoryObj = {
   },
   play: async ({ canvas, userEvent }) => {
     const [, b] = (await canvas.findAllByLabelText('Command services/tools/build')).map(panel)
-    await b.scope.findByRole('option', { name: /one/ })
-    await userEvent.selectOptions(b.selection, 'one')
+    await b.scope.findByRole('region')
     const pending = defer<{ id: string }>()
     definitions.launch.mockReturnValueOnce(pending.promise)
     await userEvent.click(b.run)
@@ -557,11 +552,12 @@ export const RetargetDuringLaunch: StoryObj = {
     runs = [...runs, running('late')]
     pending.resolve({ id: 'late' })
     const [original] = canvas.getAllByLabelText('Command services/tools/build').map(panel)
-    await original.scope.findByRole('option', { name: /late/ })
-    await expect(replacement.selection).toHaveValue('')
+    emit('late', 'late launch')
+    await waitFor(() => expect(original.output).toHaveTextContent('late launch'))
+    await expect(replacement.scope.queryByRole('region')).toBeNull()
     await expect(replacement.run).toBeDisabled()
     await expect(replacement.node).toHaveTextContent('Requires inputs')
-    await expect(observers.size).toBe(0)
+    await expect([...observers.keys()]).toEqual(['late'])
     await expect(commands.stop).not.toHaveBeenCalled()
     await expect(definitions.launch).toHaveBeenCalledTimes(1)
   },
@@ -571,7 +567,7 @@ export const RejectedDuringRun: StoryObj = {
   play: async ({ canvas, userEvent }) => {
     const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
     await userEvent.click(a.run)
-    await waitFor(() => expect(a.selection).toHaveValue('run-1'))
+    await a.scope.findByRole('region')
     observers.get('run-1')!.onError(new InvalidTokenError())
     await canvas.findByText(/Open the latest URL/)
     await expect(canvas.queryByRole('region')).toBeNull()
@@ -589,22 +585,20 @@ export const LiveLayoutChanges: StoryObj = {
     const [copy, summary] = within(overview).getAllByRole('group', { name: 'Command services/tools/build' }).map(panel)
     const other = panel(within(admin).getByRole('group'))
     await userEvent.click(copy.run)
-    await waitFor(() => expect(copy.selection).toHaveValue('run-1'))
-    await expect(other.selection).toHaveValue('') // Same viewer ID in another file.
-    await userEvent.selectOptions(summary.selection, 'run-1')
+    await copy.scope.findByRole('region')
+    await expect(other.stop).toBeEnabled()
+    await expect(within(canvas.getAllByRole('article')[0]).queryByRole('region')).toBeNull()
     await userEvent.click(canvas.getByRole('tab', { name: 'Details' }))
     emit('run-1', 'long output\n'.repeat(50))
     await userEvent.click(canvas.getByRole('tab', { name: 'Summary' }))
     await expect(summary.output).toHaveTextContent('long output')
-    await expect(summary.selection).toHaveValue('run-1')
     await expect(overview.scrollHeight).toBe(overview.clientHeight)
     await expect(overview.scrollWidth).toBe(overview.clientWidth)
     await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
     await waitFor(() => expect(overview).not.toBeInTheDocument())
-    await expect(observers.size).toBe(0)
+    await expect(observers.has('run-1')).toBe(true)
     emit('run-1', 'still running')
-    await userEvent.selectOptions(other.selection, 'run-1')
-    await expect(other.output).toHaveTextContent('still running')
+    await waitFor(() => expect(other.output).toHaveTextContent('still running'))
     await expect(definitions.launch).toHaveBeenCalledTimes(1)
     await expect(commands.stop).not.toHaveBeenCalled()
   },

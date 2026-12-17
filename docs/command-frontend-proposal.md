@@ -101,15 +101,16 @@ local error with its preview. This phase launches nothing.
 
 ## Phase 5 — Run configured commands without inputs
 
-Replace previews with command viewers showing title, status, Run, Stop, run
-selection, and live output. Connect the existing terminal wire and collector to
+Replace previews with command viewers showing title, status, Run, Stop,
+and live output. Connect the existing terminal wire and collector to
 the definition and run APIs through a controller. Enable Run for commands with
 no declared inputs. Launch the resolved target using its full identity, the
-displayed revision, and `inputs: {}`. Select the returned run in the initiating
-viewer. Stop applies to its selected run.
+displayed revision, and `inputs: {}`. All viewers of the same definition share output and
+automatically follow its most recently launched run, even after completion.
+There is no run picker or Detach action. Stop targets the displayed run.
 
 Verify repeated and overlapping runs, two viewers of one command, stale revisions,
-and reloads during execution. Clear a selection when the target identity changes.
+and reloads during execution. Match runs by the full target identity.
 Collapsing a project, switching tabs, or removing a viewer never stops a run.
 
 ## Phase 6 — Collect fresh inputs
@@ -132,8 +133,6 @@ after the dashboard interactions are clear. Keep fresh inputs out of persistence
 ## Decisions to revisit before implementation
 
 - **Phase 3** — Choose the initial layout height and how users can adjust it.
-- **Phase 5** — Prefer independent run selection per viewer with shared output
-  data for viewers following the same run.
 
 Each phase should be independently verifiable. Keep tests with the behavior
 they cover. Use Bun for schema and API checks and Storybook in Chromium for UI

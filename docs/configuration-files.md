@@ -77,9 +77,10 @@ Select a project heading to collapse or expand its layouts. After
 editing files, click **Reload**. If reloading fails, the page shows diagnostics
 and keeps the last valid data visible. Loading and reloading never run commands.
 
-Click **Run** to start a command without inputs and follow its output. Use the run
-selector to return to a running or completed command. **Detach** leaves the run
-active. **Stop** targets only the selected run.
+Click **Run** to start a command without inputs and follow its output. Each viewer
+automatically shows the latest run of its command, including completed output
+after reload. **Stop** targets the displayed run. Starting another run leaves
+earlier runs active.
 
 You can also launch commands through the authenticated tRPC API, including commands with inputs.
 

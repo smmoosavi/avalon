@@ -47,22 +47,22 @@ remain deferred until the UI needs are known.
 - [x] Show command viewers with Run enabled for commands with no declared inputs.
 - [x] On Run, call `definitions.launch` with the displayed snapshot's `revision`,
   the full `definition` (`directory`, `projectId`, `fileId`, `commandId`), and
-  `inputs: {}`. Select the returned run ID in the existing output viewer.
+  `inputs: {}`. Show the new run in every viewer of that command.
 - [x] Verify that listing alone launches nothing, Run starts one command,
   and a stale revision requires refreshing definitions and a new user action.
 
-- [x] Reuse live output, run selection, and Stop. Clear a viewer's selected run
-  when its full definition identity no longer matches the target.
+- [x] Automatically show the latest run matching the full definition identity,
+  with live output and Stop. Omit the run picker and Detach action.
 - [x] Verify that tab changes and reload never launch commands, and that
   changing definitions or viewers leaves live runs accessible.
 - [x] Verify duplicate submissions during a pending launch start only one run.
   Stream output incrementally and preserve it after a failed launch or stream
   disconnect while access remains valid.
-- [x] Switch between runs and detach without stopping them. Reattach to existing
-  runs, including completed runs after reload, and verify retained output,
-  output produced while detached, and exit status without relaunching.
-- [x] Switch runs while Stop is pending. Verify Stop targets only the original
-  run, any failure appears only for that run, and the newly selected run can
+- [x] Follow new runs without stopping earlier ones. After expanding a project
+  or reloading, show the latest run, including retained output, output produced
+  while collapsed, and exit status without relaunching.
+- [x] Follow a newer run while Stop is pending. Verify Stop targets only the original
+  run, any failure appears only for that run, and the latest run can
   be stopped after the request settles.
 - [x] If run metadata fails to refresh during output completion, keep the
   retained output and final exit status visible and disable Stop.

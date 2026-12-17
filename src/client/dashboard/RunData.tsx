@@ -26,7 +26,7 @@ function useRunData() {
   }
 
   function launched(id: string, definition: Run['definition']) {
-    // Make a successful launch selectable even if the following list fails.
+    // Show a successful launch even if the following list fails.
     client.setQueryData<Run[]>(queryKey, (runs = []) => runs.some(run => run.id === id) ? runs :
       [...runs, { id, definition, status: 'running', error: null, exitCode: null, signal: null }])
     refresh()

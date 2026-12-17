@@ -75,8 +75,8 @@ snapshot. Missing targets affect only their viewer. Layouts never execute
 commands, including when hidden tab panels mount.
 
 Preserve YAML declaration order during normalization. Only explicit layouts
-contribute dashboard items. When a viewer target changes, clear a selected run whose full
-definition identity no longer matches. Keep all runs reachable through the run
+contribute dashboard items. Each viewer follows the latest run matching its
+full definition identity. Keep all runs reachable through the run
 list after definitions or viewers are removed. UI launch guards prevent accidental
 double submission; deliberate repeated launches may overlap.
 
@@ -161,7 +161,7 @@ Implementation order:
 2. Project discovery and atomic configuration snapshots with revision tokens.
 3. Definition-based launch API, environment/input resolution, redacted metadata,
    launch-time path checks, and same-session sudo wrapper/askpass setup.
-4. Fresh-input prompts and command viewers, including reload-safe run selection.
+4. Fresh-input prompts and command viewers, including latest-run tracking across reloads.
 
 Dependencies, readiness, restarts, retry policies, scheduling, secret storage,
 and a template language are deferred.
