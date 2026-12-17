@@ -1,7 +1,7 @@
 import { AccessControl } from './AccessControl'
-import { ApiProvider, type Api } from './ApiProvider'
+import { ApiProvider, type Api, type Run } from './ApiProvider'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, waitFor } from 'storybook/test'
+import { expect, fn, waitFor, within } from 'storybook/test'
 import type { DiscoveredFile } from '../shared/command-configuration'
 import { defer } from '../shared/defer'
 import { JsonViewer } from '../shared/json-viewer'
@@ -53,7 +53,39 @@ type Definitions = Api['definitions']
 const definitions = {
   list: fn<Definitions['list']>(),
   reload: fn<Definitions['reload']>(),
-  launch: fn(),
+  launch: fn<Definitions['launch']>(),
+}
+
+type Subscribe = Api['commands']['output']['subscribe']
+type Observer = Parameters<Subscribe>[1]
+type Event = Parameters<Observer['onData']>[0]
+const observers = new Map<string, Observer>()
+const history = new Map<string, Event[]>()
+let runs: Run[] = []
+const commands = {
+  list: fn<Api['commands']['list']>(),
+  stop: fn<Api['commands']['stop']>(),
+  output: { subscribe: fn<Subscribe>() },
+}
+
+function emit(id: string, value: string | number) {
+  const events = history.get(id) ?? []
+  const sequence = events.length + 1
+  const base = { sequence, timestamp: '' }
+  const event: Event = { id: String(sequence), data: typeof value === 'string'
+    ? { ...base, type: 'output', data: btoa(value), encoding: 'base64' }
+    : { ...base, type: 'exit', exitCode: value, signal: null } }
+  events.push(event)
+  history.set(id, events)
+  if (typeof value === 'number') {
+    runs = runs.map(run => run.id === id ? { ...run, status: 'exited', exitCode: value } : run)
+  }
+  observers.get(id)?.onData(event)
+}
+
+const target = { directory: '/config', projectId: 'services', fileId: 'tools', commandId: 'build' }
+function running(id: string, definition = target): Run {
+  return { id, definition, status: 'running', signal: null, exitCode: null, error: null }
 }
 
 function ModelInspector() {
@@ -67,7 +99,7 @@ function ModelInspector() {
 
 function Example({ hasToken = true, inspect = false }: { hasToken?: boolean; inspect?: boolean }) {
   return <AccessControl initial={hasToken ? 'present' : 'missing'}>
-    <ApiProvider api={{ definitions }}>
+    <ApiProvider api={{ definitions, commands }}>
       {inspect ? <DashboardDataProvider><ModelInspector /></DashboardDataProvider> : <App />}
     </ApiProvider>
   </AccessControl>
@@ -84,7 +116,21 @@ export default {
   beforeEach: () => {
     definitions.list.mockReset().mockResolvedValueOnce(snapshot('first')).mockResolvedValue(snapshot(second))
     definitions.reload.mockReset().mockResolvedValue({ ok: true, revision: second })
-    definitions.launch.mockClear()
+    runs = []
+    observers.clear()
+    history.clear()
+    definitions.launch.mockReset().mockImplementation(async ({ definition }) => {
+      const id = 'run-' + (runs.length + 1)
+      runs = [...runs, running(id, definition)]
+      return { id }
+    })
+    commands.list.mockReset().mockImplementation(async () => runs)
+    commands.stop.mockReset().mockResolvedValue({ ok: true })
+    commands.output.subscribe.mockReset().mockImplementation(({ id, afterSequence }, observer) => {
+      observers.set(id, observer)
+      history.get(id)?.slice(afterSequence).forEach(event => observer.onData(event))
+      return { unsubscribe: () => observers.delete(id) }
+    })
   },
 } satisfies Meta
 
@@ -96,6 +142,7 @@ export const MissingToken: StoryObj = {
     await expect(canvas.queryByRole('heading', { name: 'Dashboard' })).not.toBeInTheDocument()
     await expect(definitions.list).not.toHaveBeenCalled()
     await expect(definitions.reload).not.toHaveBeenCalled()
+    await expect(commands.list).not.toHaveBeenCalled()
   },
 }
 
@@ -303,28 +350,24 @@ function previewSnapshot(recovered: boolean): Snapshot {
   return data
 }
 
-export const LayoutPreviews: StoryObj = {
+export const LayoutViewers: StoryObj = {
   beforeEach: () => {
     definitions.list.mockReset().mockResolvedValueOnce(previewSnapshot(false)).mockResolvedValue(previewSnapshot(true))
   },
   play: async ({ canvas, userEvent }) => {
     const [single, overview, admin] = await canvas.findAllByRole('article')
-    const content = (node: HTMLElement) => JSON.parse(node.textContent!)
-    const previews = (article: HTMLElement) => [...article.querySelectorAll('pre')]
-    await expect(previews(single).map(content)).toEqual([local])
-    await expect(previews(overview).map(content)).toEqual([local, command, command, command])
-    await expect(previews(admin).map(content)).toEqual([command])
+    const viewers = (article: HTMLElement) => [...article.querySelectorAll<HTMLElement>('[role="group"]')]
+    const titles = (article: HTMLElement) => viewers(article).map(node => node.firstElementChild!.firstElementChild!.textContent)
+    await expect(titles(single)).toEqual([local.title])
+    await expect(titles(overview)).toEqual([local.title, command.title, command.title, command.title])
+    await expect(titles(admin)).toEqual([command.title])
     await expect(canvas.getByRole('main')).not.toHaveTextContent('Unlisted')
     await expect(canvas.getByRole('heading', { name: 'Service build' })).toBeVisible()
     await expect(canvas.queryByRole('alert')).not.toBeInTheDocument()
-    const [long, copy, summary, hidden] = previews(overview)
+    const [long, copy, summary, hidden] = viewers(overview)
     await expect(hidden).not.toBeVisible()
     await expect(long.clientHeight).toBeGreaterThan(0)
-    await expect(long.scrollWidth).toBeGreaterThan(long.clientWidth)
-    await expect(long.scrollHeight).toBeGreaterThan(long.clientHeight)
-    long.scrollTo(50, 20)
-    await expect(long.scrollLeft).toBeGreaterThan(0)
-    await expect(long.scrollTop).toBeGreaterThan(0)
+    await expect(long.scrollWidth).toBe(long.clientWidth)
     await expect(long.getBoundingClientRect().bottom).toBeLessThan(copy.getBoundingClientRect().top)
     await expect(long.getBoundingClientRect().right).toBeLessThan(summary.getBoundingClientRect().left)
     await expect(overview.scrollWidth).toBe(overview.clientWidth)
@@ -345,9 +388,224 @@ export const LayoutPreviews: StoryObj = {
     const recovered = await canvas.findByLabelText('Command services/tools/test')
     await expect(panel).toContainElement(recovered)
     await expect(recovered).toBeVisible()
-    await expect(content(recovered)).toEqual(testCommand)
+    await expect(recovered).toHaveTextContent(testCommand.title)
     await expect(error).not.toBeInTheDocument()
     await expect(copy).toBeVisible()
     await expect(definitions.launch).not.toHaveBeenCalled()
+  },
+}
+
+function panel(node: HTMLElement) {
+  const scope = within(node)
+  const button = (name: string) => scope.getByRole('button', { name })
+  return {
+    node, scope,
+    get run() { return button('Run') },
+    get stop() { return button('Stop') },
+    get detach() { return button('Detach') },
+    get selection() { return scope.getByRole('combobox') },
+    get output() { return scope.getByRole('region') },
+  }
+}
+
+export const IndependentViewers: StoryObj = {
+  play: async ({ canvas, userEvent }) => {
+    const [a, b] = (await canvas.findAllByLabelText('Command services/tools/build')).map(panel)
+    await expect(definitions.launch).not.toHaveBeenCalled()
+    const pending = defer<{ id: string }>()
+    definitions.launch.mockReturnValueOnce(pending.promise)
+    await userEvent.dblClick(a.run)
+    await expect(a.run).toBeDisabled()
+    await expect(definitions.launch).toHaveBeenCalledTimes(1)
+    await expect(definitions.launch).toHaveBeenCalledWith({ revision: 'first', definition: target, inputs: {} })
+    runs = [running('one')]
+    pending.resolve({ id: 'one' })
+    await waitFor(() => expect(a.selection).toHaveValue('one'))
+    await expect(b.selection).toHaveValue('')
+    emit('one', 'first line\n')
+    await waitFor(() => expect(a.output).toHaveTextContent('first line'))
+    await userEvent.selectOptions(b.selection, 'one')
+    emit('one', 'next line')
+    await waitFor(() => expect(b.output).toHaveTextContent('first line next line'))
+    await expect(a.output).toHaveTextContent('next line')
+    await expect(commands.output.subscribe).toHaveBeenCalledTimes(1)
+    await userEvent.click(a.run)
+    await waitFor(() => expect(a.selection).toHaveValue('run-2'))
+    await expect(b.selection).toHaveValue('one')
+    await expect(a.output).not.toHaveTextContent('first line')
+    emit('run-2', 'new process')
+    await waitFor(() => expect(a.output).toHaveTextContent('new process'))
+    await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
+    await canvas.findByLabelText('Command services/tools/test')
+    await expect(a.selection).toHaveValue('run-2')
+    await expect(b.output).toHaveTextContent('next line')
+    await userEvent.click(canvas.getByRole('button', { name: 'web' }))
+    await expect(observers.size).toBe(0)
+    await expect(commands.stop).not.toHaveBeenCalled()
+    await expect(definitions.launch).toHaveBeenCalledTimes(2)
+  },
+}
+
+export const RetainedOutput: StoryObj = {
+  play: async ({ canvas, userEvent }) => {
+    const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
+    await userEvent.click(a.run)
+    await waitFor(() => expect(a.selection).toHaveValue('run-1'))
+    emit('run-1', 'retained')
+    definitions.launch.mockRejectedValueOnce(new Error('Cannot launch'))
+    await userEvent.click(a.run)
+    await expect(await a.scope.findByRole('alert')).toHaveTextContent('Cannot launch')
+    await expect(a.output).toHaveTextContent('retained')
+    observers.get('run-1')!.onError(new Error('Disconnected'))
+    await a.scope.findByText('Disconnected')
+    await expect(a.output).toHaveTextContent('retained')
+    await userEvent.click(a.detach)
+    await expect(a.scope.queryByRole('region')).not.toBeInTheDocument()
+    emit('run-1', ' while detached')
+    await userEvent.selectOptions(a.selection, 'run-1')
+    await expect(commands.output.subscribe.mock.lastCall![0]).toEqual({ id: 'run-1', afterSequence: 1 })
+    await waitFor(() => expect(a.output).toHaveTextContent('retained while detached'))
+    commands.list.mockRejectedValue(new Error('Metadata unavailable'))
+    emit('run-1', 17)
+    await canvas.findByText(/Metadata unavailable/)
+    await expect(a.scope.getAllByRole('status')[0]).toHaveTextContent('Command exited with code 17.')
+    await expect(a.selection).toHaveDisplayValue(/Exit code 17/)
+    await expect(a.output).toHaveTextContent('retained while detached')
+    await expect(a.stop).toBeDisabled()
+    await expect(definitions.launch).toHaveBeenCalledTimes(2)
+    await expect(commands.stop).not.toHaveBeenCalled()
+  },
+}
+
+export const ReplayAfterReload: StoryObj = {
+  beforeEach: () => {
+    runs = [running('old'), running('other', { ...target, directory: '/elsewhere' })]
+    emit('old', 'finished before opening')
+    emit('old', 0)
+  },
+  play: async ({ canvas, userEvent }) => {
+    const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
+    await a.scope.findByRole('option', { name: /old/ })
+    await expect(a.scope.queryByRole('option', { name: /other/ })).toBeNull()
+    await userEvent.selectOptions(a.selection, 'old')
+    await expect(a.output).toHaveTextContent('finished before opening')
+    await expect(a.node).toHaveTextContent('Command exited with code 0.')
+    await expect(a.stop).toBeDisabled()
+    await expect(definitions.launch).not.toHaveBeenCalled()
+  },
+}
+
+export const StopDuringSwitch: StoryObj = {
+  beforeEach: () => { runs = [running('one'), running('two')] },
+  play: async ({ canvas, userEvent }) => {
+    const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
+    await a.scope.findByRole('option', { name: /one/ })
+    const pending = defer<{ ok: boolean }>()
+    commands.stop.mockReturnValueOnce(pending.promise)
+    await userEvent.selectOptions(a.selection, 'one')
+    await userEvent.click(a.stop)
+    await userEvent.selectOptions(a.selection, 'two')
+    await expect(commands.stop).toHaveBeenCalledTimes(1)
+    await expect(commands.stop).toHaveBeenCalledWith({ id: 'one' })
+    pending.reject(new Error('Unable to stop one'))
+    await waitFor(() => expect(a.stop).toBeEnabled())
+    await expect(a.scope.queryByRole('alert')).toBeNull()
+    await userEvent.selectOptions(a.selection, 'one')
+    await expect(a.scope.getByRole('alert')).toHaveTextContent('Unable to stop one')
+    await userEvent.selectOptions(a.selection, 'two')
+    await userEvent.click(a.stop)
+    await expect(commands.stop).toHaveBeenLastCalledWith({ id: 'two' })
+    await expect(commands.stop).toHaveBeenCalledTimes(2)
+  },
+}
+
+export const StaleRevision: StoryObj = {
+  play: async ({ canvas, userEvent }) => {
+    const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
+    definitions.launch.mockRejectedValueOnce(Object.assign(new Error('Changed'), { data: { code: 'CONFLICT' } }))
+    await userEvent.click(a.run)
+    await canvas.findByText(/Reload before running again/)
+    await expect(a.run).toBeDisabled()
+    await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
+    await waitFor(() => expect(a.run).toBeEnabled())
+    await expect(definitions.launch).toHaveBeenCalledTimes(1)
+    await userEvent.click(a.run)
+    await waitFor(() => expect(a.selection).toHaveValue('run-1'))
+    await expect(definitions.launch).toHaveBeenLastCalledWith({ revision: second, definition: target, inputs: {} })
+  },
+}
+
+export const RetargetDuringLaunch: StoryObj = {
+  beforeEach: () => {
+    runs = [running('one')]
+    const changed = snapshot(second)
+    changed.projects[0].files[1].document.layout = viewer('again', 'test')
+    changed.projects[1].files[0].document.commands.test = {
+      ...testCommand, inputs: { code: { label: 'Code', secret: true } },
+    }
+    definitions.list.mockReset().mockResolvedValueOnce(snapshot('first')).mockResolvedValue(changed)
+  },
+  play: async ({ canvas, userEvent }) => {
+    const [, b] = (await canvas.findAllByLabelText('Command services/tools/build')).map(panel)
+    await b.scope.findByRole('option', { name: /one/ })
+    await userEvent.selectOptions(b.selection, 'one')
+    const pending = defer<{ id: string }>()
+    definitions.launch.mockReturnValueOnce(pending.promise)
+    await userEvent.click(b.run)
+    await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
+    const [, replacement] = (await canvas.findAllByLabelText('Command services/tools/test')).map(panel)
+    runs = [...runs, running('late')]
+    pending.resolve({ id: 'late' })
+    const [original] = canvas.getAllByLabelText('Command services/tools/build').map(panel)
+    await original.scope.findByRole('option', { name: /late/ })
+    await expect(replacement.selection).toHaveValue('')
+    await expect(replacement.run).toBeDisabled()
+    await expect(replacement.node).toHaveTextContent('Requires inputs')
+    await expect(observers.size).toBe(0)
+    await expect(commands.stop).not.toHaveBeenCalled()
+    await expect(definitions.launch).toHaveBeenCalledTimes(1)
+  },
+}
+
+export const RejectedDuringRun: StoryObj = {
+  play: async ({ canvas, userEvent }) => {
+    const a = panel((await canvas.findAllByLabelText('Command services/tools/build'))[0])
+    await userEvent.click(a.run)
+    await waitFor(() => expect(a.selection).toHaveValue('run-1'))
+    observers.get('run-1')!.onError(new InvalidTokenError())
+    await canvas.findByText(/Open the latest URL/)
+    await expect(canvas.queryByRole('region')).toBeNull()
+  },
+}
+
+export const LiveLayoutChanges: StoryObj = {
+  beforeEach: () => {
+    const changed = previewSnapshot(true)
+    changed.projects[0].files.pop()
+    definitions.list.mockReset().mockResolvedValueOnce(previewSnapshot(false)).mockResolvedValue(changed)
+  },
+  play: async ({ canvas, userEvent }) => {
+    const [, overview, admin] = await canvas.findAllByRole('article')
+    const [copy, summary] = within(overview).getAllByRole('group', { name: 'Command services/tools/build' }).map(panel)
+    const other = panel(within(admin).getByRole('group'))
+    await userEvent.click(copy.run)
+    await waitFor(() => expect(copy.selection).toHaveValue('run-1'))
+    await expect(other.selection).toHaveValue('') // Same viewer ID in another file.
+    await userEvent.selectOptions(summary.selection, 'run-1')
+    await userEvent.click(canvas.getByRole('tab', { name: 'Details' }))
+    emit('run-1', 'long output\n'.repeat(50))
+    await userEvent.click(canvas.getByRole('tab', { name: 'Summary' }))
+    await expect(summary.output).toHaveTextContent('long output')
+    await expect(summary.selection).toHaveValue('run-1')
+    await expect(overview.scrollHeight).toBe(overview.clientHeight)
+    await expect(overview.scrollWidth).toBe(overview.clientWidth)
+    await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
+    await waitFor(() => expect(overview).not.toBeInTheDocument())
+    await expect(observers.size).toBe(0)
+    emit('run-1', 'still running')
+    await userEvent.selectOptions(other.selection, 'run-1')
+    await expect(other.output).toHaveTextContent('still running')
+    await expect(definitions.launch).toHaveBeenCalledTimes(1)
+    await expect(commands.stop).not.toHaveBeenCalled()
   },
 }

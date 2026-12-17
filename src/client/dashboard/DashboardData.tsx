@@ -1,13 +1,14 @@
-import { createContext, use, type ReactNode } from 'react'
+import { createContext, use, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApi } from '../ApiProvider'
-import { dashboardModel } from './model'
+import { dashboardModel, type Snapshot } from './model'
 
 const queryKey = ['definitions', 'list']
 
 function useDashboardQuery() {
   const { definitions } = useApi()
   const client = useQueryClient()
+  const [staleRevision, setStaleRevision] = useState<string>()
   const snapshot = useQuery({
     queryKey,
     queryFn: ({ signal }) => definitions.list(signal),
@@ -32,6 +33,10 @@ function useDashboardQuery() {
 
   return {
     model: snapshot.data,
+    stale: !!snapshot.data && staleRevision === snapshot.data.revision,
+    markStale(revision: string) {
+      if (client.getQueryData<Snapshot>(queryKey)?.revision === revision) setStaleRevision(revision)
+    },
     error: reload.error ?? snapshot.error,
     reload: reload.mutate,
     reloading: reload.isPending,

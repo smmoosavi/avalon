@@ -1,12 +1,23 @@
 import { createContext, use, useState, type ReactNode } from 'react'
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ActiveConfiguration } from '../server/configuration/active'
+import type { CommandInfo } from '../server/commands/manager'
+import type { DefinitionIdentity } from '../shared/command-configuration'
+import type { CommandOutputSource } from './command-output'
 import { useAccessErrorHandler } from './AccessControl'
+
+export type Run = Pick<CommandInfo, 'id' | 'definition' | 'status' | 'exitCode' | 'signal' | 'error'>
 
 export interface Api {
   definitions: {
     list(signal: AbortSignal): Promise<ActiveConfiguration['current']>
+    launch(input: { definition: DefinitionIdentity; revision: string; inputs: Record<string, string> }): Promise<{ id: string }>
     reload(): ReturnType<ActiveConfiguration['reload']>
+  }
+  commands: {
+    list(signal: AbortSignal): Promise<Run[]>
+    stop(input: { id: string }): Promise<{ ok: boolean }>
+    output: ConstructorParameters<typeof CommandOutputSource>[0]
   }
 }
 

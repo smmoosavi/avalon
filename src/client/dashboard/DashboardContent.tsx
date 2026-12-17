@@ -1,14 +1,18 @@
 import { Alert, Button, Fade, Stack, Typography } from '@mui/material'
 import { useDashboardData } from './DashboardData'
 import { ProjectSection } from './ProjectSection'
+import { useRuns } from './RunData'
 
 export function DashboardContent() {
-  const { model, error, reload, reloading } = useDashboardData()
+  const { model, error, reload, reloading, stale } = useDashboardData()
+  const { error: runError, refresh } = useRuns()
   return <Stack component="main" spacing={3} sx={{ p: { xs: 2, sm: 3 } }}>
     <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
       <Typography component="h1" variant="h5">Dashboard</Typography>
-      <Button variant="outlined" disabled={reloading} onClick={() => reload()}>Reload</Button>
+      <Button variant="outlined" disabled={reloading} onClick={() => { reload(); refresh() }}>Reload</Button>
     </Stack>
+    {stale && <Alert severity="warning">Configuration changed. Reload before running again.</Alert>}
+    {runError && <Alert severity="error">Could not refresh runs: {runError.message}</Alert>}
     {error && <Alert severity="error" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
       {error.message}
     </Alert>}
