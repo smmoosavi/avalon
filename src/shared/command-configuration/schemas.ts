@@ -23,19 +23,28 @@ const commandReference = type({ commandId: idSchema }).onUndeclaredKey('reject')
 )
 
 // Scope names are the recursive edges; leaf constraints use fluent ArkType.
-const layouts = scope({
+const nodes = {
   node: 'viewer | stack | grid | tabs',
   viewer: { ...node, type: type.unit('viewer'), kind: type.unit('command'), options: commandReference },
   stack: { ...node, type: type.unit('stack'), options: { direction: orientation, gap },
-    items: [{ size: layoutSizeSchema, content: 'node' }, '[]'] },
+    items: [{ size: layoutSizeSchema, content: 'content' }, '[]'] },
   grid: { ...node, type: type.unit('grid'), options: {
     columns: layoutSizeSchema.array().atLeastLength(1), rows: layoutSizeSchema.array().atLeastLength(1), gap,
-  }, items: [{ column: index, row: index, columnSpan: index.default(1), rowSpan: index.default(1), content: 'node' }, '[]'] },
+  }, items: [{ column: index, row: index, columnSpan: index.default(1), rowSpan: index.default(1), content: 'content' }, '[]'] },
   tabs: { ...node, type: type.unit('tabs'), options: { label: launchStringSchema, orientation },
-    items: [{ id: idSchema, label: launchStringSchema, content: 'node' }, '[]'] },
-}).export()
-export const commandLayoutSchema = layouts.node.and({
-  'height?': layoutSizeSchema.or(finite.atLeast(0)),
+    items: [{ id: idSchema, label: launchStringSchema, content: 'content' }, '[]'] },
+} as const
+const root = { 'height?': layoutSizeSchema.or(finite.atLeast(0)) }
+const layouts = scope({ ...nodes, content: 'node' }).export()
+export const commandLayoutSchema = layouts.node.and(root).onDeepUndeclaredKey('reject')
+
+export const referenceSchema = type({ ref: idSchema }).onUndeclaredKey('reject')
+const source = scope({ ...nodes, content: 'node | reference', reference: referenceSchema }).export()
+export const inlineSchema = source.node.onDeepUndeclaredKey('reject')
+export const fragmentSchema = source.node.omit('id').onDeepUndeclaredKey('reject')
+export const layoutSourceSchema = source.node.and({
+  ...root,
+  'fragments?': type({ '[string]': fragmentSchema }).narrow(value => !Array.isArray(value)),
 }).onDeepUndeclaredKey('reject')
 export type CommandLayout = typeof commandLayoutSchema.infer
 
@@ -54,7 +63,7 @@ export const commandSchema = type({
 }).onDeepUndeclaredKey('reject')
 export const commandFileSchema = type({
   version: type.unit(1), id: idSchema, 'title?': launchStringSchema, 'cwd?': nonempty,
-  'commands?': type({ '[string]': commandSchema }).narrow(value => !Array.isArray(value)), 'layout?': commandLayoutSchema,
+  'commands?': type({ '[string]': commandSchema }).narrow(value => !Array.isArray(value)), 'layout?': layoutSourceSchema,
 }).onDeepUndeclaredKey('reject')
 export const configSchema = type({
   version: type.unit(1), projects: type({ '[string]': type({ path: nonempty }).onUndeclaredKey('reject') }).narrow(value => !Array.isArray(value)).default(() => ({})),

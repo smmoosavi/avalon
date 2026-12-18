@@ -1,5 +1,10 @@
 import { type, type ArkError } from 'arktype'
-import { commandFileSchema, commandLayoutSchema, configSchema, idSchema, runSchema, wrapperSchema } from './schemas'
+import {
+  commandFileSchema, configSchema, fragmentSchema, idSchema, inlineSchema,
+  layoutSourceSchema, referenceSchema, runSchema, wrapperSchema,
+} from './schemas'
+import { MAX_DEPTH, MAX_NODES } from './limits'
+import { resolveLayout } from './fragments'
 import type { CommandLayout } from './schemas'
 
 export type FieldPath = (string | number)[]
@@ -14,8 +19,7 @@ export interface Diagnostic {
 }
 export type Result<T> = { ok: true; value: T } | { ok: false; errors: Diagnostic[] }
 export const MAX_FILE_BYTES = 1024 * 1024
-export const MAX_DEPTH = 64
-export const MAX_NODES = 20_000
+export { MAX_DEPTH, MAX_NODES } from './limits'
 
 /** Bounds work on already parsed values; this cannot bound a YAML parser's allocations. */
 export function inspectJson(value: unknown, filename: string): Diagnostic[] {
@@ -48,7 +52,7 @@ const normalizedCommandFileSchema = commandFileSchema.pipe(file => ({
     ...command, title: command.title ?? id,
   }])),
 }))
-export type ValidatedCommandFile = typeof normalizedCommandFileSchema.infer
+export type ValidatedCommandFile = Omit<typeof normalizedCommandFileSchema.infer, 'layout'> & { layout?: CommandLayout }
 export type ValidatedConfig = typeof configSchema.infer
 
 const runBranches = {
@@ -60,18 +64,25 @@ const runBranches = {
 function schemaErrors(errors: type.errors, filename: string, prefix: FieldPath = []): Diagnostic[] {
   return [...errors].flatMap((error: ArkError): Diagnostic[] => {
     const path = [...prefix, ...error.path.map(key => typeof key === 'number' ? key : String(key))]
+    if (path.length === 4 && path[0] === 'layout' && path[1] === 'fragments' && path[3] === 'id') {
+      return [{ filename, path, code: 'schema', message: 'Remove this field. The fragment name supplies the ID.' }]
+    }
     if (error.code === 'union' && typeof error.data === 'object' && error.data !== null) {
       const data = error.data as Record<string, unknown>
       let selected
       if (path.length === 3 && path[0] === 'commands' && path[2] === 'run') {
         const forms = (Object.keys(runBranches) as (keyof typeof runBranches)[]).filter(key => Object.hasOwn(data, key))
         if (forms.length === 1) selected = runBranches[forms[0]]
+      } else if (path[0] === 'layout' && path.at(-3) === 'items' && path.at(-1) === 'content' && Object.hasOwn(data, 'ref')) {
+        selected = referenceSchema
       } else if (path[0] === 'layout' && typeof data.type === 'string') {
         const isWrapper = path.at(-2) === 'wrap' && typeof path.at(-1) === 'number'
         if (isWrapper) {
           if (['panel', 'withTitle'].includes(data.type)) selected = wrapperSchema.extract({ type: type.unit(data.type) })
         } else if (['viewer', 'stack', 'grid', 'tabs'].includes(data.type)) {
-          selected = commandLayoutSchema.extract({ type: type.unit(data.type) })
+          const schema = path.length === 1 ? layoutSourceSchema
+            : path.length === 3 && path[1] === 'fragments' ? fragmentSchema : inlineSchema
+          selected = schema.extract({ type: type.unit(data.type) })
         }
       }
       if (selected) {
@@ -102,10 +113,10 @@ export function validateCommandFile(value: unknown, filename: string): Result<Va
   if (errors.length) return { ok: false, errors }
   const result = normalizedCommandFileSchema(value)
   if (result instanceof type.errors) return { ok: false, errors: schemaErrors(result, filename) }
-  const file = result
+  const { layout, ...file } = result
   const add = (path: FieldPath, message: string, code: Diagnostic['code'] = 'schema') => errors.push({ filename, path, message, code })
   const checkId = (id: string, path: FieldPath) => { if (!idSchema.allows(id)) add(path, 'Invalid ID; expected [a-z][a-z0-9_-]*') }
-  if (!file.layout && !Object.keys(file.commands).length) add(['commands'], 'Provide at least one command or a layout')
+  if (!layout && !Object.keys(file.commands).length) add(['commands'], 'Provide at least one command or a layout')
   for (const [id, command] of Object.entries(file.commands)) {
     const base = ['commands', id]
     checkId(id, base)
@@ -125,25 +136,10 @@ export function validateCommandFile(value: unknown, filename: string): Result<Va
     }
     if ('args' in command.run) command.run.args.forEach((value, i) => checkRef(value, [...base, 'run', 'args', i]))
   }
-  const ids = new Set<string>()
-  function layout(node: CommandLayout, path: FieldPath) {
-    if (ids.has(node.id)) add([...path, 'id'], 'Duplicate layout node ID')
-    ids.add(node.id)
-    if (node.type === 'viewer') return
-    const tabIds = new Set<string>()
-    node.items.forEach((item, i) => {
-      const itemPath = [...path, 'items', i]
-      if (node.type === 'tabs' && 'id' in item) {
-        if (tabIds.has(item.id)) add([...itemPath, 'id'], 'Duplicate tab item ID')
-        tabIds.add(item.id)
-      }
-      if (node.type === 'grid' && 'column' in item) {
-        if (item.column + item.columnSpan - 1 > node.options.columns.length) add([...itemPath, 'column'], 'Placement exceeds declared columns', 'geometry')
-        if (item.row + item.rowSpan - 1 > node.options.rows.length) add([...itemPath, 'row'], 'Placement exceeds declared rows', 'geometry')
-      }
-      layout(item.content, [...itemPath, 'content'])
-    })
+  if (layout) {
+    const resolved = resolveLayout(layout, filename)
+    if (!resolved.ok) errors.push(...resolved.errors)
+    else if (!errors.length) return { ok: true, value: { ...file, layout: resolved.value } }
   }
-  if (file.layout) layout(file.layout, ['layout'])
   return errors.length ? { ok: false, errors } : { ok: true, value: file }
 }

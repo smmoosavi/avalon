@@ -179,3 +179,29 @@ test('the AST alias budget is authoritative, including its acceptance boundary',
   const nested = 'version: 1\nid: aliases\ncommands:\n  first: &cmd\n    run:\n      executable: &exe pnpm\n      args: [*exe, *exe, *exe]\n' + Array.from({ length: 6 }, (_, i) => `  other_${i}: *cmd\n`).join('')
   expect(parseCommandFile(nested, 'aliases.yaml').ok).toBe(true)
 })
+
+test('fragment diagnostics retain the declaring YAML location', () => {
+  const text = `version: 1
+id: checks
+layout:
+  id: root
+  type: stack
+  options: { direction: vertical }
+  items: [{ size: 1fr, content: { ref: group } }]
+  fragments:
+    group:
+      type: stack
+      options: { direction: horizontal }
+      items:
+        - size: 1fr
+          content:
+            ref: missing
+`
+  expect(errors(text)[0]).toMatchObject({
+    code: 'reference', path: ['layout', 'fragments', 'group', 'items', 0, 'content', 'ref'],
+    line: 15, column: 18,
+  })
+  expect(errors(text.replace('      type:', '      id: group\n      type:'))[0]).toMatchObject({
+    code: 'schema', path: ['layout', 'fragments', 'group', 'id'], line: 10, column: 11,
+  })
+})
