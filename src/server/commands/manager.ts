@@ -10,7 +10,8 @@ import { MemoryOutputStore, type CommandEvent, type CommandEventPayload, type Ou
 
 export type StartCommand = {
   executable: string
-  sudo?: 'askpass'
+  sudo?: boolean
+  root?: boolean
   args?: string[]
   env?: Record<string, string>
   redact?: { args?: number[]; env?: string[] }
@@ -25,7 +26,8 @@ export type CommandInfo = {
   revision?: string
   id: string
   executable: string
-  sudo?: 'askpass'
+  sudo?: boolean
+  root?: boolean
   args: string[]
   env?: Record<string, string>
   cwd: string
@@ -96,10 +98,11 @@ export class CommandManager {
       })
       session.terminal = session.process.terminal!
     } catch {
-      throw new TRPCError({ code: 'BAD_REQUEST', message: 'Could not launch command. Check the executable and working directory.' })
+      launch.cleanup?.()
+      throw new TRPCError({ code: 'BAD_REQUEST', message: launch.spawnError ?? 'Could not launch command. Check the executable and working directory.' })
     }
     this.sessions.set(session.info.id, session)
-    session.done = this.finish(session, eof.promise)
+    session.done = this.finish(session, eof.promise, launch.killOnFailure, launch.cleanup)
     return { id: session.info.id }
   }
 
@@ -228,10 +231,9 @@ export class CommandManager {
     })
   }
 
-  private async finish(session: Session, eof: Promise<void>): Promise<void> {
-    const code = await session.process!.exited
-    // Failed preparation can leave helper descendants holding the PTY open.
-    if (session.info.sudo && code !== 0) await this.kill(session).catch(() => {})
+  private async finish(session: Session, eof: Promise<void>, killOnFailure = false, cleanup?: () => void): Promise<void> {
+    const code = await session.process!.exited.finally(cleanup)
+    if (killOnFailure && code !== 0) await this.kill(session).catch(() => {})
     await eof
     // Retain history, but stop tracking an OS session once it is observed empty.
     try {

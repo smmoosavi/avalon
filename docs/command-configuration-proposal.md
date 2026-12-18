@@ -56,16 +56,33 @@ without introducing string interpolation.
 
 ## Sudo launch sequence
 
-For `sudo: askpass`, use one PTY launch: run `sudo -A true` with the backend
+For `sudo: true`, use one PTY launch: run `sudo -A true` with the backend
 environment, then execute the target only on success, preserving the session
 leader. Pass target argv literally; never construct shell source from inputs.
+This lets a program invoke sudo for individual operations. Polkit authorizes
+the program it launches and cannot populate sudo's credential cache.
 Apply command environment overrides and supplied inputs only to the target,
 after authentication. Reserve `SUDO_ASKPASS` from command overrides.
 
-Use inherited `SUDO_ASKPASS` or sudo's system-configured helper. If authentication
+Target Ubuntu with GNOME. Respect inherited `SUDO_ASKPASS` and sudo's configured
+helper. Use Zenity as the only automatic fallback to avoid desktop-specific
+probing and requests to inhibit keyboard shortcuts. Keep privilege decisions
+in launch preparation. The command manager handles process lifetime and cleanup.
+A private per-run script executes Zenity with `--password` because sudo accepts
+only a helper path. Its output goes directly to sudo. If authentication
 needs a helper and none is available, fail the launch. The helper needs access
 to the backend machine's graphical session. Do not renew credentials during the
 run or elevate the entire target implicitly.
+
+## Whole-command elevation
+
+Use `root: true` for explicit whole-command elevation through Polkit. Keep
+both flags definition-only and mutually exclusive. Resolve bare targets from
+system directories and pass the program and arguments directly to
+`/usr/bin/pkexec --disable-internal-agent` to prevent terminal password prompts.
+Reject command environment overrides because Polkit resets the environment.
+Preserve the original argument indexes for redaction and record the selected
+mode in run metadata.
 
 ## Viewers and run retention
 
@@ -107,7 +124,8 @@ type Command = {
   cwd?: string
   env?: Record<string, Value>
   inputs?: Record<string, { label: string; secret?: boolean }>
-  sudo?: 'askpass'
+  sudo?: boolean
+  root?: boolean
   run: Run
 }
 

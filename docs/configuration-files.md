@@ -51,10 +51,8 @@ projects:
 - Local projects do not need entries here. With no application settings or
   external references, `config.yaml` can be absent.
 
-V1 uses the backend's inherited `SUDO_ASKPASS` (or sudo's system-configured
-askpass helper); no askpass field is needed here. The helper needs access to the
-backend machine's graphical session. Project working directories belong in
-command files.
+The backend handles [native askpass setup](command-file-schema.md#sudo-and-execution)
+without a configuration field. Project working directories belong in command files.
 
 ## Startup and reload
 
@@ -110,10 +108,13 @@ You can also launch commands through the authenticated tRPC API, including comma
   A stale revision requires fetching the new snapshot and supplying fresh values.
   Success returns a run `{ id }`.
 
-For native authentication, set `SUDO_ASKPASS` to an executable graphical helper
-before starting the backend, or use sudo's system helper. Start the backend in
-the desktop session. A missing required helper or cancellation prevents target
-execution. Credential caching depends on local sudo policy and expiry.
+For native authentication, start the backend in the desktop session.
+[`root: true`](command-file-schema.md#running-as-root) uses Polkit for the
+entire command. With `sudo: true` on Ubuntu GNOME, the backend
+uses Zenity when neither
+`SUDO_ASKPASS` nor sudo's system helper is configured. A missing required helper
+or cancellation prevents target execution. Credential caching depends on local
+sudo policy and expiry.
 
 Project directories must exist when loading. Command working directories and
 scripts may be missing at startup. See [launch checks](command-file-schema.md#paths-and-identity).

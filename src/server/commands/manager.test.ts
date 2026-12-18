@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test'
 import { defer } from '../../shared/defer'
+import { prepareAskpass } from './askpass'
+import { prepareLaunch } from './launch'
 import { CommandManager } from './manager'
 import { MemoryOutputStore, type CommandEvent, type OutputStore } from './output-store'
 
@@ -341,6 +343,15 @@ test('a paused live snapshot drains retained output before reporting a later app
   }, store)
 })
 
+test('root wraps the resolved program in pkexec while keeping literal arguments and redacted metadata', () => {
+  const literal = '001 $(false) " *'
+  const launch = prepareLaunch({ executable: 'id', root: true, args: [literal], redact: { args: [0] } })
+  expect(launch.argv).toEqual(['/usr/bin/pkexec', '--disable-internal-agent', '/usr/bin/id', literal])
+  expect(launch.metadata).toMatchObject({ executable: 'id', root: true, args: ['[redacted]'] })
+  expect(prepareLaunch({ executable: '/bin/sh', root: false }).argv).toEqual(['/bin/sh'])
+  expect(() => prepareLaunch({ executable: 'id', root: true, sudo: true })).toThrow()
+})
+
 async function withFakeSudo(source: string, run: (manager: CommandManager, cwd: string) => Promise<void>) {
   const { mkdtemp, writeFile, rm } = await import('node:fs/promises')
   const root = await mkdtemp('/tmp/command-auth-')
@@ -358,12 +369,17 @@ async function withFakeSudo(source: string, run: (manager: CommandManager, cwd: 
   }
 }
 
+test('sudo false skips authentication', () => withFakeSudo('exit 1', async manager => {
+  const { id } = manager.start({ ...script('printf ready'), sudo: false })
+  expect(text(await collect(manager.output(id)))).toBe('ready')
+}))
+
 test('askpass uses backend env then execs literal target in the same PTY session', () => withFakeSudo(`
   echo "$*|$SUDO_ASKPASS|$CC_PRIVATE|$PPID|$(ps -o sid= -p $$ | tr -d ' ')|$(tty)"
 `, async (manager, cwd) => {
   const literal = '001 $(false) " *'
   const { id } = manager.start({
-    executable: '/bin/sh', sudo: 'askpass', cwd, env: { CC_PRIVATE: '002', PATH: '/bin' },
+    executable: '/bin/sh', sudo: true, cwd, env: { CC_PRIVATE: '002', PATH: '/bin' },
     args: ['-c', 'echo "$PWD|$PATH|$CC_PRIVATE|$1|$$|$(tty)"', 'test', literal],
     redact: { args: [3], env: ['CC_PRIVATE'] },
   })
@@ -378,8 +394,52 @@ test('askpass uses backend env then execs literal target in the same PTY session
   expect(manager.list()[0].args[3]).toBe('[redacted]')
 }))
 
+test.skipIf(process.platform !== 'linux')('sudo respects backend and system helpers and isolates the Zenity fallback', () =>
+  withFakeSudo('echo "auth:$SUDO_ASKPASS"; echo "title:$COMMAND_CENTER_SUDO_TITLE"', async manager => {
+    const installed = (path: string) => path === '/usr/bin/zenity'
+    expect(prepareAskpass(() => '', installed)).toBeUndefined()
+    delete process.env.SUDO_ASKPASS
+    expect(prepareAskpass(() => '  Path askpass /custom/helper', installed)).toBeUndefined()
+    expect(prepareAskpass(() => '', path => path !== '/usr/bin/zenity')).toBeUndefined()
+
+    const { id } = manager.start({
+      executable: '/bin/sh', args: ['-c', 'echo "target:$SUDO_ASKPASS$COMMAND_CENTER_SUDO_TITLE"'],
+      label: 'Check sudo access',
+      sudo: true, env: { PATH: '/missing' },
+    })
+    const events = await collect(manager.output(id))
+    const [auth, title, target] = text(events).trim().split(/\r?\n/)
+    if (auth !== 'auth:') {
+      expect(title).toBe('title:Check sudo access')
+      expect(auth).toMatch(/^auth:.*\/command-center-askpass-[^/]+\/askpass$/)
+      expect(await Bun.file(auth.slice(5)).exists()).toBe(false)
+    }
+    expect(target).toBe('target:')
+    expect(events.at(-1)).toMatchObject({ exitCode: 0 })
+  }))
+
+test.skipIf(process.platform !== 'linux')('Zenity displays the literal command title instead of the sudo prompt', () =>
+  withFakeSudo('exit 1', async () => {
+    delete process.env.SUDO_ASKPASS
+    const helper = prepareAskpass(() => '#Path askpass /custom/helper', path => path === '/usr/bin/zenity')
+    if (!helper?.cleanup) throw new Error('Expected a temporary Zenity helper')
+    try {
+      const source = await Bun.file(helper.path).text()
+      expect(source).toContain('exec /usr/bin/zenity --password')
+      const stub = source.replace('/usr/bin/zenity', '/bin/echo')
+      const title = 'Deploy $(false) " *'
+      const result = Bun.spawnSync(['/bin/sh', '-c', stub, 'askpass', '[sudo] password:'], {
+        env: { COMMAND_CENTER_SUDO_TITLE: title },
+      })
+      expect(result.stdout.toString().trim()).toBe(`--password --title=Command Center — sudo: ${title}`)
+    } finally {
+      helper.cleanup()
+    }
+    expect(await Bun.file(helper.path).exists()).toBe(false)
+  }))
+
 test('failed or cancelled authentication never runs the target', () => withFakeSudo('exit 1', async manager => {
-  const { id } = manager.start({ ...script('echo unexpected'), sudo: 'askpass' })
+  const { id } = manager.start({ ...script('echo unexpected'), sudo: true })
   const events = await collect(manager.output(id))
   expect(text(events)).toContain('askpass helper')
   expect(text(events)).not.toContain('unexpected')
@@ -389,7 +449,7 @@ test('failed or cancelled authentication never runs the target', () => withFakeS
 for (const action of ['stop', 'shutdown']) {
   test(action + ' terminates pending authentication even if the helper handles TERM as success', () =>
     withFakeSudo("trap 'exit 0' TERM; echo $$; sleep 60", async (manager, cwd) => {
-      const { id } = manager.start({ ...script('touch unexpected'), cwd, sudo: 'askpass' })
+      const { id } = manager.start({ ...script('touch unexpected'), cwd, sudo: true })
       const iterator = manager.output(id)[Symbol.asyncIterator]()
       const pid = Number(text([(await iterator.next()).value]))
       await iterator.return?.()

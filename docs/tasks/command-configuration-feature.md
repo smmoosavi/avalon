@@ -5,7 +5,7 @@
 The backend milestone is complete (steps 1–4). The
 [frontend plan](command-configuration-frontend.md) tracks the remaining UI,
 verification, and guide updates. The [execution prerequisites](command-execution-prerequisites.md)
-have one open manual check for native GUI sudo askpass.
+have open desktop authentication checks for sudo and Polkit.
 
 References: [configuration guide](../configuration-files.md),
 [command-file guide](../command-file-schema.md), and
@@ -91,8 +91,7 @@ existing runs. The backend must resolve launches from its active definitions.
 - [x] Resolve executable, shell, and script forms into literal launch data.
   Resolve each input reference into one complete argv or environment value;
   mark all input-derived values for the prerequisite redaction mechanism.
-- [x] Pass env and `sudo: askpass` through the prerequisite execution support.
-  Do not add a second sudo wrapper here.
+- [x] Pass environment and the sudo or root flag through the command manager.
 - [x] Associate each new run UUID with its full definition identity, revision and redacted
   launch metadata. Definition edits/removal leave existing runs accessible.
 - [x] Verify successful launches, stale submissions, failed reloads, shell input

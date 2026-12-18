@@ -109,6 +109,10 @@ export function validateCommandFile(value: unknown, filename: string): Result<Va
   for (const [id, command] of Object.entries(file.commands)) {
     const base = ['commands', id]
     checkId(id, base)
+    if (command.root && command.sudo) add([...base, 'root'], 'Choose either root or sudo, not both')
+    if (command.root && Object.keys(command.env ?? {}).length) {
+      add([...base, 'env'], 'Polkit resets the environment. Remove env overrides for root commands.')
+    }
     for (const input of Object.keys(command.inputs ?? {})) checkId(input, [...base, 'inputs', input])
     function checkRef(value: string | { input: string }, path: FieldPath) {
       if (typeof value !== 'string' && !Object.hasOwn(command.inputs ?? {}, value.input)) add(path, 'Unknown input reference', 'reference')
@@ -116,7 +120,7 @@ export function validateCommandFile(value: unknown, filename: string): Result<Va
     for (const [name, value] of Object.entries(command.env ?? {})) {
       const path = [...base, 'env', name]
       if (!/^[A-Za-z_][A-Za-z0-9_]*(?![\s\S])/.test(name)) add(path, 'Invalid environment variable name')
-      if (name === 'SUDO_ASKPASS') add(path, 'SUDO_ASKPASS is reserved for the backend')
+      if (name === 'SUDO_ASKPASS') add(path, 'Command overrides of SUDO_ASKPASS are not allowed')
       checkRef(value, path)
     }
     if ('args' in command.run) command.run.args.forEach((value, i) => checkRef(value, [...base, 'run', 'args', i]))

@@ -361,12 +361,22 @@ test('failed reload preserves launches, edits invalidate submissions and removal
     expect(decode(await output(api, first.id))).toContain('finished')
   }))
 
+test('privilege flags are definition-only and the legacy sudo string is rejected', () =>
+  withDefinitions(async (api, _directory, root) => {
+    for (const flags of [{ sudo: 'askpass' }, { sudo: true }, { root: true }]) {
+      await expect(api.commands.start.mutate({ executable: 'true', ...flags })).rejects.toMatchObject({ data: { code: 'BAD_REQUEST' } })
+    }
+    await writeFile(root + '/commands.yaml', definitions.replace('  literal:', '  literal:\n    sudo: askpass'))
+    expect(await api.definitions.reload.mutate()).toMatchObject({ ok: false })
+    expect(await api.commands.list.query()).toEqual([])
+  }))
+
 test('definition askpass failure blocks the target even when it has its own PATH', () =>
   withDefinitions(async (api, directory, root) => {
     const original = process.env.PATH
     try {
       await writeFile(root + '/sudo', '#!/bin/sh\necho controlled-auth; exit 1', { mode: 0o700 })
-      await writeFile(root + '/commands.yaml', definitions.replace('  literal:', '  literal:\n    sudo: askpass'))
+      await writeFile(root + '/commands.yaml', definitions.replace('  literal:', '  literal:\n    sudo: true'))
       process.env.PATH = root + ':' + original
       const loaded = await api.definitions.reload.mutate()
       if (!loaded.ok) throw new Error('Expected valid definitions')

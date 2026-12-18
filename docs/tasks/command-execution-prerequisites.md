@@ -2,9 +2,8 @@
 
 <!-- Track execution prerequisites and verification results. Mark manual checks complete only when performed. -->
 
-Implementation is complete and covered by controlled process tests. Only
-[manual verification of native GUI sudo askpass](#5-native-askpass-integration)
-remains open, including cancellation and credential caching.
+Manual desktop verification remains open for [sudo](#5-native-askpass-integration)
+and [Polkit](#6-whole-command-elevation).
 
 Related: [implementation proposal](../command-configuration-proposal.md).
 
@@ -59,9 +58,11 @@ Scripts may call ordinary sudo internally. Preauthentication lets those calls
 use cached credentials, but sudo commonly scopes its cache to a terminal/session.
 A separate authentication run would not reliably prepare the target's session.
 
-- [x] Add optional `sudo: askpass` launch support. Run `sudo -A true` first,
+- [x] Add optional `sudo: true` launch support. Run `sudo -A true` first,
   then execute the target only on success, in the same PTY/session with its
   session leader preserved.
+- [x] Skip authentication when omitted or false. Verify the read-only example
+  calls sudo internally after preauthentication with a stand-in executable.
 - [x] Pass target argv literally; never insert it into generated shell source.
 - [x] Use the backend environment for authentication. Apply command overrides
   and supplied values only to the target afterward. Reject command overrides
@@ -82,6 +83,10 @@ Process tests alone cannot establish that real GUI authentication works.
 
 - [x] Use inherited `SUDO_ASKPASS` or sudo's system-configured helper. Do not
   require a new application configuration field.
+- [x] Support Ubuntu GNOME with Zenity as the only automatic fallback.
+  Verify overrides, environment isolation, prompt handling and temporary
+  helper cleanup with fake sudo.
+- [x] Keep privileged launch decisions out of the command manager.
 - [x] Document helper setup and the graphical-session requirement on the backend
   machine. If authentication needs an unavailable helper, fail clearly.
 - [ ] On the target system, manually verify real GUI authentication, cancellation,
@@ -89,6 +94,13 @@ Process tests alone cannot establish that real GUI authentication works.
   session. Record local sudo-policy limitations and any unverified cases.
 
 Keep real password/GUI checks separate from automated process tests.
+
+## 6. Whole-command elevation
+
+- [x] Support `root: true` through Polkit with the internal terminal agent disabled.
+- [x] Verify argument handling, metadata redaction and rejection of conflicting flags.
+- [ ] Verify desktop authorization and cancellation. Check that the read-only
+  root example prints `0` when authorized.
 
 ## Outside this task
 

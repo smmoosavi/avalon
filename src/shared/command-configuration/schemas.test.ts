@@ -34,14 +34,26 @@ describe('command definition schemas', () => {
     expect(result.commands.shell.run).toEqual({ shell: 'printf "$CODE"' })
     expect(result.commands.zebra.inputs?.code.secret).toBe(false)
   })
-  test('accepts all run forms, references, sudo and path bases without resolution', () => {
+  test('accepts all run forms, references and path bases without resolution', () => {
     const result = valid(file({ cwd: '~/work/project', commands: { test: {
-      cwd: '../api', sudo: 'askpass', inputs: { code: { label: 'Code', secret: true } },
+      cwd: '../api', inputs: { code: { label: 'Code', secret: true } },
       env: { CODE: { input: 'code' }, EMPTY: '', LITERAL: '001' },
       run: { executable: './tool', args: ['--code', { input: 'code' }, ''] },
     } } }))
     expect(result.cwd).toBe('~/work/project')
     expect(result.commands.test.cwd).toBe('../api')
+  })
+  test.each([true, false])('accepts a boolean sudo setting (%s)', sudo => {
+    const result = valid(file({ commands: { test: { sudo, run: { executable: 'id' } } } }))
+    expect(result.commands.test.sudo).toBe(sudo)
+  })
+  test('root and sudo can be disabled independently but cannot both be enabled', () => {
+    const config = (root: unknown, sudo: boolean) => file({ commands: { test: { ...command(), root, sudo } } })
+    expect(valid(config(true, false)).commands.test.root).toBe(true)
+    expect(valid(config(false, true)).commands.test.root).toBe(false)
+    invalid(config(true, true), ['commands', 'test', 'root'])
+    invalid(config('true', false), ['commands', 'test', 'root'])
+    invalid(file({ commands: { test: { ...command(), root: true, env: { PATH: 'bin' } } } }), ['commands', 'test', 'env'])
   })
   test.each([
     {}, file({ version: 2 }), file({ version: '1' }), file({ commands: {} }),
@@ -56,7 +68,8 @@ describe('command definition schemas', () => {
     file({ commands: { test: { ...command(), inputs: { code: { label: 'Code', secret: 'true' } } } } }),
     file({ commands: { test: { ...command(), env: { NUMBER: 1 } } } }),
     file({ commands: { test: { ...command(), env: { BOOL: false } } } }),
-    file({ commands: { test: { ...command(), sudo: true } } }),
+    file({ commands: { test: { ...command(), sudo: 'askpass' } } }),
+    file({ commands: { test: { ...command(), sudo: 'true' } } }),
   ])('rejects malformed, unsupported and unknown fields %#', value => { invalid(value) })
   test.each(['/absolute', '~/home', '~user/home'])('rejects absolute/home command cwd and script %s', path => {
     invalid(file({ commands: { test: { ...command(), cwd: path } } }))

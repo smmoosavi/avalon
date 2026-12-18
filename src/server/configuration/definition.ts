@@ -34,7 +34,7 @@ export function launchDefinition(snapshot: ActiveConfiguration['current'], comma
   const resolve = (value: Value) => typeof value === 'string' ? value : inputs[value.input]
   const entries = Object.entries(command.env ?? {})
   return commands.start({
-    executable: paths.executable, cwd: paths.cwd, label: command.title, sudo: command.sudo,
+    executable: paths.executable, cwd: paths.cwd, label: command.title, sudo: command.sudo, root: command.root,
     args: values.map(resolve),
     env: Object.fromEntries(entries.map(([name, value]) => [name, resolve(value)])),
     redact: {

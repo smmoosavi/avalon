@@ -161,7 +161,7 @@ Commands belong to the backend, independently of attached browsers. The API runs
 | `definitions.list` | Query | Active directory, revision, projects, files, definitions and resolved paths |
 | `definitions.reload` | Mutation | New revision on success or diagnostics on failure |
 | `definitions.launch` | Mutation | `{ definition, revision, inputs }` → `{ id }` |
-| `commands.start` | Mutation | `{ executable, args?, env?, redact?, sudo?, cwd?, label?, cols?, rows? }` → `{ id }` |
+| `commands.start` | Mutation | `{ executable, args?, env?, redact?, cwd?, label?, cols?, rows? }` → `{ id }` |
 | `commands.list` | Query | Running and finished command metadata, including timestamps, status, exit code, signal, terminal size, and last retained sequence |
 | `commands.output` | Subscription | `{ id, afterSequence? }` → replay followed by live output and an exit event |
 | `commands.write` | Mutation | `{ id, data }` → write text or terminal control characters |

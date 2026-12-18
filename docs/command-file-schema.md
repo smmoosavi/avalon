@@ -49,8 +49,18 @@ commands:
     run:
       shell: 'rg "error|fatal" logs/application.log | head -n 50'
 
+  root-check:
+    sudo: true
+    run:
+      executable: ./scripts/check-root-access
+
+  polkit-check:
+    root: true
+    run:
+      executable: id
+      args: [-u]
+
   maintenance:
-    sudo: askpass
     run:
       script: scripts/maintenance.sh
       interpreter: /bin/sh
@@ -89,7 +99,8 @@ layout:
   independently of `cwd`. The interpreter receives the resolved absolute script
   path followed by `args`.
 - No general path interpolation or environment-variable expansion is performed.
-- Bare executable/interpreter names use the target's merged `PATH`; relative
+- Bare executable/interpreter names use the target's merged `PATH` except
+  [when running as root](#running-as-root). Relative
   paths containing `/` resolve against effective command `cwd`.
 
 Loading normalizes paths without checking that launch targets exist. The backend
@@ -137,18 +148,54 @@ echoing its own inputs; terminal output is not automatically scrubbed.
 
 ## Sudo and execution
 
-With `sudo: askpass`, Command Center runs `sudo -A true` before your command.
+With `sudo: true`, Command Center runs `sudo -A true` before your command.
 Authentication failure or cancellation prevents the command from starting.
+After success, the command runs as the backend user in the same terminal
+session. Only operations that the command itself invokes through sudo are
+elevated. Omit the field or use `sudo: false` to skip preauthentication.
 
-Set `SUDO_ASKPASS` before starting Command Center, or configure sudo’s system
-askpass helper. The native GUI appears on the backend machine and requires an
-available graphical session. A helper is required when authentication needs a
-password. Command-level `env` cannot override `SUDO_ASKPASS` and applies only to
-your command, not the authentication step.
+For example, the executable in the root check calls `sudo -n id -u` internally.
+The `-n` flag makes sudo fail if the policy requires another password, so the
+terminal never has to collect one. The old string value `askpass` is invalid.
+
+Ubuntu with GNOME is the supported desktop for privileged commands. Start
+the backend in your desktop session. Command Center respects `SUDO_ASKPASS`
+and the `Path askpass` setting in `/etc/sudo.conf`. Otherwise it uses
+`/usr/bin/zenity` for the native password dialog. Its window title includes
+the command title, which defaults to the command ID. Zenity requires an executable
+temporary directory. If Zenity is unavailable, sudo can still use cached
+credentials or passwordless access.
+
+To select a helper explicitly, set `SUDO_ASKPASS` to its absolute path before
+starting the backend. Command-level `env` applies only after authentication
+and cannot override `SUDO_ASKPASS`.
 
 Ordinary sudo calls in scripts can then use cached credentials, subject to local
 sudo policy and expiry. This does not elevate the entire command or renew the
 cache during execution.
+
+## Running as root
+
+Use `root: true` to run the entire command as root on Linux. In the example
+above, `polkit-check` prints `0` on success. Command Center launches
+`/usr/bin/pkexec --disable-internal-agent` with the resolved program and
+literal arguments. Polkit handles authorization through the desktop session.
+If authentication is required and no agent is available, the operation fails
+without a password prompt in the terminal.
+
+Both flags default to false. Enabling both is invalid. Only command definitions
+can set these flags. Bare program names for root commands use
+`/usr/sbin:/usr/bin:/sbin:/bin`. Polkit resets the environment and normally
+changes the working directory to root's home. Command-level `env` overrides
+are rejected for root commands.
+
+Use trusted, administrator-owned programs and fixed arguments. For shell and
+script forms the whole shell or interpreter runs as root. Avoid secrets in
+arguments, which may appear in system authorization dialogs or logs. Prefer
+short operations because the backend may lack permission to stop an elevated
+process.
+
+## Run lifecycle
 
 All launches are manual. Each launch creates a separate run; repeated launches
 may overlap. There are no `trigger`, `concurrency`, or `lifetime` fields, and no

@@ -48,7 +48,7 @@ export const runSchema = type({ shell: nonempty }).onUndeclaredKey('reject').or(
   script: relativePath, interpreter: nonempty, args: valueSchema.array().default(() => []),
 }).onUndeclaredKey('reject')).onDeepUndeclaredKey('reject')
 export const commandSchema = type({
-  'title?': launchStringSchema, 'cwd?': relativePath, 'sudo?': type.unit('askpass'), run: runSchema,
+  'title?': launchStringSchema, 'cwd?': relativePath, 'sudo?': type.boolean, 'root?': type.boolean, run: runSchema,
   'inputs?': type({ '[string]': inputSchema }).narrow(value => !Array.isArray(value)),
   'env?': type({ '[string]': valueSchema }).narrow(value => !Array.isArray(value)),
 }).onDeepUndeclaredKey('reject')
