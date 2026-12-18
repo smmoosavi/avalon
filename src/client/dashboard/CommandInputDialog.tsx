@@ -27,7 +27,7 @@ export function CommandInputDialog({ title, inputs, cancel, submit }: {
               slotProps={{ htmlInput: { spellCheck: false, autoCapitalize: 'none' } }} />)}
         </Stack>
       </DialogContent>
-      <DialogActions>
+      <DialogActions sx={{ px: 3, py: 2 }}>
         <Button onClick={cancel}>Cancel</Button>
         <Button variant="contained" type="submit">Run</Button>
       </DialogActions>

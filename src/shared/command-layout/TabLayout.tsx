@@ -4,10 +4,11 @@ import { useEffect, useId, type ReactNode } from 'react';
 
 import { bounded } from './LayoutRuntime';
 
-export function TabLayout<T extends { id: string; label: ReactNode }>({ items, orientation, label, renderPanel }: {
+export function TabLayout<T extends { id: string; label: ReactNode }>({ items, orientation, label, renderPanel, stackOnMobile }: {
   items: readonly T[];
   orientation: 'horizontal' | 'vertical';
   label: string;
+  stackOnMobile?: boolean;
   renderPanel(item: T, active: boolean): ReactNode;
 }) {
   const selection$ = useWire<string | null>(null, null);
@@ -18,14 +19,28 @@ export function TabLayout<T extends { id: string; label: ReactNode }>({ items, o
   }, [selected, selectedId, selection$]);
   const prefix = useId();
   const vertical = orientation === 'vertical';
+  const stacked = vertical && stackOnMobile;
   return (
-    <Box sx={{ ...bounded, display: 'flex', flexDirection: vertical ? 'row' : 'column' }}>
+    <Box sx={{ ...bounded, display: 'flex', flexDirection: stacked ? { xs: 'column', sm: 'row' } : vertical ? 'row' : 'column' }}>
       <Tabs aria-label={label} orientation={orientation} value={selected ?? false}
-        variant="scrollable" onChange={(_, id: string) => selection$.setValue(id)}
-        sx={{ flexShrink: 0, maxWidth: '100%', ...(vertical ? { maxHeight: '100%', maxWidth: '40%' } : {}) }}>
+        variant="scrollable" allowScrollButtonsMobile={stacked} onChange={(_, id: string) => selection$.setValue(id)}
+        sx={{
+          flexShrink: 0, minHeight: 0, bgcolor: '#f7f9fc',
+          width: stacked ? { xs: '100%', sm: '32%' } : undefined,
+          maxWidth: vertical ? (stacked ? { xs: '100%', sm: '40%' } : '40%') : '100%',
+          maxHeight: stacked ? { xs: '34%', sm: '100%' } : '100%',
+          boxShadow: 'inset 0 -1px #d8e1ec',
+          ...(vertical && { '& .MuiTabs-indicator': { left: 0 } }),
+          ...(stacked && { '& .MuiTabs-scrollButtons': { height: 26, bgcolor: '#eaf0f8' } }),
+        }}>
         {items.map((item) => (
           <Tab key={item.id} value={item.id} label={item.label} wrapped={vertical}
-            sx={vertical ? { minWidth: 0, maxWidth: '100%', width: '100%', overflowWrap: 'anywhere' } : undefined}
+            sx={{
+              minWidth: 0, minHeight: 40, px: 1.5, py: 1, fontSize: '0.875rem', lineHeight: 1.4,
+              ...(vertical && { maxWidth: '100%', width: '100%', overflowWrap: 'anywhere' }),
+              '&.Mui-selected': { bgcolor: '#e2edff', color: 'primary.dark' },
+              '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -3 },
+            }}
             id={`${prefix}-tab-${encodeURIComponent(item.id)}`}
             aria-controls={`${prefix}-panel-${encodeURIComponent(item.id)}`} />
         ))}
@@ -34,7 +49,7 @@ export function TabLayout<T extends { id: string; label: ReactNode }>({ items, o
         {items.map((item) => (
           <Box key={item.id} role="tabpanel" id={`${prefix}-panel-${encodeURIComponent(item.id)}`}
             aria-labelledby={`${prefix}-tab-${encodeURIComponent(item.id)}`} hidden={item.id !== selected} tabIndex={0}
-            sx={{ ...bounded, display: item.id === selected ? 'block' : 'none' }}>
+            sx={{ ...bounded, '&:focus-visible': { outlineOffset: -2 }, display: item.id === selected ? 'block' : 'none' }}>
             {renderPanel(item, item.id === selected)}
           </Box>
         ))}

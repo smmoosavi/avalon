@@ -17,8 +17,8 @@ export function CommandViewer({ targets }: { targets: ReadonlyMap<string, Target
     {target.command
       ? <CommandController key={JSON.stringify([viewer.id, directory, projectId, fileId, commandId])}
           identity={identity} definition={target.definition} command={target.command} />
-      : <Alert severity="error" sx={{ overflowWrap: 'anywhere' }}>
-          Command not found: {identity} (configuration directory: {directory})
+      : <Alert severity="error" sx={{ m: 1 }}>
+          Command not found: {identity} (configuration directory: {directory}). Check the reference, then choose Reload.
         </Alert>}
   </Box>
 }

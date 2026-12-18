@@ -15,7 +15,7 @@ export function WithTitle() {
   const { options, children } = useWrapper('withTitle');
   return <Box data-layout-wrapper="withTitle" sx={{ ...bounded, display: 'flex', flexDirection: 'column' }}>
     <Box role="heading" aria-level={2} title={options.title} sx={{ px: 1.5, py: 1, flexShrink: 0,
-      fontWeight: 600, fontSize: 13, borderBottom: 1, borderColor: 'divider',
+      fontWeight: 700, fontSize: 14, borderBottom: 1, borderColor: 'divider',
       whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{options.title}</Box>
     <Box sx={{ ...bounded, height: 'auto', flex: 1 }}>{children}</Box>
   </Box>;

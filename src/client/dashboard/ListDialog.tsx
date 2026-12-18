@@ -9,7 +9,9 @@ export function ListDialog({ title, empty, children }: { title: string; empty: s
       <DialogTitle sx={{ flex: 1, overflowWrap: 'anywhere' }}>{title}</DialogTitle>
       <CloseButton size="small">Close</CloseButton>
     </Stack>
-    <DialogContent dividers sx={{ p: 0, height: empty ? 'auto' : '70vh' }}>
+    <DialogContent dividers sx={{
+      p: 0, height: empty ? 'auto' : { xs: '80dvh', sm: '70vh' },
+    }}>
       {empty ? <Typography sx={{ p: 3 }}>{empty}</Typography> : children}
     </DialogContent>
   </Modal>

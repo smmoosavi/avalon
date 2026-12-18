@@ -1,10 +1,17 @@
 import { createTheme } from '@mui/material/styles'
 
 export const theme = createTheme({
-  palette: { mode: 'light' },
+  palette: {
+    mode: 'light',
+    primary: { main: '#195cc4' },
+    background: { default: '#f3f6fa' },
+    text: { primary: '#172e4a', secondary: '#50647d' },
+    divider: '#d8e1ec',
+    action: { disabled: '#69798e', disabledBackground: '#edf1f6' },
+  },
   typography: {
     fontFamily: 'Inter, system-ui, sans-serif',
-    button: { textTransform: 'none', fontWeight: 400, fontSize: '1rem' },
+    button: { textTransform: 'none', fontWeight: 600, fontSize: '0.875rem' },
   },
   shape: { borderRadius: 6 },
   components: {
@@ -15,10 +22,24 @@ export const theme = createTheme({
         ':focus-visible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: 3 },
       }),
     },
-    MuiButton: {
-      defaultProps: { variant: 'outlined' },
+    MuiDialog: {
       styleOverrides: {
-        root: ({ ownerState }) => ownerState.fullWidth ? {} : { width: 'fit-content' },
+        paper: ({ theme }) => ({
+          borderRadius: 12,
+          [theme.breakpoints.down('sm')]: { margin: 10, width: 'calc(100% - 20px)', maxHeight: 'calc(100% - 20px)' },
+        }),
+      },
+    },
+    MuiDialogTitle: { styleOverrides: { root: { fontWeight: 700, lineHeight: 1.35 } } },
+    MuiAlert: { styleOverrides: { message: { minWidth: 0, overflowWrap: 'anywhere' } } },
+    MuiButton: {
+      defaultProps: { variant: 'outlined', disableElevation: true, disableFocusRipple: true },
+      styleOverrides: {
+        root: ({ ownerState }) => ({
+          ...(!ownerState.fullWidth && { width: 'fit-content' }),
+          whiteSpace: 'nowrap',
+          '&.Mui-focusVisible': { outline: '2px solid #195cc4', outlineOffset: 2 },
+        }),
       },
     },
   },

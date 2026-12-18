@@ -14,9 +14,9 @@ export function CommandList() {
     return {
       id: JSON.stringify([directory, projectId, fileId, commandId]),
       definition, command, identity,
-      label: <Box component="span" sx={{ textAlign: 'left', width: '100%', textTransform: 'none' }}>
+      label: <Box component="span" sx={{ textAlign: 'left', width: '100%', fontWeight: 600, textTransform: 'none' }}>
         {command.title}
-        <Typography component="span" variant="caption" sx={{ display: 'block' }}>{identity}</Typography>
+        <Typography component="span" variant="caption" sx={{ display: 'block', color: 'text.secondary', fontWeight: 400 }}>{identity}</Typography>
       </Box>,
     }
   }) ?? []
@@ -24,7 +24,7 @@ export function CommandList() {
     <OpenWireLogic />
     <OpenButton aria-haspopup="dialog" disabled={!model}>Commands</OpenButton>
     <ListDialog title="All commands" empty={items.length ? null : 'No commands configured.'}>
-      <TabLayout orientation="vertical" label="Commands" items={items}
+      <TabLayout stackOnMobile orientation="vertical" label="Commands" items={items}
         renderPanel={({ identity, definition, command }, active) => active &&
           <Stack sx={{ height: '100%' }}>
             {stale && <Typography role="alert" sx={{ p: 1 }}>Close and reload before running again.</Typography>}

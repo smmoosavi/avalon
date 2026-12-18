@@ -11,7 +11,7 @@ export function CommandHistory({ title, runs, stopFor }: { title: string; runs: 
   const hasRunning = runs.some(run => run.status === 'running')
   return <OpenControl>
     <OpenWireLogic />
-    <OpenButton size="small" aria-haspopup="dialog" aria-description={hasRunning ? 'Active runs' : undefined}>
+    <OpenButton size="small" variant="text" title="View run history and full output" aria-haspopup="dialog" aria-description={hasRunning ? 'Active runs' : undefined}>
       <RunningIndicator running={hasRunning} />
       History
       {runs.length > 1 && <Typography component="span" variant="caption" sx={{

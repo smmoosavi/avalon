@@ -194,3 +194,33 @@ export const Rehearsal: StoryObj = {
     await userEvent.keyboard('{Escape}')
   },
 }
+
+export const CompactControls: StoryObj = {
+  render: () => <div style={{ maxWidth: 390 }}><MockAppProviders scenario="development"><App /></MockAppProviders></div>,
+  play: async ({ canvas, userEvent, canvasElement }) => {
+    const group = await canvas.findByRole('group', { name: 'Command storefront/services/api' })
+    const panel = within(group)
+    const run = panel.getByRole('button', { name: 'Run' })
+    const stop = panel.getByRole('button', { name: 'Stop' })
+    const output = await panel.findByRole('region')
+    await expect(run.getBoundingClientRect().top).toBe(stop.getBoundingClientRect().top)
+    await expect(group.scrollWidth).toBe(group.clientWidth)
+    await expect(output.scrollWidth).toBe(output.clientWidth)
+    await expect(output.scrollHeight).toBeGreaterThan(output.clientHeight)
+
+    const commands = canvas.getByRole('button', { name: 'Commands' })
+    commands.focus()
+    await userEvent.keyboard('{Enter}')
+    const page = within(canvasElement.ownerDocument.body)
+    const dialog = within(await page.findByRole('dialog', { name: 'All commands' }))
+    const tabs = dialog.getAllByRole('tab')
+    tabs[0].focus()
+    await userEvent.keyboard('{ArrowDown}{Enter}')
+    await expect(tabs[1]).toHaveFocus()
+    await expect(tabs[1]).toHaveAttribute('aria-selected', 'true')
+    await expect(getComputedStyle(tabs[1]).outlineStyle).toBe('solid')
+    await userEvent.keyboard('{Escape}')
+    await page.findByRole('main')
+    await expect(commands).toHaveFocus()
+  },
+}
