@@ -124,7 +124,7 @@ Give the renderer a parent with a definite width and height. Sizes support nonne
 
 Definitions must fit the bounded parent: avoid percentage totals above 100%, or fixed sizes plus percentages plus gaps exceeding the available axis. Stacks independently size each child within that stack; nested splits share no positions. Both stacks and grids use CSS Grid. Grids declare explicit `options.columns` and `options.rows` with the same sizing rules; items specify one-based `column` and `row`, plus positive integer `columnSpan` and `rowSpan` (default 1). Placements stay within declared tracks; overlaps follow CSS painting order. No implicit placement or arbitrary CSS track expressions are supported. Placement belongs to the parent item, while its `content` can be any layout.
 
-No YAML parser, uploads, persistence, execution integration, backend changes, resizing, maximize, docking, drag/drop, responsive variants, or iframe/HTML/SVG/chart implementations are included.
+No configuration parser, uploads, persistence, execution integration, backend changes, resizing, maximize, docking, drag/drop, responsive variants, or iframe/HTML/SVG/chart implementations are included.
 
 ## Stories
 

@@ -66,9 +66,9 @@ not settle it. Without a deferred, execution logic owns error reporting. The
 terminal forwards the deferred unchanged and does not wrap or swallow errors.
 
 `run` refers to the associated definition. Owning execution logic collects fresh
-YAML-declared launch inputs and OTP, cancels safely, resolves argv/env, and
+configured launch inputs and OTP, cancels safely, resolves argv/env, and
 launches. `stop` and `write` target its currently selected execution. The terminal
-knows no YAML, tRPC, command strings, or IDs. `write` forwards the exact string:
+knows no configuration syntax, tRPC, command strings, or IDs. `write` forwards the exact string:
 no implicit newline, numeric OTP conversion, logging, or persistence. Backend
 handlers, input forms, prompt detection, keyboard input, resize, and restart are
 outside this module.
