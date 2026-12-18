@@ -1,0 +1,135 @@
+version = 1
+id = "dashboard"
+title = "Greetings"
+
+[commands.hello]
+run.executable = "echo"
+run.args = ['''
+Hello from the local project
+This is a short greeting.
+Thanks for visiting!
+Goodbye!''']
+
+[commands.long]
+title = "Long greeting"
+run.shell = '''
+line=1
+while [ "$line" -le 50 ]; do
+  printf 'Line %02d of 50: Hello from the local project!\n' "$line"
+  line=$((line + 1))
+done
+'''
+
+[commands.check-code]
+title = "Check demo code"
+inputs.account = { label = "Demo account" }
+inputs.code = { label = "Demo code (try 001234)", secret = true }
+env.DEMO_ACCOUNT = { input = "account" }
+env.DEMO_CODE = { input = "code" }
+run.shell = '''
+if [ -n "$DEMO_ACCOUNT" ] && [ "$DEMO_CODE" = "001234" ]; then
+  echo "Demo code accepted."
+else
+  echo "Demo code rejected."
+  exit 1
+fi
+'''
+
+[layout]
+id = "dashboard"
+type = "stack"
+options.direction = "vertical"
+items = [
+  { size = "1fr", content = { ref = "greetings" } },
+  { size = "2fr", content = { ref = "arrangements" } },
+]
+
+[layout.fragments.greetings]
+type = "stack"
+options.direction = "horizontal"
+items = [
+  { size = "1fr", content = { ref = "local-greeting" } },
+  { size = "1fr", content = { ref = "external-greeting" } },
+]
+
+[layout.fragments.local-greeting]
+type = "viewer"
+kind = "command"
+options.commandId = "hello"
+
+[layout.fragments.external-greeting]
+type = "viewer"
+kind = "command"
+options = { projectId = "other", fileId = "greetings", commandId = "hello" }
+
+[layout.fragments.arrangements]
+type = "tabs"
+options = { label = "Greeting layouts", orientation = "vertical" }
+items = [
+  { id = "vertical", label = "Vertical stack", content = { ref = "vertical-stack" } },
+  { id = "horizontal", label = "Horizontal stack", content = { ref = "horizontal-stack" } },
+  { id = "grid", label = "2×2 grid", content = { ref = "greeting-grid" } },
+]
+
+[layout.fragments.vertical-stack]
+type = "stack"
+options.direction = "vertical"
+items = [
+  {
+    size = "1fr",
+    content = { id = "top", type = "viewer", kind = "command", options.commandId = "long" },
+  },
+  {
+    size = "1fr",
+    content = { id = "bottom", type = "viewer", kind = "command", options.commandId = "check-code" },
+  },
+]
+
+[layout.fragments.horizontal-stack]
+type = "stack"
+options.direction = "horizontal"
+items = [
+  { size = "1fr", content = { ref = "left" } },
+  { size = "1fr", content = { ref = "right" } },
+]
+
+[layout.fragments.left]
+type = "viewer"
+kind = "command"
+options.commandId = "hello"
+
+[layout.fragments.right]
+type = "viewer"
+kind = "command"
+options = { projectId = "other", fileId = "greetings", commandId = "hello" }
+
+[layout.fragments.greeting-grid]
+type = "grid"
+options.columns = ["1fr", "1fr"]
+options.rows = ["1fr", "1fr"]
+items = [
+  { row = 1, column = 1, content = { ref = "top-left" } },
+  { row = 1, column = 2, content = { ref = "top-right" } },
+  { row = 2, column = 1, content = { ref = "bottom-left" } },
+  { row = 2, column = 2, content = { ref = "bottom-right" } },
+]
+
+[layout.fragments.top-left]
+type = "viewer"
+kind = "command"
+options.commandId = "hello"
+
+[layout.fragments.top-right]
+type = "viewer"
+kind = "command"
+options = { projectId = "other", fileId = "greetings", commandId = "hello" }
+
+[layout.fragments.bottom-left]
+type = "viewer"
+kind = "command"
+options = { projectId = "other", fileId = "greetings", commandId = "hello" }
+
+[layout.fragments.bottom-right]
+type = "viewer"
+kind = "command"
+options.commandId = "hello"

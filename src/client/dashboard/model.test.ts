@@ -38,6 +38,18 @@ test('the example dashboard resolves local and external commands', async () => {
     ],
   })
   expect(viewers).toHaveLength(10)
+  expect(viewers.map(({ id, definition }) => [id, definition.projectId, definition.commandId])).toEqual([
+    ['local-greeting', 'local', 'hello'],
+    ['external-greeting', 'other', 'hello'],
+    ['top', 'local', 'long'],
+    ['bottom', 'local', 'check-code'],
+    ['left', 'local', 'hello'],
+    ['right', 'other', 'hello'],
+    ['top-left', 'local', 'hello'],
+    ['top-right', 'other', 'hello'],
+    ['bottom-left', 'other', 'hello'],
+    ['bottom-right', 'local', 'hello'],
+  ])
   expect(viewers.find(viewer => viewer.id === 'bottom')).toMatchObject({
     definition: { projectId: 'local', commandId: 'check-code' },
     command: { inputs: { account: { secret: false }, code: { secret: true } } },

@@ -51,12 +51,12 @@ merging. Keep the fixture and guide checks enabled.
 
 ## Phase 3 — Convert the example workspace
 
-- [ ] Convert [fixtures/main](../../fixtures/main/) and
+- [x] Convert [fixtures/main](../../fixtures/main/) and
   [fixtures/other](../../fixtures/other/) to TOML. Keep the external project
   link, command behavior, scripts, IDs and viewer order intact.
-- [ ] Extract named groups and viewers from the larger layout. Keep some
+- [x] Extract named groups and viewers from the larger layout. Keep some
   inline content and demonstrate nested references, stacks, grids and tabs.
-- [ ] Run the [dashboard model test](../../src/client/dashboard/model.test.ts)
+- [x] Run the [dashboard model test](../../src/client/dashboard/model.test.ts)
   and verify the built app with `./avalon --config-dir fixtures/main`.
   Check local and external viewers resolve and Reload preserves the layout.
 

@@ -1,0 +1,53 @@
+version = 1
+id = "status"
+title = "Project status"
+
+[commands.status]
+title = "Show status"
+run.executable = "echo"
+run.args = ["Tools are ready"]
+
+[commands.heartbeat]
+title = "Live heartbeat"
+run.shell = '''
+count=1
+while true; do
+  echo "Heartbeat $count"
+  count=$((count + 1))
+  sleep 3 || exit 1
+done
+'''
+
+[commands.root-check]
+title = "Check sudo access"
+sudo = true
+run.executable = "./scripts/check-root-access"
+
+[commands.polkit-check]
+title = "Check root access"
+root = true
+run.executable = "id"
+run.args = ["-u"]
+
+[layout]
+type = "stack"
+id = "tools"
+options.direction = "horizontal"
+items = [
+  {
+    size = "1fr",
+    content = { id = "status-viewer", type = "viewer", kind = "command", options.commandId = "status" },
+  },
+  {
+    size = "1fr",
+    content = { id = "heartbeat-viewer", type = "viewer", kind = "command", options.commandId = "heartbeat" },
+  },
+  {
+    size = "1fr",
+    content = { id = "root-check-viewer", type = "viewer", kind = "command", options.commandId = "root-check" },
+  },
+  {
+    size = "1fr",
+    content = { id = "polkit-check-viewer", type = "viewer", kind = "command", options.commandId = "polkit-check" },
+  },
+]
