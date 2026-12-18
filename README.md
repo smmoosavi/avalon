@@ -13,6 +13,20 @@ The dashboard groups titled command layouts by project. Select a project heading
 - `ps` with `pgid`, `sid`, and `stat` columns for PTY session cleanup (verified on Linux)
 - pnpm 12.15.0 for dependency management (pinned in `package.json`)
 
+## GitHub Releases
+
+Download the `avalon` asset from the repository’s **Releases** page. You need Bun 1.4.4 or newer and `ps` as described above. Restore the executable permission after downloading, then run the CLI.
+
+```sh
+chmod +x ./avalon
+./avalon --help
+./avalon
+```
+
+To publish a release, push a tag such as `v0.1.0` on the intended commit. Every pushed tag without a slash is eligible. Tags containing `-alpha`, `-beta`, or `-rc` (for example, `v0.1.0-beta.1`) produce prereleases.
+
+GitHub Actions runs `pnpm check`, Chromium story tests, and the static Storybook build on pull requests, pushes to `main`, and those tags. Once all checks pass on a tag, it publishes the smoke-tested `avalon` file with generated release notes.
+
 ## Development
 
 ```sh
