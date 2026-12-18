@@ -80,7 +80,7 @@ const authenticate = `
     })
     if (await auth.exited !== 0) throw new Error()
   } catch {
-    console.error('Sudo authentication failed or was cancelled. Check the graphical askpass helper or set SUDO_ASKPASS before starting Command Center.')
+    console.error('Sudo authentication failed or was cancelled. Check the graphical askpass helper or set SUDO_ASKPASS before starting Avalon.')
     process.exit(1)
   }
   try {

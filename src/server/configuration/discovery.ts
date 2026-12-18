@@ -22,7 +22,7 @@ export function selectConfigurationDirectory(
   const env = context.env ?? process.env
   return {
     directory: configDir === undefined
-      ? resolve(cwd, env.XDG_CONFIG_HOME && isAbsolute(env.XDG_CONFIG_HOME) ? env.XDG_CONFIG_HOME : join(home, '.config'), 'command-center')
+      ? resolve(cwd, env.XDG_CONFIG_HOME && isAbsolute(env.XDG_CONFIG_HOME) ? env.XDG_CONFIG_HOME : join(home, '.config'), 'avalon')
       : resolve(cwd, configDir),
     explicit: configDir !== undefined,
   }

@@ -29,7 +29,7 @@ const start = type({
 
 export const appRouter = t.router({
   status: t.procedure.query(() => ({
-    name: 'Command Center',
+    name: 'Avalon',
     runtime: 'Bun',
     time: new Date().toISOString(),
   })),

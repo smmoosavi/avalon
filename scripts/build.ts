@@ -20,7 +20,7 @@ for (const path of await readdir(dist, { recursive: true, withFileTypes: true })
   }
 }
 
-const temporary = await mkdtemp(join(root, '.command-center-build-'))
+const temporary = await mkdtemp(join(root, '.avalon-build-'))
 try {
   const entrypoint = join(temporary, 'entry.ts')
   await Bun.write(entrypoint, `import { startServer } from '../src/server/http';\nstartServer({ assets: ${JSON.stringify(assets)} });\n`)
@@ -28,7 +28,7 @@ try {
     entrypoints: [entrypoint], target: 'bun', minify: true,
   })
   if (!result.success) throw new AggregateError(result.logs, 'Backend build failed')
-  const artifact = join(root, 'command-center')
+  const artifact = join(root, 'avalon')
   await Bun.write(artifact, `#!/usr/bin/env bun\n${await result.outputs[0]!.text()}`)
   await chmod(artifact, 0o755)
   console.log(`Built ${artifact} (requires Bun)`)

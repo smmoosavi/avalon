@@ -148,7 +148,7 @@ echoing its own inputs; terminal output is not automatically scrubbed.
 
 ## Sudo and execution
 
-With `sudo: true`, Command Center runs `sudo -A true` before your command.
+With `sudo: true`, Avalon runs `sudo -A true` before your command.
 Authentication failure or cancellation prevents the command from starting.
 After success, the command runs as the backend user in the same terminal
 session. Only operations that the command itself invokes through sudo are
@@ -159,7 +159,7 @@ The `-n` flag makes sudo fail if the policy requires another password, so the
 terminal never has to collect one. The old string value `askpass` is invalid.
 
 Ubuntu with GNOME is the supported desktop for privileged commands. Start
-the backend in your desktop session. Command Center respects `SUDO_ASKPASS`
+the backend in your desktop session. Avalon respects `SUDO_ASKPASS`
 and the `Path askpass` setting in `/etc/sudo.conf`. Otherwise it uses
 `/usr/bin/zenity` for the native password dialog. Its window title includes
 the command title, which defaults to the command ID. Zenity requires an executable
@@ -177,7 +177,7 @@ cache during execution.
 ## Running as root
 
 Use `root: true` to run the entire command as root on Linux. In the example
-above, `polkit-check` prints `0` on success. Command Center launches
+above, `polkit-check` prints `0` on success. Avalon launches
 `/usr/bin/pkexec --disable-internal-agent` with the resolved program and
 literal arguments. Polkit handles authorization through the desktop session.
 If authentication is required and no agent is available, the operation fails

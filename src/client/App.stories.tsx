@@ -155,7 +155,7 @@ export const MissingToken: StoryObj = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('status')).toHaveTextContent('Open the full URL')
     await expect(canvas.queryByRole('button')).not.toBeInTheDocument()
-    await expect(canvas.queryByRole('heading', { name: 'Dashboard' })).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('heading', { name: 'Avalon' })).not.toBeInTheDocument()
     await expect(definitions.list).not.toHaveBeenCalled()
     await expect(definitions.reload).not.toHaveBeenCalled()
     await expect(commands.list).not.toHaveBeenCalled()
@@ -181,7 +181,7 @@ export const ExpiredOnReload: StoryObj = {
     await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
     await expect(await canvas.findByRole('status')).toHaveTextContent('Open the latest URL')
     await expect(canvas.queryByRole('button')).not.toBeInTheDocument()
-    await expect(canvas.queryByRole('heading', { name: 'Dashboard' })).not.toBeInTheDocument()
+    await expect(canvas.queryByRole('heading', { name: 'Avalon' })).not.toBeInTheDocument()
     await expect(definitions.list).toHaveBeenCalledTimes(1)
   },
 }
@@ -191,20 +191,20 @@ export const Projects: StoryObj = {
     const web = await canvas.findByRole('button', { name: 'web', expanded: true })
     const admin = canvas.getByRole('button', { name: 'admin', expanded: true })
     const headings = () => canvas.getAllByRole('heading').map(node => node.textContent)
-    await expect(headings()).toEqual(['Dashboard', 'web', 'Web overview', 'build', 'admin', 'panel'])
+    await expect(headings()).toEqual(['Avalon', 'web', 'Web overview', 'build', 'admin', 'panel'])
     await expect(canvas.getAllByRole('article')).toHaveLength(3)
     await expect(canvas.queryByText('services')).not.toBeInTheDocument()
 
     web.focus()
     await userEvent.keyboard('{Enter}')
     await expect(web).toHaveAttribute('aria-expanded', 'false')
-    await expect(headings()).toEqual(['Dashboard', 'web', 'admin', 'panel'])
+    await expect(headings()).toEqual(['Avalon', 'web', 'admin', 'panel'])
     await userEvent.tab()
     await expect(admin).toHaveFocus()
     await userEvent.keyboard(' ')
     await expect(canvas.queryByRole('article')).not.toBeInTheDocument()
     await userEvent.keyboard('{Enter}')
-    await expect(headings()).toEqual(['Dashboard', 'web', 'admin', 'panel'])
+    await expect(headings()).toEqual(['Avalon', 'web', 'admin', 'panel'])
 
     const next = snapshot(second)
     next.projects.reverse()
@@ -212,10 +212,10 @@ export const Projects: StoryObj = {
     definitions.list.mockResolvedValueOnce(next)
     await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
     await canvas.findByRole('heading', { name: 'Updated panel' })
-    await expect(headings()).toEqual(['Dashboard', 'admin', 'Updated panel', 'web'])
+    await expect(headings()).toEqual(['Avalon', 'admin', 'Updated panel', 'web'])
     web.focus()
     await userEvent.keyboard(' ')
-    await expect(headings()).toEqual(['Dashboard', 'admin', 'Updated panel', 'web', 'Web overview', 'build'])
+    await expect(headings()).toEqual(['Avalon', 'admin', 'Updated panel', 'web', 'Web overview', 'build'])
     await expect(definitions.launch).not.toHaveBeenCalled()
   },
 }

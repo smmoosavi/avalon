@@ -6,34 +6,35 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AppRouter } from '../src/server/router'
 
-const directory = await mkdtemp(join(tmpdir(), 'command-center-smoke-'))
+const directory = await mkdtemp(join(tmpdir(), 'avalon-smoke-'))
 let server: ReturnType<typeof Bun.spawn> | undefined
 let timeout: ReturnType<typeof setTimeout> | undefined
 try {
-  const artifact = join(directory, 'command-center')
-  await copyFile(join(import.meta.dir, '..', 'command-center'), artifact)
+  const artifact = join(directory, 'avalon')
+  await copyFile(join(import.meta.dir, '..', 'avalon'), artifact)
   for (const args of [['--hel'], ['--port'], ['--port', 'invalid'], ['--config-dir'], ['--config-dir=']]) {
-    const result = spawnSync(process.execPath, [artifact, ...args], {
+    const result = spawnSync(artifact, args, {
       cwd: directory, encoding: 'utf8', timeout: 3000,
     })
     if (result.error || result.status !== 1 || result.stdout !== '' ||
         !result.stderr.startsWith('Error: ') ||
-        !result.stderr.includes("Run 'command-center --help' for usage.") ||
+        !result.stderr.includes("Run 'avalon --help' for usage.") ||
         result.stderr.trim().split('\n').length !== 2) {
       throw new Error(`Expected a concise CLI error for ${args.join(' ')}`)
     }
   }
   const xdg = join(directory, 'xdg')
-  await mkdir(join(xdg, 'command-center'), { recursive: true })
-  await writeFile(join(xdg, 'command-center/config.yaml'), 'version: invalid')
+  await mkdir(join(xdg, 'avalon'), { recursive: true })
+  await writeFile(join(xdg, 'avalon/config.yaml'), 'version: invalid')
   const selected = join(directory, 'selected')
   await mkdir(selected)
-  const help = spawnSync(process.execPath, [artifact, '--help'], {
+  const help = spawnSync(artifact, ['--help'], {
     cwd: directory, encoding: 'utf8', env: { ...process.env, XDG_CONFIG_HOME: xdg, PORT: 'invalid' }, timeout: 3000,
   })
-  if (help.status !== 0 || !help.stdout.includes('--config-dir') || help.stderr) throw new Error('CLI help failed')
-  for (const args of [[], ['--config-dir', 'missing'], ['--config-dir', join(xdg, 'command-center/config.yaml')]]) {
-    const result = spawnSync(process.execPath, [artifact, '--port', '0', ...args], {
+  if (help.status !== 0 || !help.stdout.startsWith('Usage: avalon [options]') ||
+      !help.stdout.includes('--config-dir') || help.stderr) throw new Error('CLI help failed')
+  for (const args of [[], ['--config-dir', 'missing'], ['--config-dir', join(xdg, 'avalon/config.yaml')]]) {
+    const result = spawnSync(artifact, ['--port', '0', ...args], {
       cwd: directory, encoding: 'utf8', env: { ...process.env, XDG_CONFIG_HOME: xdg }, timeout: 3000,
     })
     if (result.error || result.status !== 1 || result.stdout || !result.stderr.startsWith('Error: ') ||
@@ -41,7 +42,7 @@ try {
   }
   await mkdir(join(selected, 'projects/smoke'), { recursive: true })
   await writeFile(join(selected, 'projects/smoke/commands.yaml'), 'version: 1\nid: smoke\ncommands:\n  never:\n    run:\n      shell: touch discovery-executed\n')
-  const child = Bun.spawn([process.execPath, artifact, '--port', '0', '--config-dir', './selected'], {
+  const child = Bun.spawn([artifact, '--port', '0', '--config-dir', './selected'], {
     cwd: directory,
     env: { ...process.env, PORT: 'invalid-to-check-cli-precedence', XDG_CONFIG_HOME: xdg },
     stdout: 'pipe', stderr: 'inherit',
@@ -54,9 +55,9 @@ try {
     try {
       while (!launch) {
         const chunk = await reader.read()
-        if (chunk.done) throw new Error(`Server exited before startup: ${output}`)
+        if (chunk.done) throw new Error('Server exited before startup')
         output += new TextDecoder().decode(chunk.value)
-        launch = output.match(/(http:\/\/127\.0\.0\.1:\d+\/)#token=([a-f0-9]{64})(?:\r?\n)/)
+        launch = output.match(/^Avalon: (http:\/\/127\.0\.0\.1:\d+\/)#token=([a-f0-9]{64})(?:\r?\n)/)
       }
     } finally {
       reader.releaseLock()
@@ -67,7 +68,7 @@ try {
     const token = launch[2]!
     const page = await fetch(url)
     const html = await page.text()
-    if (!page.ok || !html.includes('<title>Command Center</title>')) throw new Error('Frontend was not embedded')
+    if (!page.ok || !html.includes('<title>Avalon</title>')) throw new Error('Frontend was not embedded')
     const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^" ]+)"/g)].map((match) => match[1]!)
     if (!assets.some((path) => path.endsWith('.js'))) throw new Error('Missing JavaScript asset')
     for (const path of assets) {
@@ -87,7 +88,8 @@ try {
       }),
       false: httpBatchLink({ url: `${url}api/trpc`, headers }),
     })] })
-    if ((await api.status.query()).runtime !== 'Bun') throw new Error('Status query failed')
+    const status = await api.status.query()
+    if (status.name !== 'Avalon' || status.runtime !== 'Bun') throw new Error('Status query failed')
     if ((await api.echo.mutate({ message: '  packaged app  ' })).message !== 'packaged app') throw new Error('Echo mutation failed')
     if ((await fetch(`${url}api/missing`, { headers })).status !== 404) throw new Error('Unknown API route should return 404')
     const command = await api.commands.start.mutate({

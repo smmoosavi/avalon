@@ -23,7 +23,9 @@ export function readLaunchOptions(defaultPort = 3033, args = process.argv.slice(
 }
 
 export function formatHelp(defaultPort = 3033): string {
-  return `Usage: command-center [options]
+  return `Usage: avalon [options]
+
+Avalon is a command center for running configured commands and following their live output.
 
 Options:
   -p, --port <number>  Listen on this port (default: ${defaultPort}; 0 selects an available port)
@@ -31,8 +33,8 @@ Options:
   -h, --help           Show this help and exit
 
 Environment:
-  XDG_CONFIG_HOME     Default config: $XDG_CONFIG_HOME/command-center
-                      Fallback: ~/.config/command-center
+  XDG_CONFIG_HOME     Default config: $XDG_CONFIG_HOME/avalon
+                      Fallback: ~/.config/avalon
   PORT                Override the default port; --port takes precedence
 
 The server binds to 127.0.0.1 and prints a token URL for browser access.`

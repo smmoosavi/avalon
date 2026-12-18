@@ -21,7 +21,7 @@ export function DashboardContent() {
           bgcolor: '#193354', color: '#96e8de', borderRadius: 1.25, px: 0.75, font: 'bold 18px/32px monospace',
           '&::before': { content: '">_"' },
         }} />
-        Dashboard
+        Avalon
       </Typography>
       <ThemeButton />
       <Stack direction="row" sx={{

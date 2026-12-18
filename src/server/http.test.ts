@@ -8,7 +8,7 @@ describe('tRPC HTTP API', () => {
     const response = await handleRequest(new Request(`${endpoint}/status`))
     expect(response.status).toBe(200)
     const body = await response.json()
-    expect(body).toMatchObject({ result: { data: { name: 'Command Center', runtime: 'Bun' } } })
+    expect(body).toMatchObject({ result: { data: { name: 'Avalon', runtime: 'Bun' } } })
   })
 
   test('validates and echoes a message', async () => {

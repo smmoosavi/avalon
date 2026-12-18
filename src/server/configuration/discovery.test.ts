@@ -21,10 +21,10 @@ const load = (directory: string, home?: string) => discoverConfiguration({ direc
 
 test('resolves XDG, home fallback, relative CLI paths and explicit replacement with isolated defaults', () => {
   const context = { cwd: '/launch', home: '/home/example', env: { XDG_CONFIG_HOME: '/xdg' } }
-  expect(selectConfigurationDirectory(undefined, context)).toEqual({ directory: '/xdg/command-center', explicit: false })
-  expect(selectConfigurationDirectory(undefined, { ...context, env: {} }).directory).toBe('/home/example/.config/command-center')
-  expect(selectConfigurationDirectory(undefined, { ...context, env: { XDG_CONFIG_HOME: '' } }).directory).toBe('/home/example/.config/command-center')
-  expect(selectConfigurationDirectory(undefined, { ...context, env: { XDG_CONFIG_HOME: './relative' } }).directory).toBe('/home/example/.config/command-center')
+  expect(selectConfigurationDirectory(undefined, context)).toEqual({ directory: '/xdg/avalon', explicit: false })
+  expect(selectConfigurationDirectory(undefined, { ...context, env: {} }).directory).toBe('/home/example/.config/avalon')
+  expect(selectConfigurationDirectory(undefined, { ...context, env: { XDG_CONFIG_HOME: '' } }).directory).toBe('/home/example/.config/avalon')
+  expect(selectConfigurationDirectory(undefined, { ...context, env: { XDG_CONFIG_HOME: './relative' } }).directory).toBe('/home/example/.config/avalon')
   expect(selectConfigurationDirectory('./custom', context)).toEqual({ directory: '/launch/custom', explicit: true })
   expect(selectConfigurationDirectory('/other', context).directory).toBe('/other')
 })

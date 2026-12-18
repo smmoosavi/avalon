@@ -26,5 +26,9 @@ dist-ssr
 *.sw?
 
 # Embedded production artifact and temporary build entrypoints
+/avalon
+/.avalon-build-*
+
+# Artifacts from earlier builds
 /command-center
 /.command-center-build-*

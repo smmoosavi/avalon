@@ -66,7 +66,7 @@ export async function startServer(options: ServerOptions = {}) {
     launch = readLaunchOptions(defaultPort)
   } catch (error) {
     console.error(`Error: ${error instanceof Error ? error.message : 'Invalid command-line arguments.'}`)
-    console.error("Run 'command-center --help' for usage.")
+    console.error("Run 'avalon --help' for usage.")
     process.exitCode = 1
     return
   }
@@ -94,6 +94,6 @@ export async function startServer(options: ServerOptions = {}) {
   process.on('SIGINT', stop)
   process.on('SIGTERM', stop)
   const browserUrl = options.development ? options.development.origin + '/' : server.url.href
-  console.log(`Command Center: ${browserUrl}#token=${token}`)
+  console.log(`Avalon: ${browserUrl}#token=${token}`)
   return server
 }

@@ -1,5 +1,6 @@
 {
-  "name": "command-center",
+  "name": "avalon",
+  "description": "Avalon is a command center for running configured commands and following their live output.",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -13,7 +14,7 @@
     "test": "bun test",
     "test:storybook": "STORYBOOK_DISABLE_TELEMETRY=1 vitest --run --project storybook",
     "dev:client": "vite",
-    "start": "bun ./command-center",
+    "start": "./avalon",
     "smoke": "bun scripts/smoke.ts",
     "storybook": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --port 6006 --exact-port --no-open",
     "build-storybook": "STORYBOOK_DISABLE_TELEMETRY=1 storybook build",

@@ -20,7 +20,7 @@ export function prepareAskpass(
   // sudo accepts a single executable path. Zenity writes straight to sudo's pipe.
   let directory: string
   try {
-    directory = mkdtempSync(resolve(tmpdir(), 'command-center-askpass-'))
+    directory = mkdtempSync(resolve(tmpdir(), 'avalon-askpass-'))
   } catch {
     return
   }
@@ -35,7 +35,7 @@ export function prepareAskpass(
   }
   try {
     writeFileSync(path, `#!/bin/sh
-exec ${zenity} --password --title="Command Center — sudo: $COMMAND_CENTER_SUDO_TITLE"
+exec ${zenity} --password --title="Avalon — sudo: $COMMAND_CENTER_SUDO_TITLE"
 `, { mode: 0o700, flag: 'wx' })
     accessSync(path, constants.X_OK)
     return { path, cleanup }

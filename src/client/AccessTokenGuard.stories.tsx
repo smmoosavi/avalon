@@ -41,9 +41,9 @@ export default {
 export const MissingToken: StoryObj = {
   render: () => <Example initialToken={false} />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('heading', { name: 'Connect to Command Center' })).toBeVisible()
+    await expect(canvas.getByRole('heading', { name: 'Connect to Avalon' })).toBeVisible()
     await expect(canvas.getByRole('status')).toHaveTextContent(
-      'Open the full URL printed in the terminal when you started Command Center. It includes your access token.',
+      'Open the full URL printed in the terminal when you started Avalon. It includes your access token.',
     )
     await expect(canvas.queryByText('Protected content')).not.toBeInTheDocument()
     await expect(canvas.queryByRole('button')).not.toBeInTheDocument()

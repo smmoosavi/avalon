@@ -411,7 +411,7 @@ test.skipIf(process.platform !== 'linux')('sudo respects backend and system help
     const [auth, title, target] = text(events).trim().split(/\r?\n/)
     if (auth !== 'auth:') {
       expect(title).toBe('title:Check sudo access')
-      expect(auth).toMatch(/^auth:.*\/command-center-askpass-[^/]+\/askpass$/)
+      expect(auth).toMatch(/^auth:.*\/avalon-askpass-[^/]+\/askpass$/)
       expect(await Bun.file(auth.slice(5)).exists()).toBe(false)
     }
     expect(target).toBe('target:')
@@ -431,7 +431,7 @@ test.skipIf(process.platform !== 'linux')('Zenity displays the literal command t
       const result = Bun.spawnSync(['/bin/sh', '-c', stub, 'askpass', '[sudo] password:'], {
         env: { COMMAND_CENTER_SUDO_TITLE: title },
       })
-      expect(result.stdout.toString().trim()).toBe(`--password --title=Command Center — sudo: ${title}`)
+      expect(result.stdout.toString().trim()).toBe(`--password --title=Avalon — sudo: ${title}`)
     } finally {
       helper.cleanup()
     }

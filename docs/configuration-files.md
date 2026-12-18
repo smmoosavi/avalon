@@ -10,7 +10,7 @@ Keep each project’s command files and supporting scripts together.
 ## Directory structure
 
 ```text
-~/.config/command-center/
+~/.config/avalon/
   config.yaml                  # Optional application configuration
   projects/
     foo/
@@ -38,7 +38,7 @@ version: 1
 
 projects:
   website:
-    path: ~/work/website/command-center
+    path: ~/work/website/avalon
 ```
 
 - `version`: required; must be `1`.
@@ -57,12 +57,12 @@ without a configuration field. Project working directories belong in command fil
 ## Startup and reload
 
 ```sh
-command-center
-command-center --config-dir ~/my-command-center
+./avalon
+./avalon --config-dir ~/my-avalon
 ```
 
-The default directory is `$XDG_CONFIG_HOME/command-center`, falling back to
-`~/.config/command-center` when XDG_CONFIG_HOME is empty or not absolute. An explicit `--config-dir` replaces the default;
+Avalon uses `$XDG_CONFIG_HOME/avalon` when `XDG_CONFIG_HOME` is an absolute path.
+Otherwise it uses `~/.config/avalon`. An explicit `--config-dir` replaces the default;
 directories are not merged. Relative CLI paths resolve against the launch
 directory.
 

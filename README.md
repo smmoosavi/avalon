@@ -1,8 +1,10 @@
-# Command Center
+# Avalon
 
 <!-- Keep setup and current usage accurate. Mention temporary UI only when it changes what users can do. -->
 
-A small command runner with a React frontend and authenticated Bun backend. The dashboard groups titled command layouts by project. Select a project heading to collapse or expand its layouts. The theme button shows the current mode. Click it to cycle through **Light**, **Dark**, and **Auto**. Auto follows your system appearance by default. The browser remembers your choice when local storage is available. After editing configuration files, click **Reload**. If the configuration is invalid, the page shows diagnostics and keeps the last valid data visible. If the server rejects your access token, the dashboard is hidden. Open the latest URL printed in the terminal to reconnect.
+Avalon is a command center for running configured commands and following their live output.
+
+The dashboard groups titled command layouts by project. Select a project heading to collapse or expand its layouts. The theme button shows the current mode. Click it to cycle through **Light**, **Dark**, and **Auto**. Auto follows your system appearance by default. The browser remembers your choice when local storage is available. After editing configuration files, click **Reload**. If the configuration is invalid, the page shows diagnostics and keeps the last valid data visible. If the server rejects your access token, the dashboard is hidden. Open the latest URL printed in the terminal to reconnect.
 
 ## Requirements
 
@@ -51,13 +53,13 @@ pnpm start
 
 Open the token URL printed in the terminal (`http://127.0.0.1:3033/#token=…`). The server binds to `127.0.0.1`. Use `--port 4040` (or `-p 4040`) to choose a port; the command-line value overrides `PORT`, which overrides the default 3033.
 
-The build runs Vite using Node.js, embeds the generated HTML/CSS/JS into the backend, and bundles everything with `Bun.build`. The resulting executable JavaScript file is `./command-center`:
+The build runs Vite using Node.js, embeds the generated HTML/CSS/JS into the backend, and bundles everything with `Bun.build`. The resulting executable JavaScript file is `./avalon`:
 
 ```sh
-./command-center
-./command-center --config-dir fixtures/main
-./command-center --port 4040
-./command-center --help
+./avalon
+./avalon --config-dir fixtures/main
+./avalon --port 4040
+./avalon --help
 ```
 
 You can copy this file to another directory or machine and run it with Bun and `ps` installed. It does not need `dist/`, the source tree, pnpm, or `node_modules` at runtime. The Bun runtime itself is not embedded.

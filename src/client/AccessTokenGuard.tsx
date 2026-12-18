@@ -12,12 +12,12 @@ export function AccessTokenGuard({ children }: { children: ReactNode }) {
     <Stack spacing={1.5} sx={{ alignItems: 'center', textAlign: 'center', maxWidth: 440 }}>
       <img src={terminalKey} alt="" width="144" height="112" />
       <Typography component="h1" variant="h5" sx={{ fontWeight: 700, color: theme => theme.palette.mode === 'dark' ? theme.palette.text.primary : '#193354', textWrap: 'balance' }}>
-        Connect to Command Center
+        Connect to Avalon
       </Typography>
       <Typography role="status" color="text.secondary" sx={{ textWrap: 'balance' }}>
         {access === 'rejected'
           ? 'Your access token is invalid or expired. Open the latest URL printed in the terminal to reconnect.'
-          : 'Open the full URL printed in the terminal when you started Command Center. It includes your access token.'}
+          : 'Open the full URL printed in the terminal when you started Avalon. It includes your access token.'}
       </Typography>
     </Stack>
   </Box>
