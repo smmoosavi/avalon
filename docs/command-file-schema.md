@@ -1,90 +1,72 @@
 # Command files
 
-<!-- Document the YAML contract for file authors. Update for changes to supported syntax, defaults, validation, or behavior. Omit internal preview formats. -->
+<!-- Document the TOML contract for file authors. Update for changes to supported syntax, defaults, validation, or behavior. Omit internal preview formats. -->
 
-V1 schema, strict parsing, startup discovery and path normalization are implemented.
-Definition-based launches and explicit reload are available through the API.
-The dashboard prompts for declared inputs on each launch. See the [boundary API](../src/shared/command-configuration/README.md).
-
-Each project contains `commands.yaml`, named `*.commands.yaml` files, or both.
-All are loaded from the project directory without recursive scanning.
-Definitions describe commands; each manual launch creates a separate run.
-Loading files or rendering layouts never starts commands.
+Save a file as `commands.toml` or `<name>.commands.toml` directly inside a
+[project directory](configuration-files.md#directory-structure). Each manual
+launch creates a separate run. Loading files or rendering layouts never starts
+commands.
 
 ## Minimal example
 
-```yaml
-version: 1
-id: checks
+```toml
+version = 1
+id = "checks"
 
-commands:
-  test:
-    run:
-      executable: pnpm
-      args: [test]
+[commands.test]
+run.executable = "pnpm"
+run.args = ["test"]
 ```
 
 ## Fuller example
 
-```yaml
-version: 1
-id: operations
-title: Operations
-cwd: ~/work/website
+Put file fields before the first table header. Each `[commands.<id>]` starts a
+command. Dotted keys like `run.executable` keep the following fields in the
+command table. An inline table is complete when its closing brace appears.
 
-commands:
-  login:
-    title: Authenticate
-    inputs:
-      totp:
-        label: Current authentication code
-        secret: true
-    env:
-      APP_PROFILE: production
-    run:
-      executable: example-cli
-      args: [login, --totp, { input: totp }]
+```toml
+version = 1
+id = "operations"
+title = "Operations"
+cwd = "~/work/website"
 
-  errors:
-    run:
-      shell: 'rg "error|fatal" logs/application.log | head -n 50'
+[commands.login]
+title = "Authenticate"
+inputs.totp = { label = "Current authentication code", secret = true }
+env.APP_PROFILE = "production"
+run.executable = "example-cli"
+run.args = ["login", "--totp", { input = "totp" }]
 
-  root-check:
-    sudo: true
-    run:
-      executable: ./scripts/check-root-access
+[commands.errors]
+run.shell = 'rg "error|fatal" logs/application.log | head -n 50'
 
-  polkit-check:
-    root: true
-    run:
-      executable: id
-      args: [-u]
+[commands.root-check]
+sudo = true
+run.executable = "./scripts/check-root-access"
 
-  maintenance:
-    run:
-      script: scripts/maintenance.sh
-      interpreter: /bin/sh
+[commands.polkit-check]
+root = true
+run.executable = "id"
+run.args = ["-u"]
 
-layout:
-  type: stack
-  id: root
-  options:
-    direction: horizontal
-  items:
-    - size: 2fr
-      content:
-        type: viewer
-        id: login-panel
-        kind: command
-        options:
-          commandId: login
-    - size: 1fr
-      content:
-        type: viewer
-        id: errors-panel
-        kind: command
-        options:
-          commandId: errors
+[commands.maintenance]
+run.script = "scripts/maintenance.sh"
+run.interpreter = "/bin/sh"
+
+[layout]
+type = "stack"
+id = "root"
+options.direction = "horizontal"
+items = [
+  {
+    size = "2fr",
+    content = { type = "viewer", id = "login-panel", kind = "command", options.commandId = "login" },
+  },
+  {
+    size = "1fr",
+    content = { type = "viewer", id = "errors-panel", kind = "command", options.commandId = "errors" },
+  },
+]
 ```
 
 ## Paths and identity
@@ -118,28 +100,28 @@ manual launch.
 - `script` requires an explicit interpreter, such as `/bin/sh` or `/bin/bash`.
   It does not depend on the script's executable bit or shebang.
 - `env` overrides inherited backend environment variables for that run. Literal
-  values must be strings; quote YAML booleans and numbers. No removal or `.env`
+  values must be strings. Write `env.PORT = "4100"`. No removal or `.env`
   loading is provided.
 
 Every declared input is a required string. The dashboard uses its `label`
-and preserves leading zeroes. Set `secret: true` to mask the field (default
+and preserves leading zeroes. Set `secret = true` to mask the field (default
 `false`). Cancel starts nothing. Inputs have no saved values or defaults.
 After a failure or configuration change, click **Run** again and enter fresh
 values.
 
-An `{ input: name }` reference supplies one complete argument or environment
+An `{ input = "name" }` reference supplies one complete argument or environment
 value. References must name declared inputs. No substitution inside strings is
-supported. For shell commands, pass input through an environment variable:
+supported. For shell commands, pass input through an environment variable.
+This example replaces the fields under `[commands.login]`. Triple single
+quotes preserve backslashes and indentation. TOML trims the first newline
+after the opening delimiter.
 
-```yaml
-inputs:
-  totp:
-    label: Current authentication code
-    secret: true
-env:
-  LOGIN_TOTP: { input: totp }
-run:
-  shell: 'example-cli login --totp "$LOGIN_TOTP"'
+```toml
+inputs.totp = { label = "Current authentication code", secret = true }
+env.LOGIN_TOTP = { input = "totp" }
+run.shell = '''
+example-cli login --totp "$LOGIN_TOTP"
+'''
 ```
 
 Supplied inputs are not saved and are redacted from command metadata and
@@ -148,11 +130,11 @@ echoing its own inputs; terminal output is not automatically scrubbed.
 
 ## Sudo and execution
 
-With `sudo: true`, Avalon runs `sudo -A true` before your command.
+With `sudo = true`, Avalon runs `sudo -A true` before your command.
 Authentication failure or cancellation prevents the command from starting.
 After success, the command runs as the backend user in the same terminal
 session. Only operations that the command itself invokes through sudo are
-elevated. Omit the field or use `sudo: false` to skip preauthentication.
+elevated. Omit the field or use `sudo = false` to skip preauthentication.
 
 For example, the executable in the root check calls `sudo -n id -u` internally.
 The `-n` flag makes sudo fail if the policy requires another password, so the
@@ -176,7 +158,7 @@ cache during execution.
 
 ## Running as root
 
-Use `root: true` to run the entire command as root on Linux. In the example
+Use `root = true` to run the entire command as root on Linux. In the example
 above, `polkit-check` prints `0` on success. Avalon launches
 `/usr/bin/pkexec --disable-internal-agent` with the resolved program and
 literal arguments. Polkit handles authorization through the desktop session.
@@ -212,7 +194,7 @@ spans default to 1. Tabs support horizontal and vertical orientation.
 
 Set `height` on the root `layout` to size the dashboard body below its title.
 The default is `0.75` (75% of the viewport height). A nonnegative number
-specifies a multiple of the viewport height. For example, `.5` uses half a
+specifies a multiple of the viewport height. For example, `0.5` uses half a
 screen, `1` uses one screen, and `2` uses two. Leave numbers unquoted.
 
 Strings use the same units as stack and grid sizes. `480px` fixes the height in
@@ -229,44 +211,127 @@ Use one of these forms for a command viewer's `options`.
 
 | Options | Target |
 | --- | --- |
-| `{ commandId: login }` | The layout's own file |
-| `{ fileId: operations, commandId: login }` | Another file in the same project |
-| `{ projectId: website, fileId: operations, commandId: login }` | A file in the named project |
+| `{ commandId = "login" }` | The layout's own file |
+| `{ fileId = "operations", commandId = "login" }` | Another file in the same project |
+| `{ projectId = "website", fileId = "operations", commandId = "login" }` | A file in the named project |
 
 This layout-only file can live in a separate project.
 
-```yaml
-version: 1
-id: dashboard
-layout:
-  height: 2
-  type: viewer
-  id: login-panel
-  kind: command
-  options: { projectId: website, fileId: operations, commandId: login }
+```toml
+version = 1
+id = "dashboard"
+
+[layout]
+height = 2
+type = "viewer"
+id = "login-panel"
+kind = "command"
+options = { projectId = "website", fileId = "operations", commandId = "login" }
 ```
 
 Lookup uses embedded IDs across the complete snapshot. A missing project, file,
 or command leaves only that viewer unresolved. Adding the target and reloading
 allows it to resolve. The target file supplies the command and its paths.
 
+## Layout fragments
+
+The [fuller example](#fuller-example) keeps the entire layout inline. To move
+a viewer, stack, grid or tab group into its own section, give it a name under
+`[layout.fragments.<name>]`. Use exactly `{ ref = "name" }` as a stack, grid
+or tab item's `content`. References can point forward or nest within fragments
+in the same file.
+
+- Keep the root inline with an explicit `id`. Only the root accepts `height`
+  and `fragments`.
+- Each inline node needs an `id`. A fragment's name supplies its ID, so an
+  explicit `id` on a fragment is invalid. All inline IDs and fragment names
+  must be unique within the file. Command IDs are separate.
+- Keep size, grid coordinates and spans, or tab IDs and labels on the enclosing
+  item. Put `wrap` on the node it decorates. Tab IDs must be unique within
+  their group. Grid placements and positive spans must fit the declared tracks.
+
+### Try two arrangements
+
+Save this complete file as `system.commands.toml` in a project. Click **Reload**
+and run **clock** and **directory** to see the date and working directory side
+by side.
+
+```toml
+version = 1
+id = "system"
+
+[commands.clock]
+run.executable = "date"
+
+[commands.directory]
+run.shell = "pwd"
+
+[layout]
+id = "workspace"
+type = "stack"
+options.direction = "vertical"
+items = [
+  { size = "1fr", content = { ref = "split" } },
+]
+
+[layout.fragments.split]
+type = "stack"
+options.direction = "horizontal"
+items = [
+  { size = "1fr", content = { ref = "clock" } },
+  { size = "1fr", content = { ref = "directory" } },
+]
+
+[layout.fragments.compact]
+type = "tabs"
+options = { label = "System", orientation = "horizontal" }
+items = [
+  { id = "time", label = "Time", content = { ref = "clock" } },
+  { id = "path", label = "Path", content = { ref = "directory" } },
+]
+
+[layout.fragments.clock]
+type = "viewer"
+kind = "command"
+options.commandId = "clock"
+
+[layout.fragments.directory]
+type = "viewer"
+kind = "command"
+options.commandId = "directory"
+```
+
+Change `ref = "split"` to `ref = "compact"` and reload to switch to tabs.
+Each fragment may appear at most once in the tree reachable from the root.
+Both arrangements can refer to the same viewers while one arrangement is
+unused. Placing both would use each viewer twice and fail the load. To show
+one command twice, give two viewers distinct IDs and the same `options.commandId`.
+
+Unused declarations still reserve IDs and must pass validation. A missing
+fragment or a reference cycle anywhere fails the load. A missing command
+affects only its viewer. A failed reload keeps the last valid configuration
+and leaves active runs alone.
+
 ## File rules
 
-Use one YAML document with `version: 1` and at least one command, one layout,
-or both. An empty command map alone is invalid. IDs must match
-`[a-z][a-z0-9_-]*`. Choose exactly one run form: shell, executable, or script.
-Unknown fields, duplicate keys, custom tags, merge keys, malformed viewer
-references, and undeclared input references are errors. Values must be JSON-compatible.
-Launch strings and inputs cannot contain NUL characters.
+Use TOML 1.1 with `version = 1`, a file `id` and at least one command or a
+layout. IDs must match `[a-z][a-z0-9_-]*`. Choose exactly one run form per
+command (`shell`, `executable` or `script`). Unknown fields, duplicate keys,
+invalid table redefinitions, malformed viewer references and undeclared input
+references are errors. Launch strings and inputs cannot contain NUL characters.
 
-The parser accepts YAML 1.2 core values and standard JSON-compatible tags (for
-example `!!str`). Files are limited to 1 MiB of UTF-8, 64 field/index levels and
-20,000 values. Bounded aliases are supported (100 expanded occurrences); cycles
-are rejected. Lexer/CST limits also constrain parsing before value conversion.
-Errors include filename, field path and source location where available.
+Quote all strings, including dates and numeric arguments. Avalon rejects native
+dates and times, `inf` and `nan`. Omit optional fields since TOML has no null.
+Arrays and inline tables can span lines and end with a trailing comma.
 
-Layout node IDs must be unique within the file; tab item IDs must be unique
-within their group. Grid placements and positive spans must fit declared tracks.
+Application and command files are limited to 1 MiB of UTF-8 before parsing.
+After parsing, Avalon checks for at most 64 field/index levels and 20,000
+values. The expanded layout must also fit those limits, including defaults.
+
+Diagnostics include a filename and message. Schema and reference errors can
+identify a field such as `layout.items[0].content.ref`. A repeated fragment
+also identifies the first use. Syntax errors may give only the parser message
+and filename. Line and column numbers are unavailable.
 
 Dependencies, readiness, restarts, retry policies, scheduling, secret storage,
 and a template language are outside v1.

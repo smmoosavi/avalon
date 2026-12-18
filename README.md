@@ -28,24 +28,23 @@ Create a demo project and open its command file. If you use an absolute `XDG_CON
 
 ```sh
 mkdir -p ~/.config/avalon/projects/demo
-vim ~/.config/avalon/projects/demo/commands.yaml
+vim ~/.config/avalon/projects/demo/commands.toml
 ```
 
-Save this example in `commands.yaml`.
+Save this example in `commands.toml`.
 
-```yaml
-version: 1
-id: demo
-commands:
-  hello:
-    run:
-      shell: echo "Hello from Avalon"
-layout:
-  type: viewer
-  kind: command
-  id: greeting
-  options:
-    commandId: hello
+```toml
+version = 1
+id = "demo"
+
+[commands.hello]
+run.shell = 'echo "Hello from Avalon"'
+
+[layout]
+type = "viewer"
+kind = "command"
+id = "greeting"
+options.commandId = "hello"
 ```
 
 Run `avalon` in a terminal and open the URL it prints, including the token. Click **Run** on **hello** to see the greeting. Edit the message, save the file, then click **Reload** and **Run** again.
@@ -55,6 +54,6 @@ See [Configuration files](docs/configuration-files.md) for project discovery and
 ## Features
 
 - Arrange commands in grids, stacks, and tabs. Start and stop services, follow live logs, and inspect previous runs.
-- Declare `inputs` to prompt for fresh values on each run (e.g. OTP). Use `secret: true` to mask an input.
-- Set `sudo: true` to preauthenticate before a command that calls `sudo` itself.
-- Set `root: true` to run the entire command as root through Polkit on Linux. Choose either `root` or `sudo` for a command.
+- Declare `inputs` to prompt for fresh values on each run (e.g. OTP). Use `secret = true` to mask an input.
+- Set `sudo = true` to preauthenticate before a command that calls `sudo` itself.
+- Set `root = true` to run the entire command as root through Polkit on Linux. Choose either `root` or `sudo` for a command.

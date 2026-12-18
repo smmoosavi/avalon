@@ -28,3 +28,25 @@ test('the configuration guide includes a working application configuration', asy
   expect(blocks.length).toBeGreaterThanOrEqual(1)
   expect(parseConfig(blocks[0], 'config.toml')).toMatchObject({ ok: true })
 })
+
+test('both arrangements in the fragment guide display the two local commands', async () => {
+  const blocks = await examples('docs/command-file-schema.md')
+  const example = blocks.find(block => block.includes('[layout.fragments.split]'))
+  if (!example) throw new Error('Missing split layout example')
+  for (const [id, type] of [['split', 'stack'], ['compact', 'tabs']]) {
+    const text = example.replace('ref = "split"', `ref = "${id}"`)
+    const result = parseCommandFile(text, 'system.commands.toml')
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        commands: { clock: {}, directory: {} },
+        layout: { items: [{ content: {
+          id, type,
+          items: ['clock', 'directory'].map(commandId => ({
+            content: { id: commandId, type: 'viewer', options: { commandId } },
+          })),
+        } }] },
+      },
+    })
+  }
+})

@@ -2,43 +2,41 @@
 
 <!-- Explain where users put configuration and how it is discovered and reloaded. Update when those workflows or storage rules change. -->
 
-V1 schema, strict YAML parsing, directory discovery and path normalization are
-implemented. The backend supports definition launches and reload. The dashboard runs commands from layouts and the **Commands** list. See the [boundary API](../src/shared/command-configuration/README.md).
-
-Keep each project’s command files and supporting scripts together.
+Keep each project’s command files and supporting scripts together. Avalon reads
+[TOML 1.1](https://toml.io/en/v1.1.0) files on startup and **Reload**. It ignores
+YAML files. See the [file rules](command-file-schema.md#file-rules) for limits
+and diagnostics.
 
 ## Directory structure
 
 ```text
 ~/.config/avalon/
-  config.yaml                  # Optional application configuration
+  config.toml                  # Optional application configuration
   projects/
     foo/
-      commands.yaml
-      development.commands.yaml
-      maintenance.commands.yaml
+      commands.toml
+      development.commands.toml
+      maintenance.commands.toml
       scripts/
         maintenance.sh
 ```
 
 Each immediate directory under `projects/` is a project. Its directory name is
-its project ID. Load immediate `commands.yaml` and `*.commands.yaml` files,
-without recursive scanning. Both forms may coexist; all discovered files are
-loaded in deterministic filename order; projects are ordered by ID. Supporting
-files can use subdirectories. No `project.yaml` is needed.
+its project ID. Avalon loads both `commands.toml` and `*.commands.toml` directly
+inside each project, in filename order. It orders projects by ID. Subdirectories
+can hold scripts and other supporting files. Avalon skips them during discovery.
 
 Each file can supply commands, a layout, or both. Projects without layouts
 remain available as command sources and contribute no dashboard items.
 See [Command files](command-file-schema.md#layout) for viewer examples.
 
-## config.yaml
+## config.toml
 
-```yaml
-version: 1
+```toml
+version = 1
 
-projects:
-  website:
-    path: ~/work/website/avalon
+[projects.website]
+path = "~/work/website/avalon"
 ```
 
 - `version`: required; must be `1`.
@@ -49,7 +47,7 @@ projects:
   a leading `~/` are supported; environment-variable expansion is not.
 - Local and external projects share one ID namespace. Duplicate IDs are errors.
 - Local projects do not need entries here. With no application settings or
-  external references, `config.yaml` can be absent.
+  external references, `config.toml` can be absent.
 
 The backend handles [native askpass setup](command-file-schema.md#sudo-and-execution)
 without a configuration field. Project working directories belong in command files.
@@ -74,6 +72,8 @@ Open **Commands** for every configured command, including those in projects with
 Open **Runs** to browse all retained runs, including API runs without a definition
 and runs whose command changed or was removed. Select a run to view output or stop it.
 A missing command shows an error in its viewer. Add the command and reload to use it.
+A missing [layout fragment](command-file-schema.md#layout-fragments) prevents
+the whole configuration from loading.
 Select a project heading to collapse or expand its layouts. After
 editing files, click **Reload**. If reloading fails, the page shows diagnostics
 and keeps the last valid data visible. Loading and reloading never run commands.
@@ -109,8 +109,8 @@ You can also launch commands through the authenticated tRPC API, including comma
   Success returns a run `{ id }`.
 
 For native authentication, start the backend in the desktop session.
-[`root: true`](command-file-schema.md#running-as-root) uses Polkit for the
-entire command. With `sudo: true` on Ubuntu GNOME, the backend
+[`root = true`](command-file-schema.md#running-as-root) uses Polkit for the
+entire command. With `sudo = true` on Ubuntu GNOME, the backend
 uses Zenity when neither
 `SUDO_ASKPASS` nor sudo's system helper is configured. A missing required helper
 or cancellation prevents target execution. Credential caching depends on local
@@ -121,7 +121,7 @@ scripts may be missing at startup. See [launch checks](command-file-schema.md#pa
 
 ## Editing and rerunning a command
 
-Edit the YAML, reload the configuration, then launch the command again with the
+Edit the TOML, reload the configuration, then launch the command again with the
 new revision. No restart is required. Each launch takes all its settings from
 one snapshot. Until a reload succeeds, launches use the previous snapshot.
 Reloading never starts, stops or updates a run.
