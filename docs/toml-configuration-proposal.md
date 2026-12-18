@@ -8,7 +8,9 @@ Keep the existing version 1 command model, path rules and execution behavior.
 [Layout fragments](layout-fragments-proposal.md) complement this change by
 letting authors give deeply nested panels their own sections.
 
-This is a proposal. Avalon currently discovers [YAML configuration files](configuration-files.md).
+The [implementation plan](tasks/layout-fragments-and-toml.md) introduces
+fragments before switching the loader to TOML. Both formats use the same
+fragment resolution rules during development.
 
 ## Why change formats
 
@@ -213,7 +215,7 @@ avoids that mistake. An inline table is complete when closed. For example,
 after `options = { direction = "horizontal" }`, adding `options.gap = 8`
 is invalid. Put both fields inside the table or use dotted keys for both.
 
-## Discovery and migration
+## Discovery and format switch
 
 | Current name | Proposed name |
 | --- | --- |
@@ -233,16 +235,15 @@ version = 1
 path = "~/work/website/avalon"
 ```
 
-Convert the contents as well as the filenames. Preserve IDs, command order,
-argument boundaries, literal string values and script paths. Expand any YAML
-aliases during conversion. Existing inline layouts can stay inline. Adopting
-fragments is a separate choice.
+Avalon has no deployed installations. Switch directly to TOML-only discovery.
+YAML files fall outside the discovery patterns. There is no legacy detection,
+fallback parser, runtime migration or conversion tool.
 
-The proposed end state has one configuration format. The transition policy
-remains open. A one-time converter and a documented manual migration have
-different costs. In either case, detect legacy configuration at the switch
-and explain how to migrate so an existing workspace cannot silently appear
-empty. Avoid merging two copies of a project during conversion.
+Convert the repository fixtures and documentation examples. Preserve IDs,
+command order, argument boundaries, literal string values and script paths.
+Expand any YAML aliases and write fractional values with a leading zero
+(for example, `height = 0.5`). Use fragments to illustrate larger layouts.
+Inline layouts remain valid.
 
 ## Native parsing and diagnostics
 

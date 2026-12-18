@@ -7,9 +7,10 @@ authors move a viewer or a whole subtree into a named section of the same
 layout. A reader can see the arrangement of panels first, then look up the
 details of any panel by name.
 
-The design works independently of the file format. Examples use the proposed
-[TOML configuration](toml-configuration-proposal.md). Neither fragments nor
-TOML are supported by the current YAML loader.
+The design works independently of the file format. The
+[implementation plan](tasks/layout-fragments-and-toml.md) introduces fragments
+with the existing YAML loader first. Examples here use the intended final
+[TOML configuration](toml-configuration-proposal.md).
 
 ## Example
 
@@ -86,10 +87,14 @@ fragment names share one namespace per file. Tab item IDs remain unique
 within their tab group. Command IDs have their own namespace, so a viewer
 named `api` can display the command named `api`.
 
-Each fragment may be referenced **at most once** in the file. An unused
-declaration is allowed, still reserves its name and must pass validation.
-A reference inside an unused declaration counts toward the limit. Only nodes
-reachable from the root appear on the dashboard.
+Each fragment may appear **at most once in the tree reachable from the root**.
+Unused declarations still reserve their IDs and must pass structural and
+semantic validation. Their references do not count toward single use.
+
+For example, both `services` and an unused `compact` group can reference
+`api`. An author can switch the root between the two arrangements while
+editing. Placing both groups in the active layout would display `api` twice
+and fails validation.
 
 ## Why single use
 
@@ -113,15 +118,17 @@ The dashboard continues to receive the existing tree of ordinary nodes.
 
 1. Validate source shapes and collect names and explicit IDs across the root
    and every declaration. Use the same node fields, wrappers and placement
-   rules for inline and extracted nodes.
-2. Check references against the complete map. Track the first use of each
-   name and report subsequent uses at their original field paths. Detect
-   cycles in every declaration, including disconnected cycles.
-3. Starting at the root, replace each reference with its target, assigning
-   the fragment name as the node ID. Omit the declaration map from the result.
+   rules for inline and extracted nodes, including grid bounds and tab IDs.
+2. Check every reference against the complete map. Reject unknown names and
+   cycles even in disconnected declarations. Visiting a declaration for
+   validation does not count as placing it.
+3. Traverse from the root. Record the first reachable reference to each name.
+   On a second use, report both source paths and stop expanding that branch.
+   Replace each accepted reference with its target, assigning the fragment
+   name as the node ID. Omit the declaration map from the result.
    Bound traversal before descending so a long chain of shallow declarations
    cannot bypass the existing depth and value limits.
-4. Apply the existing layout validation and viewer resolution rules. Preserve
+4. Resolve command viewers only in the resulting tree. Preserve
    source paths for diagnostics even when a node moved during expansion.
 
 | Example error | Suggested diagnostic |
