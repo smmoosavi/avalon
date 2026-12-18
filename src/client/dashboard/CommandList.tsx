@@ -1,7 +1,8 @@
-import { Box, Stack, Typography } from '@mui/material'
+import { Stack, Typography } from '@mui/material'
 import { TabLayout } from '../../shared/command-layout'
 import { OpenButton } from '../../shared/open-button'
 import { OpenControl, OpenWireLogic } from '../../shared/open-wire'
+import { CommandLabel } from './CommandLabel'
 import { CommandController } from './CommandController'
 import { useDashboardData } from './DashboardData'
 import { ListDialog } from './ListDialog'
@@ -14,10 +15,7 @@ export function CommandList() {
     return {
       id: JSON.stringify([directory, projectId, fileId, commandId]),
       definition, command, identity,
-      label: <Box component="span" sx={{ textAlign: 'left', width: '100%', fontWeight: 600, textTransform: 'none' }}>
-        {command.title}
-        <Typography component="span" variant="caption" sx={{ display: 'block', color: 'text.secondary', fontWeight: 400 }}>{identity}</Typography>
-      </Box>,
+      label: <CommandLabel title={command.title} identity={identity} />,
     }
   }) ?? []
   return <OpenControl>

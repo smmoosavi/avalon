@@ -1121,3 +1121,26 @@ export const RunsWithoutLayouts: StoryObj = {
     await expect(definitions.launch).not.toHaveBeenCalled()
   },
 }
+
+export const RunTitles: StoryObj = {
+  beforeEach: () => {
+    runs = [running('previous', { ...target, directory: '/old' }), running('current'), running('latest')]
+    emit('latest', 'Compilation failed')
+    emit('latest', 1)
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await canvas.findByRole('heading', { name: 'Web overview' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Runs' }))
+    const page = within(canvasElement.ownerDocument.body)
+    const list = within(await page.findByRole('dialog', { name: 'All runs' }))
+    const [latest, current, previous] = list.getAllByRole('tab')
+    await expect(latest).toHaveAccessibleName(/Build.*services\/tools\/build.*Exit code 1.*#3/)
+    await expect(current).toHaveAccessibleName(/Build.*services\/tools\/build.*Running.*#2/)
+    await expect(latest).not.toHaveTextContent('/config')
+    await expect(current).not.toHaveTextContent('/config')
+    await expect(previous).not.toHaveTextContent('Build')
+    await expect(previous).toHaveTextContent('/old')
+    await expect(list.getByRole('tabpanel')).toHaveTextContent('Build')
+    await userEvent.keyboard('{Escape}')
+  },
+}
