@@ -14,20 +14,20 @@ merging. Keep the fixture and guide checks enabled.
 
 ## Phase 1 — Resolve layout fragments with the YAML loader
 
-- [ ] Extend the source schema in [command-configuration](../../src/shared/command-configuration/)
+- [x] Extend the source schema in [command-configuration](../../src/shared/command-configuration/)
   with root-only fragments and exact reference objects in stack, grid and
   tab content. Keep root height, wrappers and placement fields in their
   existing locations. Reject explicit fragment IDs.
-- [ ] Validate all declarations, including unused ones. Check the shared
+- [x] Validate all declarations, including unused ones. Check the shared
   node ID namespace, tab IDs, grid bounds, unknown references and cycles.
   Handle long disconnected chains without exhausting the call stack.
-- [ ] Expand from the root only. Permit two alternative groups to reference
+- [x] Expand from the root only. Permit two alternative groups to reference
   the same fragment when only one group is reachable. Test switching groups
   and activating both. On duplicate use, report both original reference paths.
-- [ ] Enforce depth and value limits during expansion. Preserve diagnostic
+- [x] Enforce depth and value limits during expansion. Preserve diagnostic
   paths and available YAML locations. Publish only ordinary nodes with
   fragment names as IDs. Compare an expanded layout with its inline equivalent.
-- [ ] Test nested and forward references, missing command targets, and
+- [x] Test nested and forward references, missing command targets, and
   failed reloads retaining the prior snapshot and active runs. Keep the
   resolution tests independent of YAML syntax so they survive phase 2.
 
