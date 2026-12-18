@@ -14,6 +14,11 @@ const defaults: ThemeOptions = {
         ':focus-visible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: 3 },
       }),
     },
+    MuiOutlinedInput: {
+      styleOverrides: {
+        notchedOutline: ({ theme }) => theme.applyStyles('dark', { borderColor: '#657992' }),
+      },
+    },
     MuiDialog: {
       styleOverrides: {
         paper: ({ theme }) => ({

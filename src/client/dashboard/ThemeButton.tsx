@@ -1,4 +1,4 @@
-import { Button, SvgIcon } from '@mui/material'
+import { Button, SvgIcon, Tooltip } from '@mui/material'
 import { useThemeMode } from '../AppThemeProvider'
 
 const modes = {
@@ -25,16 +25,21 @@ const modes = {
 export function ThemeButton() {
   const { mode, setMode } = useThemeMode()
   const { label, next, icon } = modes[mode]
-  return <Button title={`Switch to ${modes[next].label} theme`} aria-label={`Theme: ${label}`}
-    onClick={() => setMode(next)}
-    startIcon={<SvgIcon sx={{ fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
-      {icon}
-    </SvgIcon>}
-    sx={{
-      ml: 'auto', width: 100, justifyContent: 'flex-start', pl: 2, color: 'text.primary', bgcolor: 'background.paper', borderColor: 'divider',
-      '& .MuiButton-startIcon': { color: 'primary.main', ml: 0 },
-      '&:hover': { bgcolor: 'action.hover', borderColor: 'primary.main' },
-    }}>
-    {label}
-  </Button>
+  const hint = mode === 'auto' ? 'Auto follows your system. Switch to Light.' :
+    next === 'auto' ? 'Switch to Auto to follow your system.' : 'Switch to Dark.'
+  return <Tooltip describeChild title={hint} placement="left"
+    slotProps={{ tooltip: { sx: { maxWidth: 168, fontSize: 12, bgcolor: '#344860' } } }}>
+    <Button aria-label={`Theme: ${label}`}
+      onClick={() => setMode(next)}
+      startIcon={<SvgIcon sx={{ fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
+        {icon}
+      </SvgIcon>}
+      sx={{
+        ml: 'auto', width: 100, justifyContent: 'flex-start', pl: 2, color: 'text.primary', bgcolor: 'background.paper', borderColor: 'divider',
+        '& .MuiButton-startIcon': { color: 'primary.main', ml: 0 },
+        '&:hover': { bgcolor: 'action.hover', borderColor: 'primary.main' },
+      }}>
+      {label}
+    </Button>
+  </Tooltip>
 }
