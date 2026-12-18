@@ -224,3 +224,23 @@ export const CompactControls: StoryObj = {
     await expect(commands).toHaveFocus()
   },
 }
+
+export const CommandStates: StoryObj = {
+  render: show('development'),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await canvas.findByRole('heading', { name: 'Local services' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Commands' }))
+    const page = within(canvasElement.ownerDocument.body)
+    const list = within(await page.findByRole('dialog', { name: 'All commands' }))
+    const command = (name: RegExp) => list.getByRole('tab', { name })
+    await expect(await list.findByRole('tab', { name: /Gateway API.*Running/ })).toBeVisible()
+    await expect(command(/Publish signed.*Not run/)).toBeInTheDocument()
+    await expect(command(/Firewall audit.*Success/)).toBeInTheDocument()
+    const tests = command(/Checkout integration tests.*Failed/)
+    await userEvent.click(tests)
+    await userEvent.click(list.getByRole('button', { name: 'Run' }))
+    await expect(await list.findByRole('tab', { name: /Checkout integration tests.*Running/ })).toBe(tests)
+    await expect(tests).toHaveAttribute('aria-selected', 'true')
+    await userEvent.keyboard('{Escape}')
+  },
+}
