@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { handleRequest } from './http'
+import { createRequestHandler } from './http'
 
+const handleRequest = createRequestHandler()
 const endpoint = 'http://localhost/api/trpc'
 
 describe('tRPC HTTP API', () => {

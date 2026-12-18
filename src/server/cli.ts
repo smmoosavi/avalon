@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util'
 
-type LaunchOptions = { help: true; port?: never } | { help: false; port: number; configDir?: string }
+type LaunchOptions = { action: 'help' | 'version'; port?: never } | { action: 'serve'; port: number; configDir?: string }
 
 export function readLaunchOptions(defaultPort = 3033, args = process.argv.slice(2), envPort = Bun.env.PORT): LaunchOptions {
   const { values } = parseArgs({
@@ -8,18 +8,20 @@ export function readLaunchOptions(defaultPort = 3033, args = process.argv.slice(
     options: {
       port: { type: 'string', short: 'p' },
       help: { type: 'boolean', short: 'h' },
+      version: { type: 'boolean' },
       'config-dir': { type: 'string' },
     },
     strict: true,
     allowPositionals: false,
   })
-  if (values.help) return { help: true }
+  if (values.help) return { action: 'help' }
+  if (values.version) return { action: 'version' }
   const value = values.port ?? envPort ?? String(defaultPort)
   if (!/^\d+$/.test(value) || Number(value) > 65535) {
     throw new Error('Port must be an integer between 0 and 65535.')
   }
   if (values['config-dir'] === '') throw new Error('Configuration directory must not be empty.')
-  return { help: false, port: Number(value), ...(values['config-dir'] === undefined ? {} : { configDir: values['config-dir'] }) }
+  return { action: 'serve', port: Number(value), ...(values['config-dir'] === undefined ? {} : { configDir: values['config-dir'] }) }
 }
 
 export function formatHelp(defaultPort = 3033): string {
@@ -30,6 +32,7 @@ Avalon is a command center for running configured commands and following their l
 Options:
   -p, --port <number>  Listen on this port (default: ${defaultPort}; 0 selects an available port)
       --config-dir <path>  Configuration directory (replaces the default; must exist)
+      --version        Show the version and exit
   -h, --help           Show this help and exit
 
 Environment:

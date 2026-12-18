@@ -1,3 +1,4 @@
+import { buildVersion } from './version'
 import { createTRPCClient, httpBatchLink, httpSubscriptionLink, splitLink } from '@trpc/client'
 import { EventSource } from 'eventsource'
 import { spawnSync } from 'node:child_process'
@@ -32,7 +33,11 @@ try {
     cwd: directory, encoding: 'utf8', env: { ...process.env, XDG_CONFIG_HOME: xdg, PORT: 'invalid' }, timeout: 3000,
   })
   if (help.status !== 0 || !help.stdout.startsWith('Usage: avalon [options]') ||
-      !help.stdout.includes('--config-dir') || help.stderr) throw new Error('CLI help failed')
+      !help.stdout.includes('--config-dir') || !help.stdout.includes('--version') || help.stderr) throw new Error('CLI help failed')
+  const reported = spawnSync(artifact, ['--version', '--config-dir', 'missing'], {
+    cwd: directory, encoding: 'utf8', env: { ...process.env, XDG_CONFIG_HOME: xdg, PORT: 'invalid' }, timeout: 3000,
+  })
+  if (reported.status !== 0 || reported.stdout !== buildVersion() + '\n' || reported.stderr) throw new Error('CLI version failed')
   for (const args of [[], ['--config-dir', 'missing'], ['--config-dir', join(xdg, 'avalon/config.yaml')]]) {
     const result = spawnSync(artifact, ['--port', '0', ...args], {
       cwd: directory, encoding: 'utf8', env: { ...process.env, XDG_CONFIG_HOME: xdg }, timeout: 3000,

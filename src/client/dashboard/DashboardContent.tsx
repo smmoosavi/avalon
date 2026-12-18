@@ -14,15 +14,18 @@ export function DashboardContent() {
       alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1,
       py: 1.5, borderBottom: 1, borderColor: 'divider',
     }}>
-      <Typography component="h1" variant="h5" sx={{
-        display: 'flex', alignItems: 'center', gap: 1.25, fontWeight: 750, letterSpacing: '-0.03em',
-      }}>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 1.25 }}>
         <Box component="span" aria-hidden sx={{
           bgcolor: '#193354', color: '#96e8de', borderRadius: 1.25, px: 0.75, font: 'bold 18px/32px monospace',
           '&::before': { content: '">_"' },
         }} />
-        Avalon
-      </Typography>
+        <Stack direction="row" sx={{ alignItems: 'baseline', gap: 1 }}>
+          <Typography component="h1" variant="h5" sx={{ fontWeight: 750, letterSpacing: '-0.03em' }}>
+            Avalon
+          </Typography>
+          <Typography variant="caption" color="text.secondary">{import.meta.env.AVALON_VERSION}</Typography>
+        </Stack>
+      </Stack>
       <ThemeButton />
       <Stack direction="row" sx={{
         gap: 1, width: { xs: '100%', sm: 'auto' },

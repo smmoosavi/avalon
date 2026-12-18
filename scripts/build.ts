@@ -1,10 +1,13 @@
+import { buildVersion } from './version'
 import { chmod, mkdtemp, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { EmbeddedAssets } from '../src/server/assets'
 
+const version = buildVersion()
 const root = join(import.meta.dir, '..')
 const vite = Bun.spawn(['node', 'node_modules/vite/bin/vite.js', 'build'], {
   cwd: root, stdout: 'inherit', stderr: 'inherit',
+  env: { ...process.env, AVALON_BUILD_VERSION: version },
 })
 if (await vite.exited !== 0) throw new Error('Frontend build failed')
 
@@ -23,7 +26,7 @@ for (const path of await readdir(dist, { recursive: true, withFileTypes: true })
 const temporary = await mkdtemp(join(root, '.avalon-build-'))
 try {
   const entrypoint = join(temporary, 'entry.ts')
-  await Bun.write(entrypoint, `import { startServer } from '../src/server/http';\nstartServer({ assets: ${JSON.stringify(assets)} });\n`)
+  await Bun.write(entrypoint, `import { startServer } from '../src/server/http';\nstartServer(${JSON.stringify(version)}, { assets: ${JSON.stringify(assets)} });\n`)
   const result = await Bun.build({
     entrypoints: [entrypoint], target: 'bun', minify: true,
   })

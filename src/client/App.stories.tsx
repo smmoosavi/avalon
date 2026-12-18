@@ -190,6 +190,7 @@ export const Projects: StoryObj = {
   play: async ({ canvas, userEvent }) => {
     const web = await canvas.findByRole('button', { name: 'web', expanded: true })
     const admin = canvas.getByRole('button', { name: 'admin', expanded: true })
+    await expect(canvas.getByText(import.meta.env.AVALON_VERSION)).toBeVisible()
     const headings = () => canvas.getAllByRole('heading').map(node => node.textContent)
     await expect(headings()).toEqual(['Avalon', 'web', 'Web overview', 'build', 'admin', 'panel'])
     await expect(canvas.getAllByRole('article')).toHaveLength(3)

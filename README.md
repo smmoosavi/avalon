@@ -20,6 +20,8 @@ cp ./avalon ~/.local/bin/
 
 If `~/.local/bin` is missing from your `PATH`, add `export PATH="$HOME/.local/bin:$PATH"` to your shell profile and open a new terminal.
 
+Run `avalon --version` to print the installed version without starting the server. The dashboard shows the running version beside the Avalon heading. GitHub Actions tag builds show the exact tag name. Other builds show `dev-<short-hash>` for the checked-out Git commit.
+
 ## Quickstart
 
 Create a demo project and open its command file. If you use an absolute `XDG_CONFIG_HOME`, replace `~/.config` with that directory.

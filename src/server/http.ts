@@ -25,8 +25,6 @@ export function createRequestHandler(assets: EmbeddedAssets = {}, commands = new
   }
 }
 
-export const handleRequest = createRequestHandler()
-
 type ServerOptions = {
   configuration?: ActiveConfiguration
   port?: number
@@ -59,7 +57,7 @@ export function createServer(options: ServerOptions = {}) {
   }
 }
 
-export async function startServer(options: ServerOptions = {}) {
+export async function startServer(version: string, options: ServerOptions = {}) {
   const defaultPort = options.development ? 3000 : 3033
   let launch: ReturnType<typeof readLaunchOptions>
   try {
@@ -70,8 +68,8 @@ export async function startServer(options: ServerOptions = {}) {
     process.exitCode = 1
     return
   }
-  if (launch.help) {
-    console.log(formatHelp(defaultPort))
+  if (launch.action !== 'serve') {
+    console.log(launch.action === 'help' ? formatHelp(defaultPort) : version)
     return
   }
   const configuration = options.configuration ?? new ActiveConfiguration(selectConfigurationDirectory(launch.configDir))
