@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="144" height="112" viewBox="0 0 144 112">
   <style>
     @media (prefers-color-scheme: dark) {
-      .halo { fill: #162131 }
-      .key { stroke: #0c131e }
+      .halo { fill: #263548 }
+      .key { stroke: #182331 }
     }
   </style>
   <circle class="halo" cx="72" cy="56" r="56" fill="#eef5ff" />

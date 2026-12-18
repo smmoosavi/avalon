@@ -18,7 +18,7 @@ export const TerminalView = styled('pre', {
     background: '#101d2d',
     ...theme.applyStyles('dark', {
       background: '#080f19',
-      boxShadow: 'inset 0 0 0 1px #26374c',
+      boxShadow: 'inset 0 0 0 1px ' + theme.palette.divider,
       color: '#a5dcbb',
     }),
     fontFamily: 'ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace',
