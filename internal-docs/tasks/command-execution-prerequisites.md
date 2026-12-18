@@ -5,7 +5,7 @@
 Manual desktop verification remains open for [sudo](#5-native-askpass-integration)
 and [Polkit](#6-whole-command-elevation).
 
-Related: [implementation proposal](../command-configuration-proposal.md).
+Related: [implementation proposal](../proposals/command-configuration.md).
 
 ## 1. Environment overrides
 

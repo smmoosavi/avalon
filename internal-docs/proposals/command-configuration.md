@@ -1,12 +1,12 @@
 # Command configuration: implementation proposal
 
-<!-- Update configuration architecture and rationale when design decisions change. Track delivery in docs/tasks/. -->
+<!-- Update configuration architecture and rationale when design decisions change. Track delivery in internal-docs/tasks/. -->
 
 Status: v1 schemas, strict parsing, startup discovery, path normalization and
 manual-launch path checks are implemented. Active snapshots, reload and
 definition-based execution are available through the backend API. User-facing format and behavior are specified in
-[Configuration files](configuration-files.md) and
-[Command files](command-file-schema.md).
+[Workspace tutorial](../../docs/tutorial.md) and
+[Configuration reference](../../docs/configuration-reference.md).
 
 ## Ownership and persistence
 
@@ -21,10 +21,12 @@ run metadata and terminal output remain in memory; disk history is deferred.
 ## Configuration snapshots and paths
 
 Discover immediate project directories, combining them with explicit external
-references. Within each project, load immediate `commands.yaml` and
-`*.commands.yaml` files; both may coexist, with no precedence between forms.
-Validate project roots during
-loading and normalize command paths then. Check missing or unusable command cwd,
+references. Within each project, load immediate `commands.toml` and
+`*.commands.toml` files. Both forms may coexist. Resolve relative file `cwd`
+from the command file directory and relative command `cwd` from file `cwd`.
+Both accept absolute paths and leading `~/`. Script paths remain relative
+to the command file directory.
+Validate project roots and normalize paths during loading. Check missing or unusable command cwd,
 scripts, executables, and interpreters on manual launch, not configuration load.
 Bare launch names use the target's merged `PATH`; relative executable/interpreter
 paths resolve against effective command cwd.
@@ -99,14 +101,15 @@ double submission; deliberate repeated launches may overlap.
 
 ## TypeScript shape
 
-The proposed boundary types below reuse the existing layout geometry and
-wrappers. Runtime validation is also required.
+The types below show the resolved layout after expanding
+[`layout.root` and fragment references](layout-fragments.md).
+Runtime validation is also required.
 
 ```ts
 import type {
   LayoutSize,
   WrapperDefinition,
-} from '../src/shared/command-layout/types'
+} from '../../src/shared/command-layout/types'
 
 type InputRef = { input: string }
 type Value = string | InputRef
@@ -150,17 +153,17 @@ type CommandFile = {
   title?: string
   cwd?: string
   commands?: Record<string, Command>
-  layout?: CommandLayout
+  layout?: CommandLayout & { height?: number | LayoutSize }
 }
 ```
 
 ## Validation and implementation boundary
 
-Step 1 is delivered in the [boundary module](../src/shared/command-configuration/README.md),
+Step 1 is delivered in the [boundary module](../../src/shared/command-configuration/README.md),
 using fluent ArkType and an AST-based YAML parser. The module notes document the
 Bun parser assessment, diagnostic locations and explicit resource budgets. No
 path resolution, persistence or execution is included in that shared module.
-Backend [discovery](../src/server/configuration/discovery.ts) adds directory
+Backend [discovery](../../src/server/configuration/discovery.ts) adds directory
 selection, filesystem loading and cross-file/project identity checks.
 
 Reject unsupported versions, unknown fields, duplicate YAML keys, custom tags,

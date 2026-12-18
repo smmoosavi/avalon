@@ -4,9 +4,9 @@
 
 The first page is a dashboard. Users can see layouts from several projects at
 once, run individual commands, and follow their output. Other pages can wait.
-See the [frontend checklist](tasks/command-configuration-frontend.md) for
+See the [frontend checklist](../tasks/command-configuration-frontend.md) for
 implementation progress and detailed launch and input requirements. The
-[command-file guide](command-file-schema.md) describes the current schema.
+[configuration reference](../../docs/configuration-reference.md) describes the current schema.
 
 ## Phase 0 — Update the configuration schema
 
@@ -28,18 +28,16 @@ Use separate fields in a command viewer's `options` to identify its target.
 For example, a layout in a dashboard project can show a service from project
 `foo` without defining any commands of its own.
 
-```yaml
-version: 1
-id: monitoring
-title: Monitoring
-layout:
-  type: viewer
-  id: frontend-output
-  kind: command
-  options:
-    projectId: foo
-    fileId: services
-    commandId: frontend
+```toml
+version = 1
+id = "monitoring"
+title = "Monitoring"
+
+[layout.root]
+type = "viewer"
+id = "frontend-output"
+kind = "command"
+options = { projectId = "foo", fileId = "services", commandId = "frontend" }
 ```
 
 Validate reference syntax during parsing. Resolve targets against the complete

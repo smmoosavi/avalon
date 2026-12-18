@@ -2,8 +2,8 @@
 
 <!-- Track implementation order, acceptance checks and progress here. Update checkboxes as work lands. Keep design decisions in the linked proposals. -->
 
-Follow the [layout fragments](../layout-fragments-proposal.md) and
-[TOML configuration](../toml-configuration-proposal.md) proposals. Keep
+Follow the [layout fragments](../proposals/layout-fragments.md) and
+[TOML configuration](../proposals/toml-configuration.md) proposals. Keep
 the v1 command model, resolved layout types and dashboard behavior stable.
 
 Implement in order. Include tests with each behavior change. Write the
@@ -62,8 +62,10 @@ merging. Keep the fixture and guide checks enabled.
 
 ## Phase 4 — Publish the final configuration examples
 
-- [x] Update the [quickstart](../../README.md), [configuration guide](../configuration-files.md),
-  [command schema](../command-file-schema.md) and [module README](../../src/shared/command-configuration/README.md)
+- [x] Require `layout.root` for layouts. Cover inline nodes and fragment
+  references as roots, with optional `layout.height` alongside the root.
+- [x] Update the [quickstart](../../README.md), [workspace tutorial](../../docs/tutorial.md),
+  [configuration reference](../../docs/configuration-reference.md) and [module README](../../src/shared/command-configuration/README.md)
   for TOML discovery, syntax, validation limits and diagnostic precision.
 - [x] Document inline layouts, fragment identity, reachable single use,
   unused alternatives and the different outcomes for missing fragments

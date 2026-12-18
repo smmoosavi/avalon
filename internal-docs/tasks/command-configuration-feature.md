@@ -7,9 +7,9 @@ The backend milestone is complete (steps 1–4). The
 verification, and guide updates. The [execution prerequisites](command-execution-prerequisites.md)
 have open desktop authentication checks for sudo and Polkit.
 
-References: [configuration guide](../configuration-files.md),
-[command-file guide](../command-file-schema.md), and
-[implementation proposal](../command-configuration-proposal.md).
+References: [workspace tutorial](../../docs/tutorial.md),
+[configuration reference](../../docs/configuration-reference.md), and
+[implementation proposal](../proposals/command-configuration.md).
 
 ## 1. Schema, parser, and validation
 
@@ -65,7 +65,7 @@ source directory. Their path bases must stay distinct.
 - [x] Resolve file `cwd` against its command-file directory, defaulting to that
   directory; support absolute paths and leading `~/`.
 - [x] Resolve relative command `cwd` against file `cwd`. Support `./web`,
-  `./api`, and parent segments as documented.
+  `./api`, and parent segments. Absolute paths and leading `~/` override file `cwd`.
 - [x] Resolve relative script paths against the command-file directory,
   independently of effective command `cwd`.
 - [x] Normalize paths at load time; check command cwd and launch targets at

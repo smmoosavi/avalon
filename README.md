@@ -40,7 +40,7 @@ id = "demo"
 [commands.hello]
 run.shell = 'echo "Hello from Avalon"'
 
-[layout]
+[layout.root]
 type = "viewer"
 kind = "command"
 id = "greeting"
@@ -49,7 +49,7 @@ options.commandId = "hello"
 
 Run `avalon` in a terminal and open the URL it prints, including the token. Click **Run** on **hello** to see the greeting. Edit the message, save the file, then click **Reload** and **Run** again.
 
-See [Configuration files](docs/configuration-files.md) for project discovery and [Command file schema](docs/command-file-schema.md) for command and layout options.
+Continue with the [workspace tutorial](docs/tutorial.md) or look up fields and defaults in the [configuration reference](docs/configuration-reference.md).
 
 ## Features
 

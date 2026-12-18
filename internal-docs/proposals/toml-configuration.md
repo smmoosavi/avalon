@@ -5,10 +5,10 @@
 Adopt [TOML 1.1](https://toml.io/en/v1.1.0) for application and command
 files using [Bun's native TOML parser](https://bun.com/docs/runtime/toml).
 Keep the existing version 1 command model, path rules and execution behavior.
-[Layout fragments](layout-fragments-proposal.md) complement this change by
+[Layout fragments](layout-fragments.md) complement this change by
 letting authors give deeply nested panels their own sections.
 
-The [implementation plan](tasks/layout-fragments-and-toml.md) introduces
+The [implementation plan](../tasks/layout-fragments-and-toml.md) introduces
 fragments before switching the loader to TOML. Both formats use the same
 fragment resolution rules during development.
 
@@ -188,7 +188,7 @@ and trailing commas inside them. A grid can keep all placement information
 next to each reference. This excerpt assumes the named fragments exist.
 
 ```toml
-[layout]
+[layout.root]
 id = "workspace"
 type = "grid"
 options = {

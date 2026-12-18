@@ -3,7 +3,7 @@
 <!-- Track dashboard phase progress and acceptance criteria here, including intermediate milestones. Keep design rationale in the dashboard proposal. -->
 
 The [backend milestone](command-configuration-feature.md) is complete. Follow
-the [dashboard plan](../command-frontend-proposal.md) for phase order and design
+the [dashboard plan](../proposals/command-frontend.md) for phase order and design
 decisions. [Saved preferences](command-configuration-feature.md#7-saved-application-preferences)
 remain deferred until the UI needs are known.
 
@@ -107,6 +107,6 @@ become defaults, saved configuration, or retained browser state.
   Run them in Chromium with `pnpm test:storybook` and build with `pnpm build-storybook`.
 - [x] Run `pnpm check`, including parser and backend/API tests. Keep native GUI
   sudo verification in the [execution prerequisites](command-execution-prerequisites.md#5-native-askpass-integration).
-- [x] Update the [configuration guide](../configuration-files.md) and
-  [command-file guide](../command-file-schema.md) to match delivered behavior.
+- [x] Update the [workspace tutorial](../../docs/tutorial.md) and
+  [configuration reference](../../docs/configuration-reference.md) to match delivered behavior.
   Remove proposed-status notices only for implemented parts.

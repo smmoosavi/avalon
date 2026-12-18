@@ -2,15 +2,14 @@
 
 <!-- Explain the proposed fragment syntax, identity rules and resolution model. Update when those decisions or their rationale change. -->
 
-Avalon currently requires a complete inline layout tree. This proposal lets
-authors move a viewer or a whole subtree into a named section of the same
+Authors can move a viewer, a subtree or the entire root into a named section of the same
 layout. A reader can see the arrangement of panels first, then look up the
 details of any panel by name.
 
 The design works independently of the file format. The
-[implementation plan](tasks/layout-fragments-and-toml.md) introduces fragments
+[implementation plan](../tasks/layout-fragments-and-toml.md) introduces fragments
 with the existing YAML loader first. Examples here use the intended final
-[TOML configuration](toml-configuration-proposal.md).
+[TOML configuration](toml-configuration.md).
 
 ## Example
 
@@ -31,7 +30,7 @@ run.shell = "bun run web"
 run.executable = "bun"
 run.args = ["test"]
 
-[layout]
+[layout.root]
 id = "workspace"
 type = "stack"
 options.direction = "vertical"
@@ -76,9 +75,9 @@ displays changes only if the viewer's target changes.
 
 | Location | Rule |
 | --- | --- |
-| Root `layout` | Keep an ordinary inline node with a required `id`. Only this node can declare the optional `fragments` map and root `height`. |
+| `layout` | Require `root`. Keep optional `height` and `fragments` here so switching roots preserves both. |
 | `layout.fragments.<name>` | Define a viewer, stack, grid or tabs node. Its name supplies its ID. Reject an explicit `id` even if it matches the name. |
-| Stack, grid or tab item `content` | Supply an inline node with an explicit ID or exactly `{ ref = "name" }`. This also applies inside fragments. |
+| `layout.root` or stack, grid or tab item `content` | Supply an inline node with an explicit ID or exactly `{ ref = "name" }`. This also applies inside fragments. |
 | Placement | Keep size, grid coordinates, spans, tab IDs and labels on the enclosing item. Keep wrappers on the node they decorate. |
 | Scope | Resolve names only in the owning layout's map, regardless of declaration order. A fragment may refer to another fragment. |
 
@@ -92,14 +91,15 @@ Unused declarations still reserve their IDs and must pass structural and
 semantic validation. Their references do not count toward single use.
 
 For example, both `services` and an unused `compact` group can reference
-`api`. An author can switch the root between the two arrangements while
+`api`. An author can switch between `root = { ref = "services" }` and
+`root = { ref = "compact" }` under `[layout]` while
 editing. Placing both groups in the active layout would display `api` twice
 and fails validation.
 
 ## Why single use
 
-The [layout renderer](../src/shared/command-layout/Layout.tsx) uses IDs as
-React keys. The [dashboard](../src/client/dashboard/LayoutPreview.tsx) uses
+The [layout renderer](../../src/shared/command-layout/Layout.tsx) uses IDs as
+React keys. The [dashboard](../../src/client/dashboard/LayoutPreview.tsx) uses
 viewer IDs to look up resolved commands. Placing the same subtree twice
 would duplicate every ID inside it. Single use preserves the current identity
 rules without generating IDs from array positions or introducing per-instance
@@ -133,8 +133,8 @@ The dashboard continues to receive the existing tree of ordinary nodes.
 
 | Example error | Suggested diagnostic |
 | --- | --- |
-| Unknown fragment | `layout.items[0].content.ref` — Unknown fragment "services". |
-| Second use | `layout.items[1].content.ref` — Fragment "api" already used at `layout.items[0].content.ref`. |
+| Unknown fragment | `layout.root.items[0].content.ref` — Unknown fragment "services". |
+| Second use | `layout.root.items[1].content.ref` — Fragment "api" already used at `layout.root.items[0].content.ref`. |
 | Indirect cycle | `layout.fragments.tools.items[0].content.ref` — Fragment cycle: services → tools → services. |
 | Explicit fragment ID | `layout.fragments.api.id` — Remove this field. The fragment name supplies the ID. |
 

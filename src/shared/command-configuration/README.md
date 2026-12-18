@@ -35,12 +35,14 @@ or `undefined` for a miss. Resolve again with the new snapshot after reload.
 
 ## Source and resolved layouts
 
-`CommandFile` describes the source schema. Its `layoutSourceSchema` accepts
-an inline root with optional `fragments`. Child content can be inline or an
-exact `{ ref: name }` object. Each fragment name supplies its node ID.
+`CommandFile` describes the source schema. When a layout is present,
+`layoutSourceSchema` requires `layout.root` and accepts optional siblings
+`layout.height` and `layout.fragments`. The root and each item's content
+accept an inline node or exactly `{ ref: name }`. Each fragment name supplies
+its node ID.
 `validateCommandFile` returns a `ValidatedCommandFile` on success. Its optional
 `CommandLayout` contains only ordinary nodes, with references expanded and
-the declaration map removed.
+the declaration map removed. The resolved root carries the optional height.
 
 [Resolution](fragments.ts) checks IDs, grid bounds, tab IDs, unknown references
 and cycles across all declarations. Only expansion from the root counts toward
@@ -51,10 +53,14 @@ Missing fragments fail validation. Command lookup happens later through
 
 ## Text API and TOML policy
 
-[Discovery](../../../docs/configuration-files.md) reads optional `config.toml`
+[Discovery](../../../docs/configuration-reference.md#configuration-discovery) reads optional `config.toml`
 and project files named `commands.toml` or `*.commands.toml`. Call
 `parseConfig(text, filename)` or `parseCommandFile(text, filename)` on fresh
 text at startup and reload. Both return the same results as the value validators.
+
+Discovery resolves relative file `cwd` from the command file directory and
+relative command `cwd` from the file's working directory. Both accept absolute
+paths and leading `~/`. Relative scripts always use the command file directory.
 
 1. Reject files over `MAX_FILE_BYTES` (1 MiB of UTF-8) before parsing.
 2. Parse with `Bun.TOML.parse` on Bun 1.4.4 or newer. Bun rejects duplicate
