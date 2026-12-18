@@ -8,19 +8,23 @@ test('reload publishes a complete frozen tree, excludes overlapping reloads and 
   const active = new ActiveConfiguration({ directory, explicit: true })
   try {
     await mkdir(root, { recursive: true })
-    const yaml = 'version: 1\nid: tasks\ncommands: { test: { run: { executable: true-tool } } }'
-    await writeFile(root + '/commands.yaml', yaml)
+    const toml = 'version = 1\nid = "tasks"\ncommands.test.run.executable = "true-tool"'
+    await writeFile(root + '/commands.toml', toml)
     expect(await active.reload()).toMatchObject({ ok: true })
     const original = active.current
     expect(Object.isFrozen(original)).toBe(true)
     expect(Object.isFrozen(original.projects[0].files[0].document.commands.test.run)).toBe(true)
     expect(Object.isFrozen(original.projects[0].files[0].paths.commands.test)).toBe(true)
-    await writeFile(root + '/duplicate.commands.yaml', yaml)
+    await writeFile(root + '/duplicate.commands.toml', toml)
     const loading = active.reload()
     await expect(active.reload()).rejects.toThrow('already in progress')
     expect(await loading).toMatchObject({ ok: false, errors: [{ code: 'duplicate' }] })
     expect(active.current).toBe(original)
-    await rm(root + '/duplicate.commands.yaml')
+    await rm(root + '/duplicate.commands.toml')
+    await writeFile(root + '/commands.toml', toml + '\nid = "duplicate"')
+    expect(await active.reload()).toMatchObject({ ok: false, errors: [{ code: 'syntax' }] })
+    expect(active.current).toBe(original)
+    await writeFile(root + '/commands.toml', toml)
     await active.reload()
     expect(active.current.revision).not.toBe(original.revision)
   } finally {

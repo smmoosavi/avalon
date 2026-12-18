@@ -235,27 +235,34 @@ test('invalid launch values and spawn failures leave no run or input-bearing err
   }
 })
 
-const definitions = `version: 1
-id: tasks
-cwd: work
-commands:
-  literal:
-    inputs: { code: { label: Code }, text: { label: Text, secret: true } }
-    env: { CODE: { input: code }, PATH: bin }
-    run: { executable: probe, args: [{ input: text }, { input: code }, { input: text }] }
-  shell:
-    inputs: { code: { label: Code } }
-    env: { CODE: { input: code } }
-    run: { shell: 'printf "%s" "$CODE" | cat' }
-  script:
-    inputs: { code: { label: Code } }
-    run: { interpreter: /bin/sh, script: task.sh, args: [{ input: code }] }
-  wait:
-    run: { shell: 'printf ready; read -r line; printf finished' }
-  missing:
-    inputs: { path: { label: Path } }
-    env: { PATH: { input: path } }
-    run: { executable: sh }
+const definitions = `version = 1
+id = "tasks"
+cwd = "work"
+
+[commands.literal]
+inputs.code.label = "Code"
+inputs.text = { label = "Text", secret = true }
+env.CODE.input = "code"
+env.PATH = "bin"
+run.executable = "probe"
+run.args = [{ input = "text" }, { input = "code" }, { input = "text" }]
+
+[commands.shell]
+inputs.code.label = "Code"
+env.CODE.input = "code"
+run.shell = 'printf "%s" "$CODE" | cat'
+
+[commands.script]
+inputs.code.label = "Code"
+run = { interpreter = "/bin/sh", script = "task.sh", args = [{ input = "code" }] }
+
+[commands.wait]
+run.shell = 'printf ready; read -r line; printf finished'
+
+[commands.missing]
+inputs.path.label = "Path"
+env.PATH.input = "path"
+run.executable = "sh"
 `
 
 async function withDefinitions(run: (api: Client, directory: string, root: string, server: ReturnType<typeof createServer>) => Promise<void>) {
@@ -265,7 +272,7 @@ async function withDefinitions(run: (api: Client, directory: string, root: strin
   const instance = createServer({ port: 0, configuration })
   try {
     await mkdir(root + '/work/bin', { recursive: true })
-    await writeFile(root + '/commands.yaml', definitions)
+    await writeFile(root + '/commands.toml', definitions)
     await writeFile(root + '/work/bin/probe', '#!/bin/sh\nprintf "%s|%s|%s|%s" "$CODE" "$1" "$2" "$3"', { mode: 0o700 })
     await writeFile(root + '/task.sh', 'printf "%s|%s|%s" "$0" "$PWD" "$1"')
     expect(await configuration.reload()).toMatchObject({ ok: true })
@@ -333,14 +340,17 @@ test('definition launches preserve whole inputs, script bases and shell env with
 
 test('a broken fragment reload retains the resolved snapshot and active run', () =>
   withDefinitions(async (api, directory, root) => {
-    const filename = root + '/commands.yaml'
-    const layout = `layout:
-  id: root
-  type: stack
-  options: { direction: horizontal }
-  items: [{ size: 1fr, content: { ref: panel } }]
-  fragments:
-    panel: { type: viewer, kind: command, options: { commandId: wait } }
+    const filename = root + '/commands.toml'
+    const layout = `[layout]
+id = "root"
+type = "stack"
+options.direction = "horizontal"
+items = [{ size = "1fr", content = { ref = "panel" } }]
+
+[layout.fragments.panel]
+type = "viewer"
+kind = "command"
+options.commandId = "wait"
 `
     await writeFile(filename, definitions + layout)
     expect(await api.definitions.reload.mutate()).toMatchObject({ ok: true })
@@ -350,7 +360,7 @@ test('a broken fragment reload retains the resolved snapshot and active run', ()
     expect(resolved).not.toHaveProperty('fragments')
     const definition = { directory, projectId: 'site', fileId: 'tasks', commandId: 'wait' }
     const run = await api.definitions.launch.mutate({ definition, revision: snapshot.revision, inputs: {} })
-    await writeFile(filename, definitions + layout.replace('ref: panel', 'ref: missing'))
+    await writeFile(filename, definitions + layout.replace('ref = "panel"', 'ref = "missing"'))
     expect(await api.definitions.reload.mutate()).toMatchObject({ ok: false, errors: [{ code: 'reference' }] })
     expect(await api.definitions.list.query()).toEqual(snapshot)
     expect(await api.commands.list.query()).toMatchObject([{ ...run, status: 'running' }])
@@ -360,11 +370,11 @@ test('a broken fragment reload retains the resolved snapshot and active run', ()
 
 test('failed reload preserves launches, edits invalidate submissions and removal retains running commands', () =>
   withDefinitions(async (api, directory, root) => {
-    const filename = root + '/commands.yaml'
+    const filename = root + '/commands.toml'
     const snapshot = await api.definitions.list.query()
     const definition = { directory, projectId: 'site', fileId: 'tasks', commandId: 'wait' }
     const request = { definition, revision: snapshot.revision, inputs: {} }
-    await writeFile(filename, 'version: 2')
+    await writeFile(filename, 'version = 2')
     expect(await api.definitions.reload.mutate()).toMatchObject({ ok: false, errors: expect.any(Array) })
     expect(await api.definitions.list.query()).toEqual(snapshot)
     expect(await api.commands.list.query()).toEqual([])
@@ -393,7 +403,7 @@ test('privilege flags are definition-only and the legacy sudo string is rejected
     for (const flags of [{ sudo: 'askpass' }, { sudo: true }, { root: true }]) {
       await expect(api.commands.start.mutate({ executable: 'true', ...flags })).rejects.toMatchObject({ data: { code: 'BAD_REQUEST' } })
     }
-    await writeFile(root + '/commands.yaml', definitions.replace('  literal:', '  literal:\n    sudo: askpass'))
+    await writeFile(root + '/commands.toml', definitions.replace('[commands.literal]', '[commands.literal]\nsudo = "askpass"'))
     expect(await api.definitions.reload.mutate()).toMatchObject({ ok: false })
     expect(await api.commands.list.query()).toEqual([])
   }))
@@ -403,7 +413,7 @@ test('definition askpass failure blocks the target even when it has its own PATH
     const original = process.env.PATH
     try {
       await writeFile(root + '/sudo', '#!/bin/sh\necho controlled-auth; exit 1', { mode: 0o700 })
-      await writeFile(root + '/commands.yaml', definitions.replace('  literal:', '  literal:\n    sudo: true'))
+      await writeFile(root + '/commands.toml', definitions.replace('[commands.literal]', '[commands.literal]\nsudo = true'))
       process.env.PATH = root + ':' + original
       const loaded = await api.definitions.reload.mutate()
       if (!loaded.ok) throw new Error('Expected valid definitions')
@@ -424,23 +434,28 @@ test('layout-only files resolve siblings independently against each listed snaps
   withDefinitions(async (api, directory) => {
     const board = directory + '/projects/board'
     await mkdir(board)
-    const options = [
-      { commandId: 'local' },
-      { fileId: 'tools', commandId: 'check' },
-      { projectId: 'absent', fileId: 'tasks', commandId: 'shell' },
-      { projectId: 'site', fileId: 'tasks', commandId: 'constructor' },
-      { projectId: 'site', fileId: 'tasks', commandId: 'shell' },
-    ]
-    await writeFile(board + '/commands.yaml', JSON.stringify({
-      version: 1, id: 'monitor',
-      layout: {
-        type: 'stack', id: 'root', options: { direction: 'vertical' },
-        items: options.map((_, i) => ({ size: '1fr', content: { ref: 'view-' + i } })),
-        fragments: Object.fromEntries(options.map((options, i) => [
-          'view-' + i, { type: 'viewer', kind: 'command', options },
-        ])),
-      },
-    }))
+    await writeFile(board + '/commands.toml', `version = 1
+id = "monitor"
+
+[layout]
+type = "stack"
+id = "root"
+options.direction = "vertical"
+items = [
+  { size = "1fr", content.ref = "view-0" },
+  { size = "1fr", content.ref = "view-1" },
+  { size = "1fr", content.ref = "view-2" },
+  { size = "1fr", content.ref = "view-3" },
+  { size = "1fr", content.ref = "view-4" },
+]
+
+[layout.fragments]
+view-0 = { type = "viewer", kind = "command", options.commandId = "local" }
+view-1 = { type = "viewer", kind = "command", options = { fileId = "tools", commandId = "check" } }
+view-2 = { type = "viewer", kind = "command", options = { projectId = "absent", fileId = "tasks", commandId = "shell" } }
+view-3 = { type = "viewer", kind = "command", options = { projectId = "site", fileId = "tasks", commandId = "constructor" } }
+view-4 = { type = "viewer", kind = "command", options = { projectId = "site", fileId = "tasks", commandId = "shell" } }
+`)
     async function reload() {
       expect(await api.definitions.reload.mutate()).toMatchObject({ ok: true })
       const snapshot = await api.definitions.list.query()
@@ -462,7 +477,7 @@ test('layout-only files resolve siblings independently against each listed snaps
       undefined, undefined, undefined, undefined, 'shell',
     ])
     expect(first.viewers[0].definition).toEqual({ directory, projectId: 'board', fileId: 'monitor', commandId: 'local' })
-    await writeFile(board + '/extra.commands.yaml', 'version: 1\nid: tools\ncommands: {check: {run: {shell: echo}}}')
+    await writeFile(board + '/extra.commands.toml', 'version = 1\nid = "tools"\ncommands.check.run.shell = "echo"')
     const { viewers, revision } = await reload()
     expect(viewers[1].definition).toEqual({ directory, projectId: 'board', fileId: 'tools', commandId: 'check' })
     expect(viewers[1].target?.command.title).toBe('check')

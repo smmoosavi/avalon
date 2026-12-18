@@ -22,7 +22,7 @@ const viewer = (id: string, commandId: string) => ({
 
 function file(document: Omit<DiscoveredFile['document'], 'version' | 'title'> & { title?: string }): DiscoveredFile {
   return {
-    filename: document.id + '.commands.yaml',
+    filename: document.id + '.commands.toml',
     document: { version: 1, title: document.id, ...document },
     paths: { cwd: '/work', commands: {} },
   }
@@ -289,11 +289,11 @@ export const FailedReload: StoryObj = {
     const json = await canvas.findByLabelText('JSON viewer')
     const previous = read(json)
     definitions.reload.mockResolvedValueOnce({ ok: false, errors: [{
-      code: 'schema', filename: 'commands.yaml', line: 7, column: 3, path: ['layout', 'id'], message: 'Invalid ID',
+      code: 'schema', filename: 'commands.toml', line: 7, column: 3, path: ['layout', 'id'], message: 'Invalid ID',
     }] })
     const button = canvas.getByRole('button', { name: 'Reload' })
     await userEvent.click(button)
-    await expect(await canvas.findByRole('alert')).toHaveTextContent('commands.yaml:7:3 — layout.id — Invalid ID')
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('commands.toml:7:3 — layout.id — Invalid ID')
     await expect(read(json)).toEqual(previous)
     await expect(definitions.list).toHaveBeenCalledTimes(1)
     definitions.list.mockRejectedValueOnce(new Error('Connection lost'))

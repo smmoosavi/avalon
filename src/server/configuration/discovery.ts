@@ -73,7 +73,7 @@ export async function discoverConfiguration(
     if (!selection.explicit && missing(error)) return { ok: true, value: { directory, projects: [] } }
     return { ok: false, errors: [io(directory, error)] }
   }
-  const configFilename = join(directory, 'config.yaml')
+  const configFilename = join(directory, 'config.toml')
   const config = await readDocument(configFilename, parseConfig, true)
   if (!config.ok) return config
   const roots = new Map<string, string>()
@@ -109,7 +109,7 @@ export async function discoverConfiguration(
       const entries = await readdir(root, { withFileTypes: true })
       const ids = new Map<string, string>()
       for (const entry of entries.sort((a, b) => compare(a.name, b.name))) {
-        if (entry.name !== 'commands.yaml' && !entry.name.endsWith('.commands.yaml')) continue
+        if (entry.name !== 'commands.toml' && !entry.name.endsWith('.commands.toml')) continue
         if (entry.isDirectory()) continue
         const filename = join(root, entry.name)
         const result = await readDocument(filename, parseCommandFile)

@@ -12,14 +12,11 @@ afterEach(async () => { await rm(root, { recursive: true, force: true }) })
 test('missing launch paths load successfully and are checked afresh on manual launch', async () => {
   const directory = join(root, 'projects/site')
   await mkdir(directory, { recursive: true })
-  await writeFile(join(directory, 'commands.yaml'), `version: 1
-id: site
-cwd: ../../source
-commands:
-  serve:
-    run: { script: serve.sh, interpreter: ./interpreter }
-  build:
-    run: { executable: build }
+  await writeFile(join(directory, 'commands.toml'), `version = 1
+id = "site"
+cwd = "../../source"
+commands.serve.run = { script = "serve.sh", interpreter = "./interpreter" }
+commands.build.run.executable = "build"
 `)
   const result = await discoverConfiguration({ directory: root, explicit: true })
   if (!result.ok) throw new Error(JSON.stringify(result.errors))

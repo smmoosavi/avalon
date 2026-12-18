@@ -26,7 +26,7 @@ try {
   }
   const xdg = join(directory, 'xdg')
   await mkdir(join(xdg, 'avalon'), { recursive: true })
-  await writeFile(join(xdg, 'avalon/config.yaml'), 'version: invalid')
+  await writeFile(join(xdg, 'avalon/config.toml'), 'version = "invalid"')
   const selected = join(directory, 'selected')
   await mkdir(selected)
   const help = spawnSync(artifact, ['--help'], {
@@ -38,15 +38,15 @@ try {
     cwd: directory, encoding: 'utf8', env: { ...process.env, XDG_CONFIG_HOME: xdg, PORT: 'invalid' }, timeout: 3000,
   })
   if (reported.status !== 0 || reported.stdout !== buildVersion() + '\n' || reported.stderr) throw new Error('CLI version failed')
-  for (const args of [[], ['--config-dir', 'missing'], ['--config-dir', join(xdg, 'avalon/config.yaml')]]) {
+  for (const args of [[], ['--config-dir', 'missing'], ['--config-dir', join(xdg, 'avalon/config.toml')]]) {
     const result = spawnSync(artifact, ['--port', '0', ...args], {
       cwd: directory, encoding: 'utf8', env: { ...process.env, XDG_CONFIG_HOME: xdg }, timeout: 3000,
     })
     if (result.error || result.status !== 1 || result.stdout || !result.stderr.startsWith('Error: ') ||
-        !result.stderr.includes(args.length ? args[1]! : 'config.yaml')) throw new Error('Startup configuration selection failed')
+        !result.stderr.includes(args.length ? args[1]! : 'config.toml')) throw new Error('Startup configuration selection failed')
   }
   await mkdir(join(selected, 'projects/smoke'), { recursive: true })
-  await writeFile(join(selected, 'projects/smoke/commands.yaml'), 'version: 1\nid: smoke\ncommands:\n  never:\n    run:\n      shell: touch discovery-executed\n')
+  await writeFile(join(selected, 'projects/smoke/commands.toml'), 'version = 1\nid = "smoke"\ncommands.never.run.shell = "touch discovery-executed"\n')
   const child = Bun.spawn([artifact, '--port', '0', '--config-dir', './selected'], {
     cwd: directory,
     env: { ...process.env, PORT: 'invalid-to-check-cli-precedence', XDG_CONFIG_HOME: xdg },

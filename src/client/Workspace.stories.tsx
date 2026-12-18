@@ -14,7 +14,7 @@ type Scenario = 'development' | 'release' | 'empty' | 'broken' | 'locked'
 const directory = '/workspace/atlas'
 
 function file(id: string, title: string, commands: object, layout?: object): DiscoveredFile {
-  const filename = id + '.commands.yaml'
+  const filename = id + '.commands.toml'
   const result = validateCommandFile({ version: 1, id, title, commands, ...(layout && { layout }) }, filename)
   if (!result.ok) throw new Error(JSON.stringify(result.errors))
   return { filename, document: result.value, paths: { cwd: directory, commands: {} } }
@@ -119,7 +119,7 @@ function createWorkspace(scenario: Scenario): Api {
   return {
     definitions: {
       async list() {
-        if (scenario === 'broken' && revision === 1) throw new Error('platform/release.commands.yaml:18:9 — layout.items.1.size — Expected px, % or fr.')
+        if (scenario === 'broken' && revision === 1) throw new Error('platform/release.commands.toml:18:9 — layout.items.1.size — Expected px, % or fr.')
         return workspace(scenario, revisionId())
       },
       async reload() { revision++; return { ok: true, revision: revisionId() } },

@@ -41,10 +41,10 @@ merging. Keep the fixture and guide checks enabled.
   reload. Enforce 1 MiB before parsing, then reject unsupported values and
   enforce 64 levels and 20,000 values before schema validation. Retain the
   resolved layout limits and filename and field-path diagnostics.
-- [ ] Discover only `config.toml`, `commands.toml` and `*.commands.toml`.
+- [x] Discover only `config.toml`, `commands.toml` and `*.commands.toml`.
   Preserve optional app configuration, local and external projects, file
   order, path resolution and embedded IDs. Verify YAML files are ignored.
-- [ ] Port parser, discovery, reload, API and smoke test inputs to TOML.
+- [x] Port parser, discovery, reload, API and smoke test inputs to TOML.
   Verify fragments use the same resolver and a failed reload retains the
   active snapshot. Remove YAML-specific code, tests and the direct dependency.
   Update the pnpm lockfile. Leave repository fixtures and guides to phases 3–4.
