@@ -12,6 +12,14 @@ test('the example dashboard resolves local and external commands', async () => {
   expect(projects.find(project => project.id === 'tools')?.layouts[0].viewers).toMatchObject([
     { definition: { projectId: 'tools', commandId: 'status' }, command: expect.any(Object) },
     { definition: { projectId: 'tools', commandId: 'heartbeat' }, command: expect.any(Object) },
+    {
+      definition: { projectId: 'tools', commandId: 'root-check' },
+      command: { sudo: true, run: { executable: './scripts/check-root-access' } },
+    },
+    {
+      definition: { projectId: 'tools', commandId: 'polkit-check' },
+      command: { root: true, run: { executable: 'id', args: ['-u'] } },
+    },
   ])
 
   const { layout, viewers } = projects.find(project => project.id === 'local')!.layouts[0]

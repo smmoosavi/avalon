@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+echo "Current UID: $(id -u)"
+uid=$(sudo -n id -u)
+echo "UID via sudo: $uid"
+test "$uid" = 0

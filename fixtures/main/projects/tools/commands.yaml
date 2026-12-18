@@ -20,6 +20,19 @@ commands:
           sleep 3 || exit 1
         done
 
+  root-check:
+    title: Check sudo access
+    sudo: true
+    run:
+      executable: ./scripts/check-root-access
+
+  polkit-check:
+    title: Check root access
+    root: true
+    run:
+      executable: id
+      args: [-u]
+
 layout:
   type: stack
   id: tools
@@ -37,3 +50,15 @@ layout:
         id: heartbeat-viewer
         kind: command
         options: { commandId: heartbeat }
+    - size: 1fr
+      content:
+        type: viewer
+        id: root-check-viewer
+        kind: command
+        options: { commandId: root-check }
+    - size: 1fr
+      content:
+        type: viewer
+        id: polkit-check-viewer
+        kind: command
+        options: { commandId: polkit-check }

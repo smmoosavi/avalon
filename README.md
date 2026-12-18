@@ -22,6 +22,8 @@ Open the token URL printed in the terminal (`http://127.0.0.1:5173/#token=…`).
 
 To preview the example dashboard, run `pnpm dev --config-dir fixtures/main` from the repository root. The **Greetings** layout shows the local and external greeting commands side by side. Use the vertical tabs below them to switch between a vertical stack, a horizontal stack, and a 2×2 grid.
 
+The supported desktop for privileged commands is Ubuntu with GNOME. Start the backend in your desktop session. In **tools**, [Check sudo access](docs/command-file-schema.md#sudo-and-execution) uses Zenity by default and accepts a custom `SUDO_ASKPASS` helper. [Check root access](docs/command-file-schema.md#running-as-root) runs `id -u` as root through Polkit.
+
 The browser uses `/api/trpc`; Vite proxies `/api` to Bun during development. Set `PORT` to change the backend port for both the server and proxy:
 
 ```sh
