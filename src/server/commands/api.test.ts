@@ -331,6 +331,33 @@ test('definition launches preserve whole inputs, script bases and shell env with
     expect(await api.definitions.list.query()).toEqual(snapshot)
   }))
 
+test('a broken fragment reload retains the resolved snapshot and active run', () =>
+  withDefinitions(async (api, directory, root) => {
+    const filename = root + '/commands.yaml'
+    const layout = `layout:
+  id: root
+  type: stack
+  options: { direction: horizontal }
+  items: [{ size: 1fr, content: { ref: panel } }]
+  fragments:
+    panel: { type: viewer, kind: command, options: { commandId: wait } }
+`
+    await writeFile(filename, definitions + layout)
+    expect(await api.definitions.reload.mutate()).toMatchObject({ ok: true })
+    const snapshot = await api.definitions.list.query()
+    const resolved = snapshot.projects[0].files[0].document.layout
+    expect(resolved).toMatchObject({ items: [{ content: { id: 'panel', type: 'viewer' } }] })
+    expect(resolved).not.toHaveProperty('fragments')
+    const definition = { directory, projectId: 'site', fileId: 'tasks', commandId: 'wait' }
+    const run = await api.definitions.launch.mutate({ definition, revision: snapshot.revision, inputs: {} })
+    await writeFile(filename, definitions + layout.replace('ref: panel', 'ref: missing'))
+    expect(await api.definitions.reload.mutate()).toMatchObject({ ok: false, errors: [{ code: 'reference' }] })
+    expect(await api.definitions.list.query()).toEqual(snapshot)
+    expect(await api.commands.list.query()).toMatchObject([{ ...run, status: 'running' }])
+    await api.commands.write.mutate({ ...run, data: '\n' })
+    expect(decode(await output(api, run.id))).toContain('finished')
+  }))
+
 test('failed reload preserves launches, edits invalidate submissions and removal retains running commands', () =>
   withDefinitions(async (api, directory, root) => {
     const filename = root + '/commands.yaml'
@@ -408,9 +435,10 @@ test('layout-only files resolve siblings independently against each listed snaps
       version: 1, id: 'monitor',
       layout: {
         type: 'stack', id: 'root', options: { direction: 'vertical' },
-        items: options.map((options, i) => ({
-          size: '1fr', content: { type: 'viewer', id: 'view-' + i, kind: 'command', options },
-        })),
+        items: options.map((_, i) => ({ size: '1fr', content: { ref: 'view-' + i } })),
+        fragments: Object.fromEntries(options.map((options, i) => [
+          'view-' + i, { type: 'viewer', kind: 'command', options },
+        ])),
       },
     }))
     async function reload() {
