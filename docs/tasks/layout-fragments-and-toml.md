@@ -33,7 +33,7 @@ merging. Keep the fixture and guide checks enabled.
 
 ## Phase 2 — Switch parsing and discovery to TOML
 
-- [ ] Characterize Bun TOML parsing on the minimum supported Bun version.
+- [x] Characterize Bun TOML parsing on the minimum supported Bun version.
   Cover multiline inline tables, trailing commas, dotted keys, command order,
   literal scripts, mixed argument arrays, invalid redefinitions, dates,
   times, non-finite numbers and available error locations.
