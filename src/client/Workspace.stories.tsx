@@ -311,3 +311,29 @@ export const ThemeModes: StoryObj = {
     await scheme('dark')
   },
 }
+
+export const DarkWorkspace: StoryObj = {
+  render: show('development'),
+  play: async ({ canvas, userEvent }) => {
+    const logs = await canvas.findByRole('tab', { name: 'Gateway logs' })
+    await userEvent.click(logs)
+    const panel = canvas.getByRole('tabpanel', { name: 'Gateway logs' })
+    const output = await within(panel).findByRole('region')
+    await waitFor(() => expect(output).toHaveTextContent('Listening on :4100'))
+
+    const theme = canvas.getByRole('button', { name: 'Theme: Auto' })
+    const width = theme.getBoundingClientRect().width
+    await userEvent.click(theme)
+    const lightSurface = getComputedStyle(logs).backgroundColor
+    const lightTerminal = getComputedStyle(output).backgroundColor
+    await userEvent.keyboard('{Enter}')
+    await expect(theme).toHaveAccessibleName('Theme: Dark')
+    await expect(theme).toHaveFocus()
+    await expect(theme.getBoundingClientRect().width).toBe(width)
+    await expect(logs).toHaveAttribute('aria-selected', 'true')
+    await expect(getComputedStyle(logs).backgroundColor).not.toBe(lightSurface)
+    await expect(getComputedStyle(output).backgroundColor).not.toBe(lightTerminal)
+    await expect(output).toBeVisible()
+    await expect(output).toHaveTextContent('Listening on :4100')
+  },
+}

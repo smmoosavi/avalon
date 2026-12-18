@@ -4,6 +4,7 @@ import { LiveTerminal } from '../../shared/live-terminal'
 import type { Run } from '../ApiProvider'
 import { useRuns } from './RunData'
 import { runFailed, runStatus } from './runStatus'
+import { statusColor } from './statusColor'
 import type { StopForRun } from './useCommandActions'
 
 export function RunHistoryPanel({ run, number, stopFor, title }: { title?: string; run: Run; number: number; stopFor: StopForRun }) {
@@ -21,7 +22,7 @@ export function RunHistoryPanel({ run, number, stopFor, title }: { title?: strin
           </Typography>}
         </Box>}
         <Typography component="span" ref={status} tabIndex={-1} variant="subtitle2" role="status"
-          sx={{ color: runFailed(run) ? 'error.dark' : 'text.primary', fontWeight: 650, overflowWrap: 'anywhere' }}>Run {number} · {runStatus(run)}</Typography>
+          sx={{ color: runFailed(run) ? statusColor('error') : 'text.primary', fontWeight: 650, overflowWrap: 'anywhere' }}>Run {number} · {runStatus(run)}</Typography>
       </Stack>
       <Button size="small" variant="outlined" color="error" disabled={!canStop} onClick={() => {
         // Keep keyboard focus in the dialog when Stop becomes disabled.

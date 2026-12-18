@@ -4,6 +4,7 @@ import { Alert, Box, Button, Stack, Typography } from '@mui/material'
 import { LiveTerminalViewer, useLiveTerminalWire } from '../../shared/live-terminal'
 import type { Run } from '../ApiProvider'
 import { runFailed, runStatus } from './runStatus'
+import { statusColor } from './statusColor'
 
 export function CommandPanel({ identity, title, requiresInputs, latest, history, canRun, canStop,
   launchError, stopError }: {
@@ -40,7 +41,7 @@ export function CommandPanel({ identity, title, requiresInputs, latest, history,
       }}>{title}</Typography>
       <Typography variant="caption" role="status" sx={{
         overflowWrap: 'anywhere', borderRadius: 1, px: 0.75, py: 0.25, fontWeight: 600, lineHeight: 1.45,
-        color: latest ? tone + '.dark' : 'text.secondary',
+        color: latest ? statusColor(tone) : 'text.secondary',
         backgroundColor: theme => latest ? theme.alpha(theme.palette[tone].main, 0.09) : theme.palette.action.hover,
       }}>
         {completion && latest?.status === 'exited' ? <>

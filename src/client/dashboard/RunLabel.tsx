@@ -2,6 +2,7 @@ import { Box, Typography } from '@mui/material'
 import type { Run } from '../ApiProvider'
 import { CommandLabel } from './CommandLabel'
 import { runFailed, runStatus } from './runStatus'
+import { statusColor } from './statusColor'
 
 export function RunLabel({ run, number, title, identity }: {
   run: Run
@@ -19,7 +20,7 @@ export function RunLabel({ run, number, title, identity }: {
     }}>
       <Typography component="span" variant="caption" sx={{
         display: 'block', fontWeight: 600,
-        color: runFailed(run) ? 'error.dark' : run.status === 'running' ? 'success.dark' : 'text.secondary',
+        color: runFailed(run) ? statusColor('error') : run.status === 'running' ? statusColor('success') : 'text.secondary',
       }}>
         {run.status === 'failed' ? 'Failed' : runStatus(run)}
       </Typography>

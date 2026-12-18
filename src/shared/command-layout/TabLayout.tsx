@@ -1,5 +1,5 @@
 import { useWire, useWireValue } from '@forminator/react-wire';
-import { Box, Tab, Tabs } from '@mui/material';
+import { Box, Tab, Tabs, useTheme } from '@mui/material';
 import { useEffect, useId, type ReactNode } from 'react';
 
 import { bounded } from './LayoutRuntime';
@@ -11,6 +11,7 @@ export function TabLayout<T extends { id: string; label: ReactNode }>({ items, o
   stackOnMobile?: boolean;
   renderPanel(item: T, active: boolean): ReactNode;
 }) {
+  const theme = useTheme();
   const selection$ = useWire<string | null>(null, null);
   const selectedId = useWireValue(selection$);
   const selected = items.find((item) => item.id === selectedId)?.id ?? items[0]?.id;
@@ -29,16 +30,23 @@ export function TabLayout<T extends { id: string; label: ReactNode }>({ items, o
           width: stacked ? { xs: '100%', sm: '32%' } : undefined,
           maxWidth: vertical ? (stacked ? { xs: '100%', sm: '40%' } : '40%') : '100%',
           maxHeight: stacked ? { xs: '34%', sm: '100%' } : '100%',
-          boxShadow: 'inset 0 -1px #d8e1ec',
+          boxShadow: theme => 'inset 0 -1px ' + theme.palette.divider,
+          ...(stacked && { '& .MuiTabs-scrollButtons': { height: 26, bgcolor: theme.palette.mode === 'dark' ? 'background.paper' : '#eaf0f8' } }),
           ...(vertical && { '& .MuiTabs-indicator': { left: 0 } }),
-          ...(stacked && { '& .MuiTabs-scrollButtons': { height: 26, bgcolor: '#eaf0f8' } }),
+          ...theme.applyStyles('dark', {
+            bgcolor: 'background.default',
+          }),
         }}>
         {items.map((item) => (
           <Tab key={item.id} value={item.id} label={item.label} wrapped={vertical}
             sx={{
               minWidth: 0, minHeight: 40, px: 1.5, py: 1, fontSize: '0.875rem', lineHeight: 1.4,
               ...(vertical && { maxWidth: '100%', width: '100%', overflowWrap: 'anywhere' }),
-              '&.Mui-selected': { bgcolor: '#e2edff', color: 'primary.dark' },
+              '&.Mui-selected': {
+                bgcolor: '#e2edff', color: 'primary.dark',
+                ...theme.applyStyles('dark', { bgcolor: 'action.selected', color: 'primary.light' }),
+              },
+              '&:hover:not(.Mui-selected)': { bgcolor: 'action.hover' },
               '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -3 },
             }}
             id={`${prefix}-tab-${encodeURIComponent(item.id)}`}

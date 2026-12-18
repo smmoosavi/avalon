@@ -1,14 +1,40 @@
-import { Button } from '@mui/material'
+import { Button, SvgIcon } from '@mui/material'
 import { useThemeMode } from '../AppThemeProvider'
 
-const labels = { light: 'Light', dark: 'Dark', auto: 'Auto' }
-const nextMode = { light: 'dark', dark: 'auto', auto: 'light' } as const
+const modes = {
+  light: {
+    label: 'Light', next: 'dark',
+    icon: <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+    </>,
+  },
+  dark: {
+    label: 'Dark', next: 'auto',
+    icon: <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />,
+  },
+  auto: {
+    label: 'Auto', next: 'light',
+    icon: <>
+      <rect x="2" y="4" width="20" height="13" rx="2" />
+      <path d="M12 17v3m-4 0h8" />
+    </>,
+  },
+} as const
 
 export function ThemeButton() {
   const { mode, setMode } = useThemeMode()
-  const next = nextMode[mode]
-  return <Button size="small" title={`Switch to ${labels[next]}`} sx={{ minWidth: 108 }}
-    onClick={() => setMode(next)}>
-    Theme: {labels[mode]}
+  const { label, next, icon } = modes[mode]
+  return <Button title={`Switch to ${modes[next].label} theme`} aria-label={`Theme: ${label}`}
+    onClick={() => setMode(next)}
+    startIcon={<SvgIcon sx={{ fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
+      {icon}
+    </SvgIcon>}
+    sx={{
+      ml: 'auto', width: 100, justifyContent: 'flex-start', pl: 2, color: 'text.primary', bgcolor: 'background.paper', borderColor: 'divider',
+      '& .MuiButton-startIcon': { color: 'primary.main', ml: 0 },
+      '&:hover': { bgcolor: 'action.hover', borderColor: 'primary.main' },
+    }}>
+    {label}
   </Button>
 }

@@ -5,6 +5,7 @@ import { RunHistoryPanel } from './RunHistoryPanel'
 import { RunLabel } from './RunLabel'
 import { RunningIndicator } from './RunningIndicator'
 import { runFailed, runStatus } from './runStatus'
+import { statusColor } from './statusColor'
 import type { StopForRun } from './useCommandActions'
 
 export function RunHistoryTabs({ runs, stopFor, targetFor }: {
@@ -18,7 +19,7 @@ export function RunHistoryTabs({ runs, stopFor, targetFor }: {
       id: run.id, run, title: target?.title,
       number: index + 1,
       label: target ? <RunLabel run={run} number={index + 1} {...target} /> : <Box component="span" sx={{ textAlign: 'left', width: '100%', fontWeight: 600, textTransform: 'none' }}>
-        <Box component="span" sx={{ display: 'block', color: runFailed(run) ? 'error.dark' : 'inherit' }}>
+        <Box component="span" sx={{ display: 'block', color: runFailed(run) ? statusColor('error') : 'inherit' }}>
           <RunningIndicator running={run.status === 'running'} />
           Run {index + 1} · {runStatus(run)}
         </Box>

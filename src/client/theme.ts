@@ -18,6 +18,7 @@ const defaults: ThemeOptions = {
       styleOverrides: {
         paper: ({ theme }) => ({
           borderRadius: 12,
+          ...theme.applyStyles('dark', { backgroundImage: 'none', outline: '1px solid ' + theme.palette.divider }),
           [theme.breakpoints.down('sm')]: { margin: 10, width: 'calc(100% - 20px)', maxHeight: 'calc(100% - 20px)' },
         }),
       },
@@ -51,5 +52,20 @@ export const theme = createTheme({
 
 export const darkTheme = createTheme({
   ...defaults,
-  palette: { mode: 'dark', background: { default: '#121212', paper: '#1e1e1e' } },
+  palette: {
+    mode: 'dark',
+    background: { default: '#0c131e', paper: '#162131' },
+    text: { primary: '#e8eff9', secondary: '#aabbd1' },
+    divider: '#304258',
+    primary: { main: '#89baff', light: '#b5d5ff', dark: '#699fea', contrastText: '#081a30' },
+    success: { main: '#63d6ac', light: '#83e7c4' },
+    error: { main: '#ff909b', light: '#ffa8b1' },
+    warning: { main: '#ffca76', light: '#ffda99' },
+    action: {
+      hover: 'rgba(147, 191, 255, 0.08)',
+      selected: 'rgba(113, 172, 255, 0.17)',
+      disabled: '#8193ab',
+      disabledBackground: '#263447',
+    },
+  },
 })

@@ -2,7 +2,7 @@
 
 <!-- Keep setup and current usage accurate. Mention temporary UI only when it changes what users can do. -->
 
-A small command runner with a React frontend and authenticated Bun backend. The dashboard groups titled command layouts by project. Select a project heading to collapse or expand its layouts. Click **Theme** to cycle through **Light**, **Dark**, and **Auto**. Auto follows your system appearance by default. The browser remembers your choice when local storage is available. After editing configuration files, click **Reload**. If the configuration is invalid, the page shows diagnostics and keeps the last valid data visible. If the server rejects your access token, the dashboard is hidden. Open the latest URL printed in the terminal to reconnect.
+A small command runner with a React frontend and authenticated Bun backend. The dashboard groups titled command layouts by project. Select a project heading to collapse or expand its layouts. The theme button shows the current mode. Click it to cycle through **Light**, **Dark**, and **Auto**. Auto follows your system appearance by default. The browser remembers your choice when local storage is available. After editing configuration files, click **Reload**. If the configuration is invalid, the page shows diagnostics and keeps the last valid data visible. If the server rejects your access token, the dashboard is hidden. Open the latest URL printed in the terminal to reconnect.
 
 ## Requirements
 
