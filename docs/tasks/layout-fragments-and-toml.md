@@ -62,14 +62,14 @@ merging. Keep the fixture and guide checks enabled.
 
 ## Phase 4 — Publish the final configuration examples
 
-- [ ] Update the [quickstart](../../README.md), [configuration guide](../configuration-files.md),
+- [x] Update the [quickstart](../../README.md), [configuration guide](../configuration-files.md),
   [command schema](../command-file-schema.md) and [module README](../../src/shared/command-configuration/README.md)
   for TOML discovery, syntax, validation limits and diagnostic precision.
-- [ ] Document inline layouts, fragment identity, reachable single use,
+- [x] Document inline layouts, fragment identity, reachable single use,
   unused alternatives and the different outcomes for missing fragments
   and missing commands. Include a complete runnable example.
-- [ ] Verify the quickstart and complete guide examples with the production
+- [x] Verify the quickstart and complete guide examples with the production
   parser. Check links and remaining YAML references in current instructions.
   Retain intentional format comparisons and historical task records.
-- [ ] Run `pnpm check`, `pnpm test:storybook` and `git diff --check`.
+- [x] Run `pnpm check`, `pnpm test:storybook` and `git diff --check`.
   Confirm the fixture and documentation tests pass together.
