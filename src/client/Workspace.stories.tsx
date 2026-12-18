@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 import type { DiscoveredFile, DefinitionIdentity } from '../shared/command-configuration'
 import { validateCommandFile } from '../shared/command-configuration/validation'
 import type { CommandEventPayload } from '../server/commands/output-store'
 import { AccessControl } from './AccessControl'
 import { ApiProvider, type Api, type Run } from './ApiProvider'
+import { AppThemeProvider } from './AppThemeProvider'
 import App from './App'
 import type { Snapshot } from './dashboard/model'
 
@@ -146,20 +147,23 @@ function createWorkspace(scenario: Scenario): Api {
   }
 }
 
-// The preview decorator supplies the same theme and CssBaseline as AppProviders.
 // Keep api.ts (session storage, real transport) out of the story import graph.
-function MockAppProviders({ scenario, children }: { scenario: Scenario; children: ReactNode }) {
+function MockAppProviders({ scenario, children, storageKey = null }: {
+  scenario: Scenario; children: ReactNode; storageKey?: string | null
+}) {
   const [api] = useState(() => createWorkspace(scenario))
-  return <AccessControl initial={scenario === 'locked' ? 'missing' : 'present'}>
-    <ApiProvider api={api}>{children}</ApiProvider>
-  </AccessControl>
+  return <AppThemeProvider storageKey={storageKey}>
+    <AccessControl initial={scenario === 'locked' ? 'missing' : 'present'}>
+      <ApiProvider api={api}>{children}</ApiProvider>
+    </AccessControl>
+  </AppThemeProvider>
 }
 
 function show(scenario: Scenario) {
   return () => <MockAppProviders key={scenario} scenario={scenario}><App /></MockAppProviders>
 }
 
-export default { title: 'App/Workspace', parameters: { layout: 'fullscreen' } } satisfies Meta
+export default { title: 'App/Workspace', parameters: { layout: 'fullscreen', appTheme: true } } satisfies Meta
 
 export const Development: StoryObj = { render: show('development') }
 export const Release: StoryObj = { render: show('release') }
@@ -233,7 +237,7 @@ export const CommandStates: StoryObj = {
     const page = within(canvasElement.ownerDocument.body)
     const list = within(await page.findByRole('dialog', { name: 'All commands' }))
     const command = (name: RegExp) => list.getByRole('tab', { name })
-    await expect(await list.findByRole('tab', { name: /Gateway API.*Running/ })).toBeVisible()
+    await waitFor(() => expect(command(/Gateway API.*Running/)).toBeVisible())
     await expect(command(/Publish signed.*Not run/)).toBeInTheDocument()
     await expect(command(/Firewall audit.*Success/)).toBeInTheDocument()
     const tests = command(/Checkout integration tests.*Failed/)
@@ -242,5 +246,68 @@ export const CommandStates: StoryObj = {
     await expect(await list.findByRole('tab', { name: /Checkout integration tests.*Running/ })).toBe(tests)
     await expect(tests).toHaveAttribute('aria-selected', 'true')
     await userEvent.keyboard('{Escape}')
+  },
+}
+
+const testKey = 'storybook-workspace-theme'
+const query = '(prefers-color-scheme: dark)'
+
+function ThemeExample() {
+  const [mount, remount] = useState(0)
+  return <>
+    <button onClick={() => remount(mount + 1)}>Remount app</button>
+    <MockAppProviders key={mount} scenario="empty" storageKey={testKey}><App /></MockAppProviders>
+  </>
+}
+
+export const ThemeModes: StoryObj = {
+  render: () => <ThemeExample />,
+  beforeEach: () => {
+    const saved = localStorage.getItem(testKey)
+    localStorage.setItem(testKey, 'invalid')
+    const original = window.matchMedia
+    const media = window.matchMedia('not all')
+    Object.defineProperty(media, 'matches', { value: true, writable: true })
+    window.matchMedia = value => value === query ? media : original.call(window, value)
+    return () => {
+      window.matchMedia = original
+      if (saved === null) localStorage.removeItem(testKey)
+      else localStorage.setItem(testKey, saved)
+    }
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const doc = canvasElement.ownerDocument
+    const media = window.matchMedia(query)
+    function systemDark(matches: boolean) {
+      Object.assign(media, { matches })
+      media.dispatchEvent(new MediaQueryListEvent('change', { matches }))
+    }
+    const scheme = (value: string) => waitFor(() =>
+      expect(getComputedStyle(doc.documentElement).colorScheme).toBe(value))
+    const button = (mode: string) => canvas.findByRole('button', { name: 'Theme: ' + mode })
+
+    await button('Auto')
+    await scheme('dark')
+    systemDark(false)
+    await scheme('light')
+    await userEvent.click(await button('Auto'))
+    await button('Light')
+    await expect(localStorage.getItem(testKey)).toBe('light')
+    systemDark(true)
+    await scheme('light')
+    await userEvent.keyboard('{Enter}')
+    await button('Dark')
+    await expect(localStorage.getItem(testKey)).toBe('dark')
+    systemDark(false)
+    await scheme('dark')
+    await userEvent.click(canvas.getByRole('button', { name: 'Remount app' }))
+    await button('Dark')
+    await scheme('dark')
+    await userEvent.click(await button('Dark'))
+    await button('Auto')
+    await expect(localStorage.getItem(testKey)).toBe('auto')
+    await scheme('light')
+    systemDark(true)
+    await scheme('dark')
   },
 }

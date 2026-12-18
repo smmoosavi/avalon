@@ -2,6 +2,7 @@ import { Alert, Box, Button, Fade, Stack, Typography } from '@mui/material'
 import { useDashboardData } from './DashboardData'
 import { CommandList } from './CommandList'
 import { RunList } from './RunList'
+import { ThemeButton } from './ThemeButton'
 import { ProjectSection } from './ProjectSection'
 import { useRuns } from './RunData'
 
@@ -22,6 +23,7 @@ export function DashboardContent() {
         }} />
         Dashboard
       </Typography>
+      <ThemeButton />
       <Stack direction="row" sx={{
         gap: 1, width: { xs: '100%', sm: 'auto' },
         '& button': { px: 1.5, bgcolor: 'background.paper', flexGrow: { xs: 1, sm: 0 }, borderColor: 'divider' },

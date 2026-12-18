@@ -11,7 +11,7 @@ export function AccessTokenGuard({ children }: { children: ReactNode }) {
   return <Box component="main" sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', p: 3 }}>
     <Stack spacing={1.5} sx={{ alignItems: 'center', textAlign: 'center', maxWidth: 440 }}>
       <img src={terminalKey} alt="" width="144" height="112" />
-      <Typography component="h1" variant="h5" sx={{ fontWeight: 700, color: '#193354', textWrap: 'balance' }}>
+      <Typography component="h1" variant="h5" sx={{ fontWeight: 700, color: theme => theme.palette.mode === 'dark' ? theme.palette.text.primary : '#193354', textWrap: 'balance' }}>
         Connect to Command Center
       </Typography>
       <Typography role="status" color="text.secondary" sx={{ textWrap: 'balance' }}>

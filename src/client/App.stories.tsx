@@ -7,6 +7,7 @@ import { expect, fn, waitFor, within } from 'storybook/test'
 import type { DiscoveredFile } from '../shared/command-configuration'
 import { defer } from '../shared/defer'
 import { JsonViewer } from '../shared/json-viewer'
+import { AppThemeProvider } from './AppThemeProvider'
 import App from './App'
 import { DashboardDataProvider, useDashboardData } from './dashboard/DashboardData'
 import { InvalidTokenError } from './response'
@@ -110,12 +111,14 @@ function CacheProbe() {
 }
 
 function Example({ hasToken = true, inspect = false }: { hasToken?: boolean; inspect?: boolean }) {
-  return <AccessControl initial={hasToken ? 'present' : 'missing'}>
-    <ApiProvider api={{ definitions, commands }}>
-      <CacheProbe />
-      {inspect ? <DashboardDataProvider><ModelInspector /></DashboardDataProvider> : <App />}
-    </ApiProvider>
-  </AccessControl>
+  return <AppThemeProvider storageKey={null}>
+    <AccessControl initial={hasToken ? 'present' : 'missing'}>
+      <ApiProvider api={{ definitions, commands }}>
+        <CacheProbe />
+        {inspect ? <DashboardDataProvider><ModelInspector /></DashboardDataProvider> : <App />}
+      </ApiProvider>
+    </AccessControl>
+  </AppThemeProvider>
 }
 
 function read(viewer: HTMLElement): ReturnType<typeof dashboardModel> {
@@ -124,7 +127,7 @@ function read(viewer: HTMLElement): ReturnType<typeof dashboardModel> {
 
 export default {
   title: 'App/Dashboard',
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'fullscreen', appTheme: true },
   render: () => <Example />,
   beforeEach: () => {
     definitions.list.mockReset().mockResolvedValueOnce(snapshot('first')).mockResolvedValue(snapshot(second))

@@ -2,7 +2,7 @@
 
 <!-- Keep setup and current usage accurate. Mention temporary UI only when it changes what users can do. -->
 
-A small command runner with a React frontend and authenticated Bun backend. The dashboard groups titled command layouts by project. Select a project heading to collapse or expand its layouts. After editing configuration files, click **Reload**. If the configuration is invalid, the page shows diagnostics and keeps the last valid data visible. If the server rejects your access token, the dashboard is hidden. Open the latest URL printed in the terminal to reconnect.
+A small command runner with a React frontend and authenticated Bun backend. The dashboard groups titled command layouts by project. Select a project heading to collapse or expand its layouts. Click **Theme** to cycle through **Light**, **Dark**, and **Auto**. Auto follows your system appearance by default. The browser remembers your choice when local storage is available. After editing configuration files, click **Reload**. If the configuration is invalid, the page shows diagnostics and keeps the last valid data visible. If the server rejects your access token, the dashboard is hidden. Open the latest URL printed in the terminal to reconnect.
 
 ## Requirements
 
@@ -93,7 +93,7 @@ The client imports `AppRouter` only as a TypeScript type. Backend code stays out
 
 TanStack Query manages the active snapshot and reload mutation. Dashboard viewers use react-wire for terminal actions and output. The app injects a small data/source boundary so its Chromium stories do not load browser authentication or contact a real server.
 
-The UI uses Material UI with its default Emotion styling engine. `src/client/AppProviders.tsx` supplies the shared TanStack Query client, MUI `ThemeProvider`, and `CssBaseline` with native light color-scheme support. Customize the default light palette, system font stack, and component defaults in `src/client/theme.ts`; new MUI components beneath the root receive this theme automatically. The dashboard keeps Run and Stop labels stable and guards duplicate requests.
+The UI uses Material UI with its default Emotion styling engine. `src/client/AppProviders.tsx` supplies the shared TanStack Query client, MUI `ThemeProvider`, and `CssBaseline` with native color-scheme support through `AppThemeProvider`. Customize the light and dark palettes, system font stack, and component defaults in `src/client/theme.ts`; new MUI components beneath the root receive this theme automatically. The dashboard keeps Run and Stop labels stable and guards duplicate requests.
 
 ## Verification
 
@@ -116,7 +116,7 @@ Development runs at `http://127.0.0.1:6006` without opening a browser and fails 
 
 Storybook 10.6.9 and `@storybook/react-vite` 10.6.9 provide the CLI and framework. The framework and builder's published Vite peer range includes `^8.0.0`; the framework/renderer accept React and React DOM `^19.0.0` and TypeScript `>=4.9.x`. These ranges cover the existing React 19.3.1, Vite 8.3.8, and TypeScript 7.0.2 without changing their versions. `pnpm-workspace.yaml` permits only esbuild's required install script. The pre-existing `@forminator/react-wire` React 18 peer warning remains unchanged.
 
-`.storybook/main.ts` discovers `src/{client,shared}/**/*.stories.@(ts|tsx)` and reuses the Vite React configuration while removing the app API proxy. `.storybook/preview.tsx` wraps stories in the existing `theme` and MUI `CssBaseline`, isolated in the preview iframe. It does not import the running app, `AppProviders`, app-wide DOM CSS, authentication code, or the API client. Components needing data should use story-local fixtures/providers. Keep stories independent of backend availability and stored tokens.
+`.storybook/main.ts` discovers `src/{client,shared}/**/*.stories.@(ts|tsx)` and reuses the Vite React configuration while removing the app API proxy. `.storybook/preview.tsx` provides the light theme and MUI `CssBaseline` for component stories. Full-app stories supply `AppThemeProvider` with isolated preferences. It does not import the running app, `AppProviders`, app-wide DOM CSS, authentication code, or the API client. Components needing data should use story-local fixtures/providers. Keep stories independent of backend availability and stored tokens.
 
 Shared component stories live alongside their modules in `src/shared`. The Vitest addon supplies browser testing. Stable CSF 3 stories use `Meta`, `StoryObj`, and `satisfies`. Stories and preview are checked by the browser TypeScript project; the main and Vitest configurations are checked by the tooling project with Bun types.
 

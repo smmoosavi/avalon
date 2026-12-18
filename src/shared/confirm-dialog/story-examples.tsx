@@ -1,4 +1,4 @@
-import { theme } from '../../client/theme';
+import { useTheme } from '@mui/material/styles';
 import { Box, Button, Stack, Typography } from '@mui/material';
 import type { StoryObj } from '@storybook/react-vite';
 import { expect, waitFor, within } from 'storybook/test';
@@ -13,6 +13,7 @@ import { useOpenWire } from '../open-wire';
 import { defer } from '../defer';
 
 export function ConfirmExample({ custom = false }: { custom?: boolean }) {
+  const { error } = useTheme().palette;
   const open$ = useOpenWire();
   const open = useWireValue(open$);
   const submit$ = useSubmitWire();
@@ -28,7 +29,7 @@ export function ConfirmExample({ custom = false }: { custom?: boolean }) {
     <OpenSubmitWireLogic noCloseOnSubmitting /><CloseOnSuccess />
     <span>Submission</span><output data-testid="submit-status">{status}</output>
     </Box>
-    <OpenButton>Open confirmation</OpenButton>
+    <OpenButton data-error-bg={error.main} data-error-text={error.contrastText}>Open confirmation</OpenButton>
     </Stack>
     <ConfirmDialog header="Delete item" cancelText={custom ? 'No' : undefined} confirmText={custom ? 'Yes' : undefined}>
       <Stack spacing={3}>
@@ -50,7 +51,7 @@ export const ConfirmCancelAndLifecycle: StoryObj = {
     await userEvent.click(open);
     await waitFor(() => expect(body.getByRole('dialog', { name: 'Delete item' })).toBeVisible());
     await expect(body.getByRole('button', { name: 'Confirm' })).toHaveStyle({
-      backgroundColor: theme.palette.error.main, color: theme.palette.error.contrastText,
+      backgroundColor: open.dataset.errorBg!, color: open.dataset.errorText!,
     });
     await userEvent.click(body.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(body.queryByRole('dialog')).not.toBeInTheDocument());

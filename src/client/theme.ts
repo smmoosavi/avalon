@@ -1,14 +1,6 @@
-import { createTheme } from '@mui/material/styles'
+import { createTheme, type ThemeOptions } from '@mui/material/styles'
 
-export const theme = createTheme({
-  palette: {
-    mode: 'light',
-    primary: { main: '#195cc4' },
-    background: { default: '#f3f6fa' },
-    text: { primary: '#172e4a', secondary: '#50647d' },
-    divider: '#d8e1ec',
-    action: { disabled: '#69798e', disabledBackground: '#edf1f6' },
-  },
+const defaults: ThemeOptions = {
   typography: {
     fontFamily: 'Inter, system-ui, sans-serif',
     button: { textTransform: 'none', fontWeight: 600, fontSize: '0.875rem' },
@@ -35,12 +27,29 @@ export const theme = createTheme({
     MuiButton: {
       defaultProps: { variant: 'outlined', disableElevation: true, disableFocusRipple: true },
       styleOverrides: {
-        root: ({ ownerState }) => ({
+        root: ({ ownerState, theme }) => ({
           ...(!ownerState.fullWidth && { width: 'fit-content' }),
           whiteSpace: 'nowrap',
-          '&.Mui-focusVisible': { outline: '2px solid #195cc4', outlineOffset: 2 },
+          '&.Mui-focusVisible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: 2 },
         }),
       },
     },
   },
+}
+
+export const theme = createTheme({
+  ...defaults,
+  palette: {
+    mode: 'light',
+    primary: { main: '#195cc4' },
+    background: { default: '#f3f6fa' },
+    text: { primary: '#172e4a', secondary: '#50647d' },
+    divider: '#d8e1ec',
+    action: { disabled: '#69798e', disabledBackground: '#edf1f6' },
+  },
+})
+
+export const darkTheme = createTheme({
+  ...defaults,
+  palette: { mode: 'dark', background: { default: '#121212', paper: '#1e1e1e' } },
 })

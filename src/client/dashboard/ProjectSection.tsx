@@ -28,7 +28,7 @@ export function ProjectSection({ project }: { project: Project }) {
       <Paper key={item.owner.fileId} component="article" variant="outlined" sx={{ overflow: 'hidden', borderRadius: 2, boxShadow: '0 2px 6px #19335408' }}>
         <Typography component="h3" variant="subtitle1" sx={{
           px: 1.5, py: 0.75, fontWeight: 650, overflowWrap: 'anywhere',
-          bgcolor: '#eaf0f8', borderBottom: 1, borderColor: 'divider',
+          bgcolor: theme => theme.palette.mode === 'dark' ? theme.palette.action.hover : '#eaf0f8', borderBottom: 1, borderColor: 'divider',
         }}>
           {item.title}
         </Typography>

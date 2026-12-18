@@ -3,6 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Match the native canvas to a manual choice before React loads.
+      try {
+        const mode = localStorage.getItem('command-center-theme')
+        if (mode === 'light' || mode === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = mode
+        }
+      } catch {}
+    </script>
     <title>Command Center</title>
   </head>
   <body>

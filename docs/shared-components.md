@@ -21,7 +21,7 @@ Each directory below exposes its own `src/shared/<module>/index.ts`; import from
 
 ## Adaptations
 
-- Stable MUI Button and IconButton handle loading directly, including their native indicator, disabled state and layout. The legacy icon `progress` prop maps to `loadingIndicator`, and `defaultProgress` remains exported for compatibility. There is no custom delay or icon-hiding wrapper. The theme uses the default MUI light palette and native variant/size styling, and limits fit-content width to buttons without fullWidth.
+- Stable MUI Button and IconButton handle loading directly, including their native indicator, disabled state and layout. The legacy icon `progress` prop maps to `loadingIndicator`, and `defaultProgress` remains exported for compatibility. There is no custom delay or icon-hiding wrapper. The theme supports light and dark palettes and native variant/size styling, and limits fit-content width to buttons without fullWidth.
 - MUI system imports use current public entrypoints/types. `@mui/system@^9.6.0` is direct because responsive utilities import it. `anser@^2.3.5` is the only other new dependency. No lab or Lingui dependency.
 - ConfirmDialog keeps configurable labels with plain Cancel/Confirm defaults, and connects its optional title to the dialog accessible name.
 - React 19 type-only imports and relative sibling imports replace legacy aliases. Frontend shared code/stories have DOM/JSX typechecking; Bun utility/server tests retain their own environment.
