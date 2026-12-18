@@ -103,7 +103,7 @@ become defaults, saved configuration, or retained browser state.
 ## Frontend verification and guides
 
 - [x] Cover the launch, prompt, navigation, and viewer scenarios above with
-  [Storybook interaction tests](../../README.md#storybook-browser-tests).
+  [Storybook interaction tests](../../src/client/App.stories.tsx).
   Run them in Chromium with `pnpm test:storybook` and build with `pnpm build-storybook`.
 - [x] Run `pnpm check`, including parser and backend/API tests. Keep native GUI
   sudo verification in the [execution prerequisites](command-execution-prerequisites.md#5-native-askpass-integration).
