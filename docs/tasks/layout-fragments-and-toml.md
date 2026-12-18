@@ -37,7 +37,7 @@ merging. Keep the fixture and guide checks enabled.
   Cover multiline inline tables, trailing commas, dotted keys, command order,
   literal scripts, mixed argument arrays, invalid redefinitions, dates,
   times, non-finite numbers and available error locations.
-- [ ] Replace the YAML parser with explicit Bun TOML parsing on load and
+- [x] Replace the YAML parser with explicit Bun TOML parsing on load and
   reload. Enforce 1 MiB before parsing, then reject unsupported values and
   enforce 64 levels and 20,000 values before schema validation. Retain the
   resolved layout limits and filename and field-path diagnostics.

@@ -205,9 +205,6 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
     devDependencies:
       '@storybook/addon-vitest':
         specifier: 10.6.9
@@ -4133,4 +4130,5 @@ snapshots:
 
   yaml@1.10.3: {}
 
-  yaml@2.9.1: {}
+  yaml@2.9.1:
+    optional: true

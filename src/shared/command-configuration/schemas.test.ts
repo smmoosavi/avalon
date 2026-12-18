@@ -6,15 +6,15 @@ const command = (run: unknown = { executable: 'pnpm' }) => ({ run })
 const file = (extra: object = {}) => ({ version: 1, id: 'checks', commands: { test: command() }, ...extra })
 const viewer = (id = 'panel', commandId = 'test') => ({ type: 'viewer', id, kind: 'command', options: { commandId } } as const)
 function valid(value: unknown) {
-  const result = validateCommandFile(value, 'checks.commands.yaml')
+  const result = validateCommandFile(value, 'checks.commands.toml')
   if (!result.ok) throw new Error(JSON.stringify(result.errors))
   return result.value
 }
 function invalid(value: unknown, path?: (string | number)[]) {
-  const result = validateCommandFile(value, 'checks.commands.yaml')
+  const result = validateCommandFile(value, 'checks.commands.toml')
   expect(result.ok).toBe(false)
   if (result.ok) throw new Error('Expected failure')
-  expect(result.errors.every(error => error.filename === 'checks.commands.yaml')).toBe(true)
+  expect(result.errors.every(error => error.filename === 'checks.commands.toml')).toBe(true)
   if (path) expect(result.errors.some(error => JSON.stringify(error.path) === JSON.stringify(path))).toBe(true)
   return result.errors
 }
@@ -154,13 +154,13 @@ describe('recursive command layouts', () => {
 
 describe('config and untrusted values', () => {
   test('config supports empty and external project maps', () => {
-    expect(validateConfig({ version: 1 }, 'config.yaml')).toEqual({ ok: true, value: { version: 1, projects: {} } })
-    expect(validateConfig({ version: 1, projects: { site: { path: '~/work/site' } } }, 'config.yaml').ok).toBe(true)
+    expect(validateConfig({ version: 1 }, 'config.toml')).toEqual({ ok: true, value: { version: 1, projects: {} } })
+    expect(validateConfig({ version: 1, projects: { site: { path: '~/work/site' } } }, 'config.toml').ok).toBe(true)
   })
   test.each([
     { version: 2 }, { version: 1, unknown: true }, { version: 1, projects: { Bad: { path: 'site' } } },
     { version: 1, projects: { site: { path: '' } } }, { version: 1, projects: { site: { path: 'site', cwd: '.' } } },
-  ])('rejects invalid config %#', value => expect(validateConfig(value, 'config.yaml').ok).toBe(false))
+  ])('rejects invalid config %#', value => expect(validateConfig(value, 'config.toml').ok).toBe(false))
   test('rejects non-JSON, cycles and depth/node excess before schema traversal', () => {
     invalid(new Date())
     invalid({ ...file(), extra: undefined })
@@ -196,8 +196,8 @@ test('grid tracks are explicit and overlaps follow renderer painting order', () 
 })
 
 test('record fields require mappings and accept empty mappings where permitted', () => {
-  expect(validateConfig({ version: 1, projects: [] }, 'config.yaml').ok).toBe(false)
-  expect(validateConfig({ version: 1, projects: {} }, 'config.yaml').ok).toBe(true)
+  expect(validateConfig({ version: 1, projects: [] }, 'config.toml').ok).toBe(false)
+  expect(validateConfig({ version: 1, projects: {} }, 'config.toml').ok).toBe(true)
   invalid(file({ commands: [] }))
   for (const field of ['inputs', 'env']) {
     invalid(file({ commands: { test: { ...command(), [field]: [] } } }))

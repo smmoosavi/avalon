@@ -11,7 +11,7 @@ export type FieldPath = (string | number)[]
 export interface Diagnostic {
   filename: string
   path: FieldPath
-  code: 'syntax' | 'schema' | 'reference' | 'geometry' | 'limit' | 'yaml'
+  code: 'syntax' | 'schema' | 'reference' | 'geometry' | 'limit'
   message: string
   /** One-based, only when supplied by the parser. */
   line?: number
@@ -21,24 +21,31 @@ export type Result<T> = { ok: true; value: T } | { ok: false; errors: Diagnostic
 export const MAX_FILE_BYTES = 1024 * 1024
 export { MAX_DEPTH, MAX_NODES } from './limits'
 
-/** Bounds work on already parsed values; this cannot bound a YAML parser's allocations. */
+/** Bounds work on already parsed values; this cannot bound the native parser's allocations. */
 export function inspectJson(value: unknown, filename: string): Diagnostic[] {
   let count = 0
   const ancestors = new Set<object>()
   const errors: Diagnostic[] = []
   function visit(value: unknown, path: FieldPath) {
     if (errors.length) return
-    const fail = (message: string) => errors.push({ filename, path, code: 'limit', message })
+    const fail = (message: string, code: Diagnostic['code'] = 'limit') => errors.push({ filename, path, code, message })
     if (++count > MAX_NODES || path.length > MAX_DEPTH) { fail('Document exceeds node or nesting limit'); return }
     if (value === null || typeof value === 'string' || typeof value === 'boolean') return
-    if (typeof value === 'number' && Number.isFinite(value)) return
-    if (typeof value !== 'object' || value === null ||
-      (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) {
-      fail('Expected JSON-compatible values'); return
+    if (typeof value === 'number') {
+      if (!Number.isFinite(value)) fail('Expected a finite number', 'schema')
+      return
+    }
+    if (typeof value !== 'object') { fail('Expected JSON-compatible values', 'schema'); return }
+    if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) {
+      fail('Expected JSON-compatible values. Quote dates and times to use them as strings.', 'schema')
+      return
     }
     if (ancestors.has(value)) { fail('Cyclic values are not supported'); return }
     ancestors.add(value)
-    for (const [key, child] of Object.entries(value)) visit(child, [...path, Array.isArray(value) ? Number(key) : key])
+    for (const [key, child] of Object.entries(value)) {
+      visit(child, [...path, Array.isArray(value) ? Number(key) : key])
+      if (errors.length) break
+    }
     ancestors.delete(value)
   }
   visit(value, [])
