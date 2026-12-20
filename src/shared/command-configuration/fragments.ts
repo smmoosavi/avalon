@@ -1,5 +1,5 @@
 import { commandLayoutSchema, idSchema } from './schemas'
-import type { CommandLayout, inlineSchema, layoutSourceSchema } from './schemas'
+import type { CommandLayout, layoutSourceSchema } from './schemas'
 import type { Diagnostic, FieldPath, Result } from './validation'
 import { MAX_DEPTH, MAX_NODES } from './limits'
 
@@ -33,7 +33,7 @@ function findCycle(graph: Map<string, Edge[]>) {
 }
 
 export function resolveLayout(
-  { fragments = {}, ...root }: typeof layoutSourceSchema.infer, filename: string,
+  { root, height, fragments = {} }: typeof layoutSourceSchema.infer, filename: string,
 ): Result<CommandLayout> {
   const errors: Diagnostic[] = []
   const add = (path: FieldPath, message: string, code: Diagnostic['code'] = 'schema') =>
@@ -41,7 +41,13 @@ export function resolveLayout(
   const ids = new Set<string>()
   const graph = new Map<string, Edge[]>()
 
-  function check(node: typeof inlineSchema.infer, path: FieldPath, edges: Edge[], idPath = [...path, 'id']) {
+  function check(node: typeof layoutSourceSchema.infer.root, path: FieldPath, edges: Edge[], idPath = [...path, 'id']) {
+    if ('ref' in node) {
+      const refPath = [...path, 'ref']
+      if (!Object.hasOwn(fragments, node.ref)) add(refPath, `Unknown fragment "${node.ref}"`, 'reference')
+      else edges.push({ ref: node.ref, path: refPath })
+      return
+    }
     if (ids.has(node.id)) add(idPath, 'Duplicate layout node ID')
     ids.add(node.id)
     if (node.type === 'viewer') return
@@ -56,16 +62,11 @@ export function resolveLayout(
         if (item.column + item.columnSpan - 1 > node.options.columns.length) add([...itemPath, 'column'], 'Placement exceeds declared columns', 'geometry')
         if (item.row + item.rowSpan - 1 > node.options.rows.length) add([...itemPath, 'row'], 'Placement exceeds declared rows', 'geometry')
       }
-      const contentPath = [...itemPath, 'content']
-      if ('ref' in item.content) {
-        const { ref } = item.content
-        const path = [...contentPath, 'ref']
-        if (!Object.hasOwn(fragments, ref)) add(path, `Unknown fragment "${ref}"`, 'reference')
-        else edges.push({ ref, path })
-      } else check(item.content, contentPath, edges)
+      check(item.content, [...itemPath, 'content'], edges)
     })
   }
-  check(root, ['layout'], [])
+  const rootPath = ['layout', 'root']
+  check(root, rootPath, [])
   for (const [name, fragment] of Object.entries(fragments)) {
     const path = declaration(name)
     if (!idSchema.allows(name)) add(path, 'Invalid fragment ID')
@@ -101,9 +102,11 @@ export function resolveLayout(
       path = declaration(ref)
       node = { ...fragments[ref], id: ref }
     }
-    return Object.fromEntries(Object.entries(node).map(([key, child]) =>
+    const expanded = Object.fromEntries(Object.entries(node).map(([key, child]) =>
       [key, expand(child, [...path, key], depth + 1)]))
+    if (depth === 1 && height !== undefined) expanded.height = expand(height, ['layout', 'height'], 2)
+    return expanded
   }
-  const layout = expand(root, ['layout'], 1)
+  const layout = expand(root, rootPath, 1)
   return errors.length ? { ok: false, errors } : { ok: true, value: commandLayoutSchema.assert(layout) }
 }

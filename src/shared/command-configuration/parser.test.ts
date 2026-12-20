@@ -15,6 +15,7 @@ test('parses root layout heights as viewport multiples or layout sizes', () => {
   for (const height of [0.5, 1, 2, '350px', '40%', '.5fr']) {
     const result = parseCommandFile(minimal + `[layout]
 height = ${JSON.stringify(height)}
+[layout.root]
 type = "viewer"
 id = "output"
 kind = "command"
@@ -115,7 +116,7 @@ test('reports local reference diagnostics at the original argument', () => {
 
 test('fragment diagnostics retain the declaring field path', () => {
   const text = minimal + `
-[layout]
+[layout.root]
 id = "root"
 type = "stack"
 options.direction = "vertical"
@@ -132,4 +133,20 @@ items = [{ size = "1fr", content.ref = "missing" }]
   expect(errors(text + 'id = "group"')[0]).toMatchObject({
     code: 'schema', path: ['layout', 'fragments', 'group', 'id'],
   })
+})
+
+test('a fragment can supply the entire layout and legacy layout tables are rejected', () => {
+  const viewer = 'type = "viewer"\nkind = "command"\noptions.commandId = "test"\n'
+  const result = parseCommandFile(minimal + `[layout]
+root = { ref = "workspace" }
+height = "40%"
+[layout.fragments.workspace]
+` + viewer, filename)
+  if (!result.ok) throw new Error(JSON.stringify(result.errors))
+  expect(result.value.layout).toEqual({
+    id: 'workspace', type: 'viewer', kind: 'command', options: { commandId: 'test' }, height: '40%',
+  })
+  expect(errors(minimal + '[layout]\nid = "workspace"\n' + viewer)).toContainEqual(
+    expect.objectContaining({ code: 'schema', path: ['layout', 'root'] }),
+  )
 })

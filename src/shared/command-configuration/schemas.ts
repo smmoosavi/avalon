@@ -34,16 +34,17 @@ const nodes = {
   tabs: { ...node, type: type.unit('tabs'), options: { label: launchStringSchema, orientation },
     items: [{ id: idSchema, label: launchStringSchema, content: 'content' }, '[]'] },
 } as const
-const root = { 'height?': layoutSizeSchema.or(finite.atLeast(0)) }
+const layoutOptions = { 'height?': layoutSizeSchema.or(finite.atLeast(0)) }
 const layouts = scope({ ...nodes, content: 'node' }).export()
-export const commandLayoutSchema = layouts.node.and(root).onDeepUndeclaredKey('reject')
+export const commandLayoutSchema = layouts.node.and(layoutOptions).onDeepUndeclaredKey('reject')
 
 export const referenceSchema = type({ ref: idSchema }).onUndeclaredKey('reject')
 const source = scope({ ...nodes, content: 'node | reference', reference: referenceSchema }).export()
 export const inlineSchema = source.node.onDeepUndeclaredKey('reject')
 export const fragmentSchema = source.node.omit('id').onDeepUndeclaredKey('reject')
-export const layoutSourceSchema = source.node.and({
-  ...root,
+export const layoutSourceSchema = type({
+  root: source.content,
+  ...layoutOptions,
   'fragments?': type({ '[string]': fragmentSchema }).narrow(value => !Array.isArray(value)),
 }).onDeepUndeclaredKey('reject')
 export type CommandLayout = typeof commandLayoutSchema.infer

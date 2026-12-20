@@ -99,21 +99,21 @@ describe('command definition schemas', () => {
 describe('recursive command layouts', () => {
   test('rejects invalid layout heights and height on nested nodes', () => {
     for (const height of [-1, '2', '1vh', '0fr', '-10px', null]) {
-      invalid(file({ layout: { ...viewer(), height } }), ['layout', 'height'])
+      invalid(file({ layout: { root: viewer(), height } }), ['layout', 'height'])
     }
-    invalid(file({ layout: {
-      type: 'stack', id: 'root', height: 2, options: { direction: 'vertical' },
+    invalid(file({ layout: { root: {
+      type: 'stack', id: 'root', options: { direction: 'vertical' },
       items: [{ size: '1fr', content: { ...viewer(), height: 1 } }],
-    } }))
+    } } }))
   })
   test('validates renderer-compatible wrappers, grids, stacks and tabs with defaults', () => {
-    const result = valid(file({ layout: { type: 'grid', id: 'root', wrap: [{ type: 'withTitle', options: { title: 'Title' } }, { type: 'panel' }],
+    const result = valid(file({ layout: { root: { type: 'grid', id: 'root', wrap: [{ type: 'withTitle', options: { title: 'Title' } }, { type: 'panel' }],
       options: { columns: ['0px', '100%', '.5fr'], rows: ['1fr'] }, items: [{ column: 1, row: 1, content: {
         type: 'tabs', id: 'tabs', options: { label: 'Commands', orientation: 'vertical' }, items: [{ id: 'first', label: 'First', content: {
           type: 'stack', id: 'stack', options: { direction: 'horizontal' }, items: [{ size: '1fr', content: viewer() }],
         } }],
       } }],
-    } }))
+    } } }))
     const rendererLayout: Layout | undefined = result.layout
     expect(rendererLayout?.type).toBe('grid')
     if (result.layout?.type !== 'grid') throw new Error('Expected grid')
@@ -122,38 +122,38 @@ describe('recursive command layouts', () => {
     expect(result.layout.items[0].rowSpan).toBe(1)
   })
   test.each(['0fr', '-1px', '1em', 'auto', 'NaNpx', 'Infinityfr', '1e3px'])('rejects invalid size %s', size => {
-    invalid(file({ layout: { type: 'stack', id: 'root', options: { direction: 'horizontal' }, items: [{ size, content: viewer() }] } }))
+    invalid(file({ layout: { root: { type: 'stack', id: 'root', options: { direction: 'horizontal' }, items: [{ size, content: viewer() }] } } }))
   })
   test.each([-1, Infinity, NaN, '8'])('rejects invalid gap %s', gap => {
-    invalid(file({ layout: { type: 'stack', id: 'root', options: { direction: 'horizontal', gap }, items: [] } }))
+    invalid(file({ layout: { root: { type: 'stack', id: 'root', options: { direction: 'horizontal', gap }, items: [] } } }))
   })
   test.each([
     {}, { fileId: 'tasks' }, { projectId: 'site', commandId: 'test' },
     { commandId: 'Bad' }, { fileId: 'bad.id', commandId: 'test' },
     { projectId: 42, fileId: 'tasks', commandId: 'test' }, { commandId: 'test', extra: true },
   ])('rejects malformed viewer references %#', options => {
-    invalid(file({ layout: { ...viewer(), options } }))
+    invalid(file({ layout: { root: { ...viewer(), options } } }))
   })
   test('accepts a layout alone and defers command lookup', () => {
     const layout = viewer('panel', 'missing')
-    expect(valid({ version: 1, id: 'board', layout })).toMatchObject({ commands: {}, layout })
-    expect(valid(file({ layout })).layout).toEqual(layout)
+    expect(valid({ version: 1, id: 'board', layout: { root: layout } })).toMatchObject({ commands: {}, layout })
+    expect(valid(file({ layout: { root: layout } })).layout).toEqual(layout)
     expect(valid(file()).layout).toBeUndefined()
     invalid({ version: 1, id: 'empty' })
   })
   test('rejects duplicate nodes/tabs, wrappers and viewer kinds', () => {
-    invalid(file({ layout: { ...viewer(), kind: 'filler' } }))
-    invalid(file({ layout: { ...viewer(), wrap: [{ type: 'panel', options: {} }] } }))
-    invalid(file({ layout: { type: 'tabs', id: 'tabs', options: { label: 'Tabs', orientation: 'horizontal' }, items: [
+    invalid(file({ layout: { root: { ...viewer(), kind: 'filler' } } }))
+    invalid(file({ layout: { root: { ...viewer(), wrap: [{ type: 'panel', options: {} }] } } }))
+    invalid(file({ layout: { root: { type: 'tabs', id: 'tabs', options: { label: 'Tabs', orientation: 'horizontal' }, items: [
       { id: 'tab', label: 'A', content: viewer() }, { id: 'tab', label: 'B', content: viewer() },
-    ] } }), ['layout', 'items', 1, 'id'])
+    ] } } }), ['layout', 'root', 'items', 1, 'id'])
   })
   test.each([
     { column: 0, row: 1 }, { column: 1.5, row: 1 }, { column: 2, row: 1 },
     { column: 1, row: 2 }, { column: 1, row: 1, columnSpan: 2 },
     { column: 1, row: 1, rowSpan: 2 }, { column: 1, row: 1, rowSpan: 0 },
   ])('rejects invalid grid placement %#', placement => {
-    invalid(file({ layout: { type: 'grid', id: 'grid', options: { columns: ['1fr'], rows: ['1fr'] }, items: [{ ...placement, content: viewer() }] } }))
+    invalid(file({ layout: { root: { type: 'grid', id: 'grid', options: { columns: ['1fr'], rows: ['1fr'] }, items: [{ ...placement, content: viewer() }] } } }))
   })
 })
 
@@ -180,7 +180,7 @@ describe('config and untrusted values', () => {
 test('requires complete IDs, names and track tokens including trailing newlines', () => {
   invalid(file({ id: 'checks\n' }))
   invalid(file({ commands: { test: { ...command(), env: { 'CODE\n': 'x' } } } }))
-  invalid(file({ layout: { type: 'stack', id: 'root', options: { direction: 'horizontal' }, items: [{ size: '1fr\n', content: viewer() }] } }))
+  invalid(file({ layout: { root: { type: 'stack', id: 'root', options: { direction: 'horizontal' }, items: [{ size: '1fr\n', content: viewer() }] } } }))
 })
 
 test('validation does not mutate caller-owned values while applying defaults', () => {
@@ -192,12 +192,12 @@ test('validation does not mutate caller-owned values while applying defaults', (
 
 test('grid tracks are explicit and overlaps follow renderer painting order', () => {
   for (const options of [{ columns: [], rows: ['1fr'] }, { columns: ['1fr'], rows: [] }]) {
-    invalid(file({ layout: { type: 'grid', id: 'root', options, items: [] } }))
+    invalid(file({ layout: { root: { type: 'grid', id: 'root', options, items: [] } } }))
   }
-  valid(file({ layout: { type: 'grid', id: 'root', options: { columns: ['1fr'], rows: ['1fr'] }, items: [
+  valid(file({ layout: { root: { type: 'grid', id: 'root', options: { columns: ['1fr'], rows: ['1fr'] }, items: [
     { column: 1, row: 1, content: viewer('first') },
     { column: 1, row: 1, content: viewer('second') },
-  ] } }))
+  ] } } }))
 })
 
 test('record fields require mappings and accept empty mappings where permitted', () => {
@@ -211,9 +211,9 @@ test('record fields require mappings and accept empty mappings where permitted',
 })
 
 test('discriminated union diagnostics describe only the selected branch', () => {
-  const errors = invalid(file({ layout: { ...viewer(), unexpected: true } }))
+  const errors = invalid(file({ layout: { root: { ...viewer(), unexpected: true } } }))
   expect(errors).toHaveLength(1)
-  expect(errors[0].path).toEqual(['layout', 'unexpected'])
+  expect(errors[0].path).toEqual(['layout', 'root', 'unexpected'])
   expect(errors[0].message).toBe('must be removed')
   const competing = invalid(file({ commands: { test: command({ executable: 'x', shell: 'x' }) } }))
   expect(competing).toHaveLength(1)

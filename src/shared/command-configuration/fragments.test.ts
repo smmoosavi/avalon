@@ -13,7 +13,7 @@ const tabs = (...contents: unknown[]) => ({
   items: contents.map(content => ({ id: 'tab', label: 'API', content })),
 })
 const ref = (ref: string) => ({ ref })
-const root = (fragments: unknown, ...contents: unknown[]) => ({ id: 'root', height: 300, ...stack(...contents), fragments })
+const root = (fragments: unknown, ...contents: unknown[]) => ({ root: { id: 'root', ...stack(...contents) }, height: 300, fragments })
 function validate(layout: unknown) {
   return validateCommandFile({ version: 1, id: 'board', commands: { api: { run: { shell: 'echo' } } }, layout }, 'board')
 }
@@ -31,10 +31,10 @@ function invalid(layout: unknown) {
 test('nested forward references resolve to the same ordinary tree as inline nodes', () => {
   const layout = root({ group: grid(ref('tools')), tools: tabs(ref('api')), api: viewer }, ref('group'))
   const original = structuredClone(layout)
-  const inline = { id: 'root', height: 300, ...stack({
+  const inline = { id: 'root', ...stack({
     id: 'group', ...grid({ id: 'tools', ...tabs({ id: 'api', ...viewer }) }),
   }) }
-  expect(valid(layout)).toEqual(valid(inline))
+  expect(valid(layout)).toEqual(valid({ root: inline, height: 300 }))
   expect(layout).toEqual(original)
 })
 
@@ -47,7 +47,7 @@ test('only reachable alternatives place a fragment, with both original paths on 
     code: 'reference', path: ['layout', 'fragments', 'compact', 'items', 0, 'content', 'ref'],
     message: expect.stringContaining('layout.fragments.wide.items[0].content.ref'),
   })
-  expect(invalid(root(fragments, ref('wide'), ref('wide'))).message).toContain('layout.items[0].content.ref')
+  expect(invalid(root(fragments, ref('wide'), ref('wide'))).message).toContain('layout.root.items[0].content.ref')
 })
 
 test('references are exact content objects and declarations cannot override identity or root fields', () => {
@@ -76,7 +76,7 @@ test('unused groups reserve inline IDs and validate tab IDs and grid placement',
 })
 
 test('unknown references and cycles fail even in disconnected inline children', () => {
-  expect(invalid(root({}, ref('constructor'))).path).toEqual(['layout', 'items', 0, 'content', 'ref'])
+  expect(invalid(root({}, ref('constructor'))).path).toEqual(['layout', 'root', 'items', 0, 'content', 'ref'])
   expect(invalid(root({ a: stack(ref('missing')) })).message).toContain('Unknown fragment "missing"')
   expect(invalid(root({ a: stack(ref('a')) })).message).toContain('a → a')
   expect(invalid(root({ a: stack({ id: 'nested', ...tabs(ref('b')) }), b: grid(ref('a')) }))).toMatchObject({
@@ -102,4 +102,26 @@ test('resolved value budget includes default spans on reachable grid items', () 
   }
   expect(valid(root({ large }))).toMatchObject({ items: [] })
   expect(invalid(root({ large }, ref('large')))).toMatchObject({ code: 'limit', path: expect.arrayContaining(['large']) })
+})
+
+test('a referenced root selects one arrangement and uses its fragment ID', () => {
+  const fragments = { wide: stack(ref('api')), compact: tabs(ref('api')), api: viewer }
+  for (const name of ['wide', 'compact'] as const) {
+    const selected = valid({ height: 0, root: ref(name), fragments })
+    expect(selected).toEqual(valid({ height: 0, root: { id: name, ...fragments[name] }, fragments: { api: viewer } }))
+  }
+  expect(invalid({ root: ref('missing') })).toMatchObject({ code: 'reference', path: ['layout', 'root', 'ref'] })
+  expect(invalid({ root: ref('wide'), fragments: { ...fragments, wide: stack(ref('api'), ref('api')) } }))
+    .toMatchObject({ code: 'reference', path: ['layout', 'fragments', 'wide', 'items', 1, 'content', 'ref'] })
+})
+
+test('layout requires exactly one content object and keeps options outside it', () => {
+  const node = { id: 'output', ...viewer }
+  for (const layout of [
+    {}, { height: 1 }, { fragments: { output: viewer } }, node, { root: node, ...node }, { root: viewer },
+    { root: { ...node, height: 1 } }, { root: { ...node, fragments: {} } },
+  ]) expect(invalid(layout).code).toBe('schema')
+  for (const extra of [{ height: 1 }, { fragments: {} }, { id: 'output' }, { wrap: [] }, node]) {
+    expect(invalid({ root: { ref: 'output', ...extra }, fragments: { output: viewer } }).code).toBe('schema')
+  }
 })

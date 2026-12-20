@@ -29,7 +29,7 @@ root = true
 run.executable = "id"
 run.args = ["-u"]
 
-[layout]
+[layout.root]
 type = "stack"
 id = "tools"
 options.direction = "horizontal"

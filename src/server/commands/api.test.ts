@@ -341,7 +341,7 @@ test('definition launches preserve whole inputs, script bases and shell env with
 test('a broken fragment reload retains the resolved snapshot and active run', () =>
   withDefinitions(async (api, directory, root) => {
     const filename = root + '/commands.toml'
-    const layout = `[layout]
+    const layout = `[layout.root]
 id = "root"
 type = "stack"
 options.direction = "horizontal"
@@ -437,7 +437,7 @@ test('layout-only files resolve siblings independently against each listed snaps
     await writeFile(board + '/commands.toml', `version = 1
 id = "monitor"
 
-[layout]
+[layout.root]
 type = "stack"
 id = "root"
 options.direction = "vertical"

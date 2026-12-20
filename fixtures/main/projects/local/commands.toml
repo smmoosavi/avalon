@@ -36,7 +36,9 @@ fi
 '''
 
 [layout]
-id = "dashboard"
+root = { ref = "dashboard" }
+
+[layout.fragments.dashboard]
 type = "stack"
 options.direction = "vertical"
 items = [

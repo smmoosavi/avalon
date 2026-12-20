@@ -119,7 +119,7 @@ function createWorkspace(scenario: Scenario): Api {
   return {
     definitions: {
       async list() {
-        if (scenario === 'broken' && revision === 1) throw new Error('platform/release.commands.toml:18:9 — layout.items.1.size — Expected px, % or fr.')
+        if (scenario === 'broken' && revision === 1) throw new Error('platform/release.commands.toml:18:9 — layout.root.items.1.size — Expected px, % or fr.')
         return workspace(scenario, revisionId())
       },
       async reload() { revision++; return { ok: true, revision: revisionId() } },

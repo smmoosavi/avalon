@@ -1,7 +1,7 @@
 import { type, type ArkError } from 'arktype'
 import {
   commandFileSchema, configSchema, fragmentSchema, idSchema, inlineSchema,
-  layoutSourceSchema, referenceSchema, runSchema, wrapperSchema,
+  referenceSchema, runSchema, wrapperSchema,
 } from './schemas'
 import { MAX_DEPTH, MAX_NODES } from './limits'
 import { resolveLayout } from './fragments'
@@ -80,15 +80,16 @@ function schemaErrors(errors: type.errors, filename: string, prefix: FieldPath =
       if (path.length === 3 && path[0] === 'commands' && path[2] === 'run') {
         const forms = (Object.keys(runBranches) as (keyof typeof runBranches)[]).filter(key => Object.hasOwn(data, key))
         if (forms.length === 1) selected = runBranches[forms[0]]
-      } else if (path[0] === 'layout' && path.at(-3) === 'items' && path.at(-1) === 'content' && Object.hasOwn(data, 'ref')) {
+      } else if (path[0] === 'layout' && Object.hasOwn(data, 'ref') && (
+        (path.length === 2 && path[1] === 'root') || (path.at(-3) === 'items' && path.at(-1) === 'content')
+      )) {
         selected = referenceSchema
       } else if (path[0] === 'layout' && typeof data.type === 'string') {
         const isWrapper = path.at(-2) === 'wrap' && typeof path.at(-1) === 'number'
         if (isWrapper) {
           if (['panel', 'withTitle'].includes(data.type)) selected = wrapperSchema.extract({ type: type.unit(data.type) })
         } else if (['viewer', 'stack', 'grid', 'tabs'].includes(data.type)) {
-          const schema = path.length === 1 ? layoutSourceSchema
-            : path.length === 3 && path[1] === 'fragments' ? fragmentSchema : inlineSchema
+          const schema = path.length === 3 && path[1] === 'fragments' ? fragmentSchema : inlineSchema
           selected = schema.extract({ type: type.unit(data.type) })
         }
       }

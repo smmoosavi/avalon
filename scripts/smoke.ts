@@ -46,7 +46,19 @@ try {
         !result.stderr.includes(args.length ? args[1]! : 'config.toml')) throw new Error('Startup configuration selection failed')
   }
   await mkdir(join(selected, 'projects/smoke'), { recursive: true })
-  await writeFile(join(selected, 'projects/smoke/commands.toml'), 'version = 1\nid = "smoke"\ncommands.never.run.shell = "touch discovery-executed"\n')
+  await writeFile(join(selected, 'projects/smoke/commands.toml'), `version = 1
+id = "smoke"
+commands.never.run.shell = "touch discovery-executed"
+
+[layout]
+height = "350px"
+root = { ref = "output" }
+
+[layout.fragments.output]
+type = "viewer"
+kind = "command"
+options.commandId = "never"
+`)
   const child = Bun.spawn([artifact, '--port', '0', '--config-dir', './selected'], {
     cwd: directory,
     env: { ...process.env, PORT: 'invalid-to-check-cli-precedence', XDG_CONFIG_HOME: xdg },
@@ -93,6 +105,9 @@ try {
       }),
       false: httpBatchLink({ url: `${url}api/trpc`, headers }),
     })] })
+    const layout = (await api.definitions.list.query()).projects[0]?.files[0]?.document.layout
+    if (layout?.type !== 'viewer' || layout.id !== 'output' || layout.height !== '350px' ||
+        'root' in layout || 'fragments' in layout) throw new Error('Packaged layout resolution failed')
     const status = await api.status.query()
     if (status.name !== 'Avalon' || status.runtime !== 'Bun') throw new Error('Status query failed')
     if ((await api.echo.mutate({ message: '  packaged app  ' })).message !== 'packaged app') throw new Error('Echo mutation failed')
