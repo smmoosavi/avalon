@@ -71,8 +71,13 @@ describe('command definition schemas', () => {
     file({ commands: { test: { ...command(), sudo: 'askpass' } } }),
     file({ commands: { test: { ...command(), sudo: 'true' } } }),
   ])('rejects malformed, unsupported and unknown fields %#', value => { invalid(value) })
-  test.each(['/absolute', '~/home', '~user/home'])('rejects absolute/home command cwd and script %s', path => {
-    invalid(file({ commands: { test: { ...command(), cwd: path } } }))
+  test.each(['/absolute', '~/home', '../other'])('preserves command cwd %s for resolution', cwd => {
+    expect(valid(file({ commands: { test: { ...command(), cwd } } })).commands.test.cwd).toBe(cwd)
+  })
+  test.each(['', 'x\0'])('rejects invalid command cwd %#', cwd => {
+    invalid(file({ commands: { test: { ...command(), cwd } } }), ['commands', 'test', 'cwd'])
+  })
+  test.each(['/absolute', '~/home', '~user/home'])('rejects absolute/home script %s', path => {
     invalid(file({ commands: { test: command({ script: path, interpreter: 'sh' }) } }))
   })
   test.each([

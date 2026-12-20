@@ -157,6 +157,14 @@ run.executable = "./bin/start"
 [commands.sibling]
 cwd = "../tools"
 run.executable = "build"
+
+[commands.absolute]
+cwd = "${join(root, 'external')}"
+run.executable = "./bin/start"
+
+[commands.home]
+cwd = "~/checkout"
+run = { script = "scripts/check.sh", interpreter = "./bin/sh" }
 `)
   const result = await load(root, root)
   if (!result.ok) throw new Error(JSON.stringify(result.errors))
@@ -170,6 +178,8 @@ run.executable = "build"
       web: { cwd: join(source, 'web'), script: join(directory, 'scripts/serve.sh'), executable: join(source, 'bin/sh') },
       api: { cwd: join(source, 'api'), executable: join(source, 'api/bin/start') },
       sibling: { cwd: join(root, 'tools'), executable: 'build' },
+      absolute: { cwd: join(root, 'external'), executable: join(root, 'external/bin/start') },
+      home: { cwd: join(root, 'checkout'), script: join(directory, 'scripts/check.sh'), executable: join(root, 'checkout/bin/sh') },
     },
   })
 })
