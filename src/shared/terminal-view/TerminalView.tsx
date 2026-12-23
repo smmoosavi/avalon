@@ -1,26 +1,62 @@
-import { styled } from '@mui/material';
+import { Box, Button, styled } from '@mui/material';
 import { green } from '@mui/material/colors';
 import { useForkRef } from '@mui/material/utils';
-import { type ComponentProps } from 'react';
+import { type ComponentProps, useLayoutEffect, useRef, useState } from 'react';
 
 import { dropProps } from '../styles';
 
 export type Props = ComponentProps<typeof TerminalRoot> & { autoScroll?: boolean };
 
-function followOutput(element: HTMLPreElement | null) {
-  if (!element) return;
-  const scrollToEnd = () => {
-    element.scrollTop = element.scrollHeight;
-  };
-  scrollToEnd();
-  const observer = new MutationObserver(scrollToEnd);
-  observer.observe(element, { childList: true, characterData: true, subtree: true });
-  return () => observer.disconnect();
+function scrollToEnd(element: HTMLPreElement) {
+  element.scrollTop = element.scrollHeight;
 }
 
-export function TerminalView({ autoScroll, ref, ...props }: Props) {
-  const terminalRef = useForkRef(ref, autoScroll ? followOutput : null);
-  return <TerminalRoot {...props} ref={terminalRef} />;
+export function TerminalView({ autoScroll, fillHeight, ref, ...props }: Props) {
+  const terminal = useRef<HTMLPreElement>(null);
+  const terminalRef = useForkRef(ref, terminal);
+  const [paused, setPaused] = useState(false);
+
+  useLayoutEffect(() => {
+    const element = terminal.current;
+    if (!autoScroll || !element) return;
+
+    let following = true;
+    const onScroll = () => {
+      following = element.scrollHeight - element.clientHeight - element.scrollTop <= 1;
+      setPaused(!following);
+    };
+    scrollToEnd(element);
+    onScroll();
+    const observer = new MutationObserver(() => {
+      if (following) scrollToEnd(element);
+      else onScroll();
+    });
+    observer.observe(element, { childList: true, characterData: true, subtree: true });
+    element.addEventListener('scroll', onScroll);
+    return () => {
+      observer.disconnect();
+      element.removeEventListener('scroll', onScroll);
+    };
+  }, [autoScroll]);
+
+  const output = <TerminalRoot {...props} fillHeight={fillHeight} ref={terminalRef} />;
+  if (!autoScroll) return output;
+
+  return (
+    <Box sx={{ position: 'relative', height: fillHeight ? '100%' : undefined, minHeight: 0 }}>
+      {output}
+      {paused && (
+        <Button
+          variant="contained"
+          size="small"
+          sx={{ position: 'absolute', bottom: 8, right: 16 }}
+          onClick={() => terminal.current && scrollToEnd(terminal.current)}
+        >
+          ↓ Scroll to end
+        </Button>
+      )}
+    </Box>
+  );
 }
 
 const TerminalRoot = styled('pre', {

@@ -47,7 +47,20 @@ AutoScroll.play = async ({ canvas, userEvent }) => {
   const checkEnd = () => expect(Math.abs(terminal.scrollHeight - terminal.clientHeight - terminal.scrollTop)).toBeLessThan(1);
   expect(terminal.scrollTop).toBeGreaterThan(0);
   checkEnd();
-  terminal.scrollTop = 0;
-  await userEvent.click(canvas.getByRole('button'));
-  await waitFor(checkEnd);
+  const append = canvas.getByRole('button', { name: 'Append output' });
+  const resume = { name: /Scroll to end/ };
+  for (const method of ['button', 'manual']) {
+    terminal.scrollTop = (terminal.scrollHeight - terminal.clientHeight) / 2;
+    const button = await canvas.findByRole('button', resume);
+    const position = terminal.scrollTop;
+    await userEvent.click(append);
+    expect(terminal.scrollTop).toBe(position);
+
+    if (method === 'button') await userEvent.click(button);
+    else terminal.scrollTop = terminal.scrollHeight;
+    await waitFor(() => expect(canvas.queryByRole('button', resume)).toBeNull());
+    checkEnd();
+    await userEvent.click(append);
+    await waitFor(checkEnd);
+  }
 };
