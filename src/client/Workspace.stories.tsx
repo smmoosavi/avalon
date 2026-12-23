@@ -31,19 +31,19 @@ function workspace(scenario: Scenario, revision: string): Snapshot {
     web: { title: 'Storefront preview', run: { executable: 'pnpm', args: ['dev'] } },
     tests: { title: 'Checkout integration tests', run: { shell: 'bun test checkout' } },
   }, {
-    type: 'grid', id: 'local', height: '68%', options: { columns: ['1fr', '1fr'], rows: ['55%', '1fr'], gap: 8 },
-    items: [
-      { column: 1, row: 1, content: viewer('api') },
-      { column: 2, row: 1, content: viewer('web') },
-      { column: 1, row: 2, columnSpan: 2, content: {
-        type: 'tabs', id: 'checks', options: { orientation: 'horizontal', label: 'Checks' },
-        items: [
-          { id: 'suite', label: 'Integration', content: viewer('tests') },
-          { id: 'logs', label: 'Gateway logs', content: viewer('api', undefined, undefined, 'mirror') },
-          { id: 'deploy', label: 'Publish', content: viewer('publish', 'automation', 'platform') },
-        ],
-      } },
-    ],
+    height: '68%', root: { type: 'grid', id: 'local', options: { columns: ['1fr', '1fr'], rows: ['55%', '1fr'], gap: 8 },
+      items: [
+        { column: 1, row: 1, content: viewer('api') },
+        { column: 2, row: 1, content: viewer('web') },
+        { column: 1, row: 2, columnSpan: 2, content: {
+          type: 'tabs', id: 'checks', options: { orientation: 'horizontal', label: 'Checks' },
+          items: [
+            { id: 'suite', label: 'Integration', content: viewer('tests') },
+            { id: 'logs', label: 'Gateway logs', content: viewer('api', undefined, undefined, 'mirror') },
+            { id: 'deploy', label: 'Publish', content: viewer('publish', 'automation', 'platform') },
+          ],
+        } },
+      ] },
   })
   const automation = file('automation', 'Release tools', {
     publish: { title: 'Publish signed storefront assets to the staging registry',
@@ -53,17 +53,17 @@ function workspace(scenario: Scenario, revision: string): Snapshot {
     firewall: { title: 'Firewall audit (Polkit)', root: true, run: { executable: 'nft', args: ['list', 'ruleset'] } },
   })
   const release = file('release', 'Release operations', {}, {
-    type: 'stack', id: 'pipeline', height: '640px', options: { direction: 'vertical' }, items: [
-      { size: '300px', content: { type: 'tabs', id: 'channels', options: { orientation: 'vertical', label: 'Delivery' },
-        items: [
-          { id: 'stage', label: 'Staging', content: viewer('publish', 'automation') },
-          { id: 'archive', label: 'Archive', content: viewer('archive', 'automation') },
-        ] } },
-      { size: '1fr', content: { type: 'stack', id: 'audit', options: { direction: 'horizontal' },
-        wrap: [{ type: 'panel' }, { type: 'withTitle', options: { title: 'Host diagnostics' } }],
-        items: [{ size: '50%', content: viewer('journal', 'automation') },
-          { size: '1fr', content: viewer('firewall', 'automation') }] } },
-    ],
+    height: '640px', root: { type: 'stack', id: 'pipeline', options: { direction: 'vertical' }, items: [
+        { size: '300px', content: { type: 'tabs', id: 'channels', options: { orientation: 'vertical', label: 'Delivery' },
+          items: [
+            { id: 'stage', label: 'Staging', content: viewer('publish', 'automation') },
+            { id: 'archive', label: 'Archive', content: viewer('archive', 'automation') },
+          ] } },
+        { size: '1fr', content: { type: 'stack', id: 'audit', options: { direction: 'horizontal' },
+          wrap: [{ type: 'panel' }, { type: 'withTitle', options: { title: 'Host diagnostics' } }],
+          items: [{ size: '50%', content: viewer('journal', 'automation') },
+            { size: '1fr', content: viewer('firewall', 'automation') }] } },
+      ] },
   })
   const platform = { id: 'platform', directory: '/workspace/platform', files: [automation, release] }
   return { directory, revision, projects: scenario === 'empty' ? [] : scenario === 'release' ? [platform] :
