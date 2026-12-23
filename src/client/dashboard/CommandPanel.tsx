@@ -70,7 +70,7 @@ export function CommandPanel({ identity, title, requiresInputs, latest, history,
     {launchError && <Alert severity="error">{launchError.message}</Alert>}
     {stopError && <Alert severity="error">{stopError.message}</Alert>}
     {latest && <Box sx={{ flex: 1, minHeight: 48 }}>
-      <LiveTerminalViewer fillHeight label={`Output ${identity}`} />
+      <LiveTerminalViewer fillHeight autoScroll label={`Output ${identity}`} />
     </Box>}
   </Stack>
 }

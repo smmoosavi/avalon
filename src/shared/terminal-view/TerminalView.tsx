@@ -1,11 +1,29 @@
 import { styled } from '@mui/material';
 import { green } from '@mui/material/colors';
+import { useForkRef } from '@mui/material/utils';
 import { type ComponentProps } from 'react';
 
 import { dropProps } from '../styles';
 
-export type Props = ComponentProps<typeof TerminalView>;
-export const TerminalView = styled('pre', {
+export type Props = ComponentProps<typeof TerminalRoot> & { autoScroll?: boolean };
+
+function followOutput(element: HTMLPreElement | null) {
+  if (!element) return;
+  const scrollToEnd = () => {
+    element.scrollTop = element.scrollHeight;
+  };
+  scrollToEnd();
+  const observer = new MutationObserver(scrollToEnd);
+  observer.observe(element, { childList: true, characterData: true, subtree: true });
+  return () => observer.disconnect();
+}
+
+export function TerminalView({ autoScroll, ref, ...props }: Props) {
+  const terminalRef = useForkRef(ref, autoScroll ? followOutput : null);
+  return <TerminalRoot {...props} ref={terminalRef} />;
+}
+
+const TerminalRoot = styled('pre', {
   name: 'TerminalView',
   ...dropProps('fillHeight', 'sx', 'as', 'theme', 'ownerState'),
 })<{ fillHeight?: boolean }>(({ theme, fillHeight }) =>

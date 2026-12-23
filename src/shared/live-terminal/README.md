@@ -122,3 +122,6 @@ requires no execution adapter. Unmounting it also unmounts its collector.
 Pass `fillHeight` to `LiveTerminal`, `LiveTerminalViewer`, or `TerminalView` to fill
 a parent with a defined height. Long output scrolls inside the terminal.
 By default, the terminal grows with its contents.
+
+Pass `autoScroll` to any of these components to scroll to the end on mount and
+whenever output changes, even after scrolling up. It defaults to off.
