@@ -1,6 +1,6 @@
 import { useWire } from '@forminator/react-wire'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { StrictMode, useState } from 'react'
+import { StrictMode, useLayoutEffect, useState } from 'react'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import {
   LiveTerminalLogic, LiveTerminalCollector, LiveTerminalControl, LiveTerminalViewer,
@@ -38,7 +38,6 @@ class FakeController implements TerminalViewFns {
 let context: FakeController
 let explicit: FakeController
 let external: LiveTerminalWire
-let replacement: LiveTerminalWire
 let replacementController: FakeController
 const captured: ReadonlyLiveTerminalWire[] = []
 const payload = '001027\n'
@@ -67,10 +66,11 @@ function Actions({ wire$, name }: { wire$?: ReadonlyLiveTerminalWire; name: stri
 }
 
 function Example() {
-  external = useWire<LiveTerminalSnapshot, TerminalViewFns>(null, { items: [], state: 'active' })
-  replacement = useWire<LiveTerminalSnapshot, TerminalViewFns>(null, { items: [], state: 'active' })
+  const primary = useWire<LiveTerminalSnapshot, TerminalViewFns>(null, { items: [], state: 'active' })
+  useLayoutEffect(() => { external = primary }, [primary])
+  const replacement = useWire<LiveTerminalSnapshot, TerminalViewFns>(null, { items: [], state: 'active' })
   const [switched, setSwitched] = useState(false)
-  const wire = switched ? replacement : external
+  const wire = switched ? replacement : primary
   const [mounted, setMounted] = useState(true)
   const [render, rerender] = useState(0)
   return <StrictMode>
@@ -79,7 +79,7 @@ function Example() {
     <button onClick={() => setMounted(false)}>Unmount terminal</button>
     {mounted && <LiveTerminalControl>
       <LiveTerminalLogic fns={context} />
-      <LiveTerminalLogic wire$={external} fns={explicit} />
+      <LiveTerminalLogic wire$={primary} fns={explicit} />
       <LiveTerminalLogic wire$={replacement} fns={replacementController} />
       <LiveTerminalCollector source={context.source} />
       <LiveTerminalViewer label="Context output" />
@@ -173,13 +173,16 @@ let replaceableWire: LiveTerminalWire
 let movedLogicWire: LiveTerminalWire
 function ReplaceableExample() {
   const wire = useWire<LiveTerminalSnapshot, TerminalViewFns>(null, () => firstLogic.source.getSnapshot())
-  replaceableWire = wire
-  movedLogicWire = useWire<LiveTerminalSnapshot, TerminalViewFns>(null, { items: [], state: 'active' })
+  const target = useWire<LiveTerminalSnapshot, TerminalViewFns>(null, { items: [], state: 'active' })
+  useLayoutEffect(() => {
+    replaceableWire = wire
+    movedLogicWire = target
+  }, [wire, target])
   const [moved, setMoved] = useState(false)
   const [second, setSecond] = useState(false)
   const [attached, setAttached] = useState(true)
   return <StrictMode><LiveTerminalControl wire$={wire}>
-    {attached && <LiveTerminalLogic wire$={moved ? movedLogicWire : undefined} fns={second ? secondLogic : firstLogic} />}
+    {attached && <LiveTerminalLogic wire$={moved ? target : undefined} fns={second ? secondLogic : firstLogic} />}
     <LiveTerminalCollector source={firstLogic.source} />
     <LiveTerminalViewer />
     <Actions name="Replaceable actions" />

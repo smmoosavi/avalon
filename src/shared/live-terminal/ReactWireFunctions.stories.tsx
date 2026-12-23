@@ -1,6 +1,6 @@
 import { createWire, useFn, useWire, type Wire } from '@forminator/react-wire'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useCallback } from 'react'
+import { useCallback, useLayoutEffect } from 'react'
 import { expect } from 'storybook/test'
 import { defer, type Defer } from '../defer'
 
@@ -14,7 +14,8 @@ let failure: Error | undefined
 const inputs: string[] = []
 const observed: { value: string; completion?: Defer<string> }[] = []
 function Example() {
-  linked = useWire(root, 0)
+  const wire = useWire(root, 0)
+  useLayoutEffect(() => { linked = wire }, [wire])
   useFn(root, 'request', useCallback((value: string, completion?: Defer<string>) => {
     inputs.push(value)
     if (failure) completion?.reject(failure)

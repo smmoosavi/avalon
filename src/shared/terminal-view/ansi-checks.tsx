@@ -32,9 +32,9 @@ export const Decorations: Story = {
 export const LiteralUntrustedOutput: Story = {
   render: meta.render,
   args: { text: '<script>window.compromised = true</script>\n\u001b[31m<img src=x onerror="alert(1)">\u001b[0m\n& <b>literal</b>' },
-  play: async ({ canvas, args }) => {
+  play: async ({ canvas }) => {
     const terminal = canvas.getByTestId('terminal');
-    await expect(terminal.textContent).toBe(args.text.replace(/\u001b\[[0-9;]*m/g, ''));
+    await expect(terminal.textContent).toBe('<script>window.compromised = true</script>\n<img src=x onerror="alert(1)">\n& <b>literal</b>');
     await expect(terminal.querySelector('script,img,b')).toBeNull();
   },
 };

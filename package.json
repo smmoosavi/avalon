@@ -8,7 +8,7 @@
     "dev": "bun scripts/dev.ts",
     "build": "pnpm typecheck && bun scripts/build.ts",
     "typecheck": "tsc -b",
-    "lint": "oxlint",
+    "lint": "oxlint --max-warnings 0",
     "preview": "vite preview",
     "dev:server": "bun src/server/index.ts",
     "test": "bun test",
