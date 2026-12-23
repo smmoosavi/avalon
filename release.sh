@@ -3,6 +3,7 @@
 # Requires Bash, Git, jq and awk. Cargo is only needed for Rust projects.
 set -euo pipefail
 export GIT_LITERAL_PATHSPECS=1
+export GIT_PAGER=cat
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 # --- LIB --------------------------------------------------------------------
