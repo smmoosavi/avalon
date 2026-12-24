@@ -19,7 +19,9 @@ test('Pi dashboard fits the viewport and keeps the selected command through zoom
   const screen = () => app.render(size.columns).map(stripTerminalSequences).join('\n')
   try {
     expect(screen()).toContain('Greeting layouts')
-    expect(screen()).toContain('Vertical stack')
+    expect(screen()).toContain('▾ Vertical stack')
+    expect(screen()).toContain('▸ Horizontal stack')
+    expect(screen()).toContain('▸ 2×2 grid')
     expect(app.render(size.columns).every(line => visibleWidth(line) <= size.columns)).toBe(true)
     app.handleInput('/')
     app.handleInput('\x1b[200~heartbeat\x1b[201~')
@@ -92,21 +94,21 @@ test('layout arrows focus individual repeated viewers and remember each tab', as
   }
   try {
     expect(move('l')).toBe(3)
-    expect(move('\x1b[B')).toBe(6) // Long greeting
-    expect(move('\x1b[B')).toBe(7) // Check demo code
+    expect(move('\x1b[B')).toBe(7) // Long greeting
+    expect(move('\x1b[B')).toBe(8) // Check demo code
     expect(app.render(size.columns)[0]).toContain('Check demo code')
-    expect(move('t')).toBe(6)
-    expect(move('t')).toBe(6) // grid, upper left
-    expect(move('\x1b[C')).toBe(7)
-    expect(move('\x1b[B')).toBe(9) // lower right, same command as upper left
-    expect(app.render(size.columns)[9]).toContain('[2,2] local / hello')
-    expect(move('\x1b[C')).toBe(9)
+    expect(move('t')).toBe(8)
+    expect(move('t')).toBe(9) // grid, upper left
+    expect(move('\x1b[C')).toBe(10)
+    expect(move('\x1b[B')).toBe(12) // lower right, same command as upper left
+    expect(app.render(size.columns)[12]).toContain('[2,2] local / hello')
+    expect(move('\x1b[C')).toBe(12)
     move('c')
-    expect(move('l')).toBe(9)
-    expect(move('\x1b[D')).toBe(8)
-    expect(move('\x1b[A')).toBe(6)
+    expect(move('l')).toBe(12)
+    expect(move('\x1b[D')).toBe(11)
+    expect(move('\x1b[A')).toBe(9)
     expect(move('\x1b[A')).toBe(3)
-    expect(move('t')).toBe(7) // previous selection on Vertical stack
+    expect(move('t')).toBe(8) // previous selection on Vertical stack
     move(']')
     for (const label of ['Show status', 'Live heartbeat', 'Check sudo access', 'Check root access']) {
       expect(app.render(size.columns)[0]).toContain(label)
@@ -169,13 +171,13 @@ test('reload preserves a repeated viewer, rejects invalid edits and launches wit
     for (const key of ['t', 't', '\x1b[C', '\x1b[B', 'R']) app.handleInput(key)
     await Bun.sleep(0)
     expect(lines().at(-1)).toContain('Reload failed: Invalid layout')
-    expect(lines()[9]).toContain('│ ›')
+    expect(lines()[12]).toContain('│ ›')
     expect(lines()[0]).toContain('local / hello')
     valid = true
     app.handleInput('\x1b[114;2u')
     await Bun.sleep(0)
     expect(lines().at(-1)).toContain('Configuration reloaded')
-    expect(lines()[9]).toContain('│ ›')
+    expect(lines()[12]).toContain('│ ›')
     expect(lines()[0]).toContain('local / Updated greeting')
     app.handleInput('r')
     expect(launches[0]).toMatchObject({ definition: hello.definition, revision: 'updated' })

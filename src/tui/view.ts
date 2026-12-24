@@ -40,18 +40,31 @@ export function sidebar(model: Model, indices: number[], command: number, latest
   }
   if (tree) {
     rows.push(muted + clean(tree.title))
-    const seen = new Set()
-    for (const panel of tree.panels) {
-      for (const { group, tab } of panel.path) {
-        if (seen.has(group)) continue
-        seen.add(group)
-        rows.push(muted + clean((group.options.label || group.id) + ' / ' + group.items[tab].label))
+    const { panels } = tree
+    // Panels arrive in layout order. Expand only the active tab's visible panes.
+    let cursor = 0
+    function branch(depth: number) {
+      const panel = panels[cursor]
+      const path = panel.path[depth]
+      const indent = '    '.repeat(depth)
+      if (path) {
+        const { group, tab } = path
+        rows.push(muted + indent + clean(group.options.label || group.id))
+        group.items.forEach(({ label }, i) => {
+          rows.push((i === tab ? mint : gray) + indent + (i === tab ? '  ▾ ' : '  ▸ ') + clean(label))
+          if (i === tab) {
+            while (panels[cursor]?.path[depth]?.group === group) branch(depth + 1)
+          }
+        })
+        return
       }
+      cursor++
       const entry = model.entries[panel.index]
       const name = panel.label ?? (entry ? entry.definition.projectId + ' / ' + entry.label : 'Missing command')
       const position = panel.grid ? panel.grid + ' ' : ''
-      item(panel.index, panel.active, position + name, '  '.repeat(panel.path.length))
+      item(panel.index, panel.active, position + name, indent)
     }
+    while (cursor < panels.length) branch(0)
   } else {
     let project: string | undefined
     for (const index of indices) {
