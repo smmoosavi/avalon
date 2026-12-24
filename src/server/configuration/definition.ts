@@ -6,6 +6,7 @@ import type { ActiveConfiguration } from './active'
 
 const request = type({
   definition: definitionIdentitySchema,
+  'size?': type({ cols: '1 <= number.integer <= 1000', rows: '1 <= number.integer <= 1000' }).onUndeclaredKey('reject'),
   revision: type('string.uuid'),
   inputs: type({ '[string]': launchStringSchema }).narrow(value => !Array.isArray(value)),
 }).onUndeclaredKey('reject')
@@ -16,7 +17,7 @@ export function parseLaunch(value: unknown) {
 }
 
 export function launchDefinition(snapshot: ActiveConfiguration['current'], commands: CommandManager,
-  { definition, revision, inputs }: typeof request.infer) {
+  { definition, revision, inputs, size }: typeof request.infer) {
   if (revision !== snapshot.revision) {
     throw new TRPCError({ code: 'CONFLICT', message: 'Configuration changed. Refresh definitions and supply fresh inputs.' })
   }
@@ -34,6 +35,7 @@ export function launchDefinition(snapshot: ActiveConfiguration['current'], comma
   const resolve = (value: Value) => typeof value === 'string' ? value : inputs[value.input]
   const entries = Object.entries(command.env ?? {})
   return commands.start({
+    ...size,
     executable: paths.executable, cwd: paths.cwd, label: command.title, sudo: command.sudo, root: command.root,
     args: values.map(resolve),
     env: Object.fromEntries(entries.map(([name, value]) => [name, resolve(value)])),

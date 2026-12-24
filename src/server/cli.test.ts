@@ -40,3 +40,13 @@ test('selects a config directory without changing port precedence', () => {
 test('version skips launch option validation', () => {
   expect(readLaunchOptions(3033, ['--version', '--config-dir='], 'invalid')).toEqual({ action: 'version' })
 })
+
+test('client commands and foreground server share configuration and port selection', () => {
+  for (const client of ['tui', 'stop', 'url'] as const) {
+    expect(readLaunchOptions(3033, [client, '--config-dir', './demo', '-p', '0']))
+      .toEqual({ action: 'serve', client, configDir: './demo', port: 0 })
+  }
+  expect(readLaunchOptions(3033, ['--tui'])).toEqual(readLaunchOptions(3033, ['tui']))
+  expect(readLaunchOptions(3033, ['serve'])).toEqual(readLaunchOptions(3033, []))
+  expect(() => readLaunchOptions(3033, ['stop', 'other'])).toThrow()
+})

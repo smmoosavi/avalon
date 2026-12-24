@@ -1,3 +1,4 @@
+import { smokeTui } from './smoke-tui'
 import { buildVersion } from './version'
 import { createTRPCClient, httpBatchLink, httpSubscriptionLink, splitLink } from '@trpc/client'
 import { EventSource } from 'eventsource'
@@ -13,6 +14,7 @@ let timeout: ReturnType<typeof setTimeout> | undefined
 try {
   const artifact = join(directory, 'avalon')
   await copyFile(join(import.meta.dir, '..', 'avalon'), artifact)
+  await smokeTui(artifact, directory)
   for (const args of [['--hel'], ['--port'], ['--port', 'invalid'], ['--config-dir'], ['--config-dir=']]) {
     const result = spawnSync(artifact, args, {
       cwd: directory, encoding: 'utf8', timeout: 3000,
@@ -132,7 +134,7 @@ options.commandId = "never"
     })
     if (commandOutput !== 'packaged command') throw new Error('Packaged command output replay failed')
     if (!(await api.commands.list.query()).some(({ id }) => id === command.id)) throw new Error('Finished command missing')
-    console.log('Smoke check passed: standalone artifact serves HTML, frontend assets, authenticated tRPC, and command output over SSE from a temporary directory.')
+    console.log('Smoke check passed: standalone artifact runs the TUI and serves HTML, frontend assets, authenticated tRPC, and command output over SSE from a temporary directory.')
   }
   await Promise.race([
     run(),

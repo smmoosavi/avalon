@@ -2,15 +2,37 @@
 
 <!-- Keep setup and current usage accurate. Mention temporary UI only when it changes what users can do. -->
 
-Your local command center for development workflows, background processes, and live logs.
+Run development commands, manage background services, and follow live logs in your browser or terminal.
+
+## Commands
+
+```sh
+avalon tui       # Open the terminal dashboard (experimental)
+avalon url       # Print the running server's private browser link
+avalon stop      # Stop the server and all its commands
+```
+
+`avalon tui` starts a background server if needed. Press **q** to detach and leave commands running.
+
+```sh
+avalon           # Start the server in the foreground and print the browser link
+avalon serve     # Same as avalon
+avalon --version # Show the installed version
+```
+
+- Keep the browser link private. It includes your access token.
+- If you set `--config-dir` or `--port`, use the same values for each command.
+- Stopping the server clears run history.
 
 ![Avalon showing live Gateway API logs, a running storefront preview, and a failed checkout integration test](docs/images/avalon.png)
 
 ## Install
 
-Download the `avalon` asset from [GitHub Releases](https://github.com/smmoosavi/avalon/releases). You’ll need Bun 1.4.4 or newer and a version of `ps` that supports the `pgid`, `sid`, and `stat` columns.
+- Download `avalon` from [GitHub Releases](https://github.com/smmoosavi/avalon/releases).
+- Install [Bun](https://bun.sh/) 1.4.4 or newer.
+- Make sure `ps` supports the `pgid`, `sid`, and `stat` columns.
 
-From the download directory, run the following commands.
+Run these commands from the download directory.
 
 ```sh
 chmod +x ./avalon
@@ -18,13 +40,15 @@ mkdir -p ~/.local/bin
 cp ./avalon ~/.local/bin/
 ```
 
-If `~/.local/bin` is missing from your `PATH`, add `export PATH="$HOME/.local/bin:$PATH"` to your shell profile and open a new terminal.
+If `~/.local/bin` is missing from `PATH`, add this line to your shell profile and open a new terminal.
 
-Run `avalon --version` to print the installed version without starting the server. The dashboard shows the running version beside the Avalon heading. GitHub Actions tag builds show the exact tag name. Other builds show `dev-<short-hash>` for the checked-out Git commit.
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
 
 ## Quickstart
 
-Create a demo project and open its command file. If you use an absolute `XDG_CONFIG_HOME`, replace `~/.config` with that directory.
+Create a demo project. If you use an absolute `XDG_CONFIG_HOME`, replace `~/.config` with that directory.
 
 ```sh
 mkdir -p ~/.config/avalon/projects/demo
@@ -47,13 +71,58 @@ id = "greeting"
 options.commandId = "hello"
 ```
 
-Run `avalon` in a terminal and open the URL it prints, including the token. Click **Run** on **hello** to see the greeting. Edit the message, save the file, then click **Reload** and **Run** again.
+Choose a dashboard to run **hello**.
 
-Continue with the [workspace tutorial](docs/tutorial.md) or look up fields and defaults in the [configuration reference](docs/configuration-reference.md).
+- **Terminal** — Run `avalon tui` and press **r**.
+- **Browser** — Run `avalon`, open the printed link, and click **Run**. After editing the file, click **Reload** and **Run** again.
 
-## Features
+## Terminal shortcuts
 
-- Arrange commands in grids, stacks, and tabs. Start and stop services, follow live logs, and inspect previous runs.
-- Declare `inputs` to prompt for fresh values on each run (e.g. OTP). Use `secret = true` to mask an input.
-- Set `sudo = true` to preauthenticate before a command that calls `sudo` itself.
-- Set `root = true` to run the entire command as root through Polkit on Linux. Choose either `root` or `sudo` for a command.
+### Layout mode (`l`)
+
+Opens by default when configured. Press `l` to return to the selected command’s last pane.
+
+| Keys | Action |
+| --- | --- |
+| `←` `↑` `↓` `→` | Move between visible panes. Grid positions use `[row,column]` |
+| `t` | Cycle tabs in the current group |
+| `[` / `]` | Switch layouts |
+
+### Commands mode (`c`)
+
+Lists every command once per project, including commands outside layouts.
+
+| Keys | Action |
+| --- | --- |
+| `/` | Open Commands and search by command or project from any view |
+| `↑` / `↓` | Select the previous or next command or search result |
+| `Backspace` | Delete the last search character |
+| `Enter` / `Esc` | Leave search |
+
+### Shared shortcuts
+
+| Keys | Action |
+| --- | --- |
+| `r` | Run the selection and prompt for any declared inputs |
+| `s` | Stop the selected run |
+| `i` / `Ctrl+G` | Send keys to a running command or return to the dashboard |
+| `h` / `Tab` | Open the selected command’s history |
+| `a` | Show all runs |
+| `↑` / `↓` | Select a run in History or All Runs |
+| `Esc` / `Tab` | Leave History or All Runs |
+| `z` / `Enter` | Toggle full-screen output |
+| `Page Up` / `Page Down` | Scroll through output |
+| `End` | Return to live output |
+| `q` / `Ctrl+C` | Detach and leave commands running |
+
+- At an input prompt, press `Esc` or `Ctrl+C` to cancel without running.
+- During search, `q` types a character and `Ctrl+C` detaches.
+- In terminal input mode (`i`), all keys except `Ctrl+G` go to the running command.
+
+## Configuration
+
+- **Layouts** — Arrange commands in grids, stacks, and tabs.
+- **Inputs** — Declare `inputs` to prompt on each run. Set `secret = true` to mask a value.
+- **Privileges** — Choose `sudo = true` to authenticate before a command that calls `sudo`, or `root = true` to run the entire command as root through Polkit on Linux.
+
+[Workspace tutorial](docs/tutorial.md) · [Configuration reference](docs/configuration-reference.md)

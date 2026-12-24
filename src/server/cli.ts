@@ -1,11 +1,18 @@
 import { parseArgs } from 'node:util'
 
-type LaunchOptions = { action: 'help' | 'version'; port?: never } | { action: 'serve'; port: number; configDir?: string }
+type ClientAction = 'tui' | 'stop' | 'url'
+type LaunchOptions = { action: 'help' | 'version'; port?: never } |
+  { action: 'serve'; client?: ClientAction; port: number; configDir?: string }
 
 export function readLaunchOptions(defaultPort = 3033, args = process.argv.slice(2), envPort = Bun.env.PORT): LaunchOptions {
+  const subcommand = args[0]
+  let client: ClientAction | undefined
+  if (subcommand === 'tui' || subcommand === 'stop' || subcommand === 'url') client = subcommand
+  if (client || subcommand === 'serve') args = args.slice(1)
   const { values } = parseArgs({
     args,
     options: {
+      tui: { type: 'boolean' },
       port: { type: 'string', short: 'p' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean' },
@@ -21,7 +28,15 @@ export function readLaunchOptions(defaultPort = 3033, args = process.argv.slice(
     throw new Error('Port must be an integer between 0 and 65535.')
   }
   if (values['config-dir'] === '') throw new Error('Configuration directory must not be empty.')
-  return { action: 'serve', port: Number(value), ...(values['config-dir'] === undefined ? {} : { configDir: values['config-dir'] }) }
+  if (values.tui) {
+    if (client || subcommand === 'serve') throw new Error('Use --tui without a subcommand.')
+    client = 'tui'
+  }
+  return {
+    action: 'serve', port: Number(value),
+    ...(client && { client }),
+    ...(values['config-dir'] !== undefined && { configDir: values['config-dir'] }),
+  }
 }
 
 export function formatHelp(defaultPort = 3033): string {
@@ -29,7 +44,14 @@ export function formatHelp(defaultPort = 3033): string {
 
 Avalon is a command center for running configured commands and following their live output.
 
+Commands:
+  serve                Run the server in the foreground (default)
+  tui                  Attach to the server, starting it if needed
+  url                  Print the running server's browser URL
+  stop                 Stop the server and its commands
+
 Options:
+      --tui            Alias for tui
   -p, --port <number>  Listen on this port (default: ${defaultPort}; 0 selects an available port)
       --config-dir <path>  Configuration directory (replaces the default; must exist)
       --version        Show the version and exit
