@@ -46,7 +46,7 @@ export function dashboard(api: Client, snapshot: ActiveConfiguration['current'],
     message = error instanceof Error ? error.message : 'Request failed'
     update()
   }
-  function history() { return mode === 'all' ? runs.all : runs.byCommand[command] ?? [] }
+  function history() { return mode === 'all' ? runs.runningFirst : runs.byCommand[command] ?? [] }
   function selected() { return mode === 'commands' ? history()[0] : history().find(run => run.id === runId) }
   function indices() {
     const query = filter?.toLowerCase() ?? ''
@@ -265,7 +265,7 @@ export function dashboard(api: Client, snapshot: ActiveConfiguration['current'],
         if (inLayout) focus(browser.show(command))
         else pick(command)
       }
-      else if (key === 'a') inspect(runs.all[0], 'all')
+      else if (key === 'a') inspect(runs.runningFirst[0], 'all')
       else if (key === 'h' || key === 'tab') inspect(runs.byCommand[command]?.[0], 'history')
       else if (key === 'pageUp' || key === 'pageDown' || key === 'end') active?.page(key === 'end' ? 0 : key === 'pageUp' ? 1 : -1)
       else if (mode !== 'commands' && step) inspect(history()[history().findIndex(item => item.id === runId) + step], mode)

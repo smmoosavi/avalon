@@ -24,14 +24,14 @@ layout.root = { id = "output", type = "viewer", kind = "command", options.comman
       { wait: ['AAAAAAAAAAAA', 'Exit 0'], keys: '\x1b[A\x1b[Br' },
       { wait: ['BBBBBBBBBBBB'], keys: '\x1b[Ar' },
       // The previous run of hello must skip the intervening run of second.
-      { wait: ['CCCCCCCCCCCC'], keys: 'h\x1b[B' },
-      { wait: ['AAAAAAAAAAAA'], keys: 'a\x1b[B' },
+      { wait: ['CCCCCCCCCCCC', '#2 Exit 0'], keys: 'h\x1b[B' },
+      { wait: ['AAAAAAAAAAAA'], keys: 'a' },
       { wait: ['BBBBBBBBBBBB'], keys: 'q' },
     ])
     const url = Bun.spawnSync([artifact, 'url', ...args], { cwd, env })
     if (!url.success || !url.stdout.toString().includes('#token=')) throw new Error('Missing server after detach')
     await interact(artifact, cwd, args, env, [
-      { wait: ['CCCCCCCCCCCC'], keys: 'a\x1b[B' },
+      { wait: ['CCCCCCCCCCCC'], keys: 'a' },
       { wait: ['BBBBBBBBBBBB'], keys: 'R' },
       { wait: ['Configuration reloaded'], keys: 'i' },
       { wait: ['INPUT'], keys: 'done\r' },

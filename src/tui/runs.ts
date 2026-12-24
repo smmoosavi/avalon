@@ -3,7 +3,7 @@ import type { groupedCommands } from './groups'
 
 export type Model = ReturnType<typeof groupedCommands>
 export type Run = CommandInfo & { command: number; number: number }
-type Runs = { all: Run[]; byCommand: Run[][] }
+type Runs = { all: Run[]; runningFirst: Run[]; byCommand: Run[][] }
 
 export function indexRuns(model: Model, list: CommandInfo[], previous?: Runs): Runs {
   const byCommand = model.entries.map((): Run[] => [])
@@ -22,5 +22,8 @@ export function indexRuns(model: Model, list: CommandInfo[], previous?: Runs): R
     all.push(run)
   }
   for (const items of byCommand) items.reverse()
-  return { all: all.reverse(), byCommand }
+  // Keep chronological indexing for polling, numbering and configuration reloads.
+  all.reverse()
+  const runningFirst = all.filter(run => run.status === 'running').concat(all.filter(run => run.status !== 'running'))
+  return { all, runningFirst, byCommand }
 }

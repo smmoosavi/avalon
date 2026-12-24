@@ -5,6 +5,7 @@ import type { Output } from './output'
 
 const mint = '\x1b[38;5;79m'
 const muted = '\x1b[38;5;103m'
+const gray = '\x1b[38;5;244m'
 const highlight = '\x1b[48;5;79;38;5;234m'
 const reset = '\x1b[0m'
 const clean = (text: string) => text.replace(/\p{Cc}/gu, ' ')
@@ -64,8 +65,12 @@ export function sidebar(model: Model, indices: number[], command: number, latest
   }
   const split = Math.ceil(height * 0.6)
   const all = mode === 'all'
-  const runs = history.map(run => '#' + run.number + ' ' + status(run) + '  ' +
-    (all ? clean(model.entries[run.command].label) : new Date(run.startedAt).toTimeString().slice(0, 8)))
+  const runs = history.map(run => {
+    const finished = run.status === 'exited' || run.status === 'failed'
+    const color = finished && !(mode !== 'commands' && run === selected) ? gray : ''
+    const label = all ? clean(model.entries[run.command].label) : new Date(run.startedAt).toTimeString().slice(0, 8)
+    return color + '#' + run.number + ' ' + status(run) + '  ' + label
+  })
   return [...list(width, split, tree ? 'Layout · ' + tree.panels.length : 'Commands · ' + indices.length, mode === 'commands', rows, current),
     ...list(width, height - split, (all ? 'All Runs' : 'History') + ' · ' + runs.length,
       mode !== 'commands', runs, selected ? history.indexOf(selected) : -1)]

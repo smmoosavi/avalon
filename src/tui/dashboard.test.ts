@@ -4,6 +4,7 @@ import { discoverConfiguration, selectConfigurationDirectory } from '../server/c
 import type { CommandInfo } from '../server/commands/manager'
 import type { Client } from './client'
 import { dashboard } from './dashboard'
+import { indexRuns } from './runs'
 import { groupedCommands } from './groups'
 
 async function fixture() {
@@ -179,4 +180,17 @@ test('reload preserves a repeated viewer, rejects invalid edits and launches wit
     app.handleInput('r')
     expect(launches[0]).toMatchObject({ definition: hello.definition, revision: 'updated' })
   } finally { app.dispose() }
+})
+
+test('All Runs prioritizes running commands without changing history or run numbers', async () => {
+  const model = groupedCommands(await fixture())
+  const list = ['running', 'exited', 'running', 'failed'].map((status, i) => ({
+    id: String(i), status, definition: model.entries[i % 2].definition,
+  } as CommandInfo))
+  const runs = indexRuns(model, list)
+  expect(runs.runningFirst.map(run => run.id)).toEqual(['2', '0', '3', '1'])
+  list[2].status = 'exited'
+  const next = indexRuns(model, list, runs)
+  expect(next.runningFirst.map(run => run.id)).toEqual(['0', '3', '2', '1'])
+  expect(next.byCommand[0].map(run => [run.id, run.number])).toEqual([['2', 2], ['0', 1]])
 })
