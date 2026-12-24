@@ -13,9 +13,9 @@ type Mode = 'commands' | 'history' | 'all'
 
 export function dashboard(api: Client, snapshot: ActiveConfiguration['current'], initial: CommandInfo[],
   terminal: { rows: number; columns: number }, redraw: () => void, exit: () => void) {
-  const model = groupedCommands(snapshot)
-  const { entries } = model
-  const browser = layoutBrowser(model)
+  let model = groupedCommands(snapshot)
+  let { entries } = model
+  let browser = layoutBrowser(model)
   let inLayout = browser.command !== undefined
   let command = browser.command ?? (entries.length ? 0 : -1)
   let mode: Mode = 'commands'
@@ -28,6 +28,7 @@ export function dashboard(api: Client, snapshot: ActiveConfiguration['current'],
   let message = ''
   let offline = false
   let pending = false
+  let reloading = false
   let closed = false
   let version = 0
   let active: Output | undefined
@@ -76,7 +77,7 @@ export function dashboard(api: Client, snapshot: ActiveConfiguration['current'],
       (inLayout ? ' ←↑↓→ panes  t tabs  [ ] layouts  c Commands' : ' ↑↓ commands  l Layout') + '  / search  h History  a All Runs'
     const actions = selected()?.status === 'running' ? ' i input  s stop' : fields.length ? ' r run with inputs' : ' r run'
     return [primary, offline ? ' Server disconnected · q detach' :
-      message || actions + '  z zoom  PgUp/PgDn scroll  q detach']
+      message || actions + '  R reload  z zoom  PgUp/PgDn scroll  q detach']
   }
   function render(cols: number) {
     const rows = terminal.rows
@@ -157,6 +158,44 @@ export function dashboard(api: Client, snapshot: ActiveConfiguration['current'],
     runId = run.id
     active?.page(0)
   }
+  async function reload() {
+    if (pending) return
+    reloading = true
+    message = ' Reloading configuration…'
+    try {
+      const result = await api.definitions.reload.mutate()
+      if (closed) return
+      if (!result.ok) {
+        message = ' Reload failed: ' + result.errors[0].message
+        return
+      }
+      const next = await api.definitions.list.query()
+      if (closed) return
+      const previous = entries[command]?.definition
+      const nextModel = groupedCommands(next)
+      const nextBrowser = layoutBrowser(nextModel, browser.positionOfFocus())
+      const index = nextModel.entries.findIndex(({ definition }) => previous &&
+        definition.projectId === previous.projectId && definition.fileId === previous.fileId &&
+        definition.commandId === previous.commandId)
+      snapshot = next
+      model = nextModel
+      entries = model.entries
+      browser = nextBrowser
+      command = index >= 0 ? index : (inLayout ? browser.command : undefined) ?? (entries.length ? 0 : -1)
+      if (inLayout) inLayout = command >= 0 && browser.show(command) === command
+      // Run indices belong to the old command order. Rebuild before the next poll.
+      runs = indexRuns(model, [...runs.all].reverse())
+      if (mode !== 'commands' && !selected()) mode = 'commands'
+      message = ' Configuration reloaded'
+      void refresh()
+    } catch (error) {
+      message = ' Reload failed: ' + (error instanceof Error ? error.message : 'Request failed')
+    } finally {
+      reloading = false
+      update()
+    }
+  }
+
   async function launch(inputs?: Record<string, string>) {
     const index = command
     const entry = entries[index]
@@ -200,6 +239,10 @@ export function dashboard(api: Client, snapshot: ActiveConfiguration['current'],
         }
       } else prompt.value = key === 'backspace' ? Array.from(prompt.value).slice(0, -1).join('') : prompt.value + text
     } else {
+      if (reloading) {
+        if (key === 'q' || key === 'ctrl+c') exit()
+        return
+      }
       message = ''
       const step = key === 'up' ? -1 : key === 'down' ? 1 : 0
       if (key === 'ctrl+c') return exit()
@@ -231,6 +274,7 @@ export function dashboard(api: Client, snapshot: ActiveConfiguration['current'],
         focus(browser.move(key, dimensions(terminal.columns, terminal.rows).bounds))
       } else if (mode === 'commands' && inLayout && key === 't') focus(browser.cycleTab())
       else if (mode === 'commands' && inLayout && (key === '[' || key === ']')) focus(browser.changeFile(key === '[' ? -1 : 1))
+      else if (key === 'R' || key === 'shift+r') void reload()
       else if (key === 'r') void launch().catch(report)
       else if (key === 's' && run?.status === 'running') void api.commands.stop.mutate({ id: run.id }).then(refresh).catch(report)
       else if (key === 'i' && run?.status === 'running') { active?.page(0); input = true }

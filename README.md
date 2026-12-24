@@ -103,6 +103,7 @@ Lists every command once per project, including commands outside layouts.
 
 | Keys | Action |
 | --- | --- |
+| `Shift+R` | Reload configuration from disk. Running commands continue. |
 | `r` | Run the selection and prompt for any declared inputs |
 | `s` | Stop the selected run |
 | `i` / `Ctrl+G` | Send keys to a running command or return to the dashboard |

@@ -143,3 +143,40 @@ test('layout command prompts discard cancelled answers and submit masked codes w
     expect(launches[0]).toMatchObject({ inputs: { account: 'demo', code: '001234' } })
   } finally { app.dispose() }
 })
+
+test('reload preserves a repeated viewer, rejects invalid edits and launches with the new revision', async () => {
+  const snapshot = await fixture()
+  const next = structuredClone(snapshot)
+  next.revision = 'updated'
+  next.projects.reverse()
+  const hello = groupedCommands(next).entries.find(entry =>
+    entry.definition.projectId === 'local' && entry.definition.commandId === 'hello')!
+  hello.command.title = 'Updated greeting'
+  const launches: unknown[] = []
+  let valid = false
+  const api = {
+    definitions: {
+      reload: { mutate: async () => valid ? { ok: true } : { ok: false, errors: [{ message: 'Invalid layout' }] } },
+      list: { query: async () => next },
+      launch: { mutate: async (request: unknown) => { launches.push(request) } },
+    },
+    commands: { list: { query: async () => [] } },
+  } as unknown as Client
+  const app = dashboard(api, snapshot, [], { columns: 190, rows: 48 }, () => {}, () => {})
+  const lines = () => app.render(190).map(stripTerminalSequences)
+  try {
+    for (const key of ['t', 't', '\x1b[C', '\x1b[B', 'R']) app.handleInput(key)
+    await Bun.sleep(0)
+    expect(lines().at(-1)).toContain('Reload failed: Invalid layout')
+    expect(lines()[9]).toContain('│ ›')
+    expect(lines()[0]).toContain('local / hello')
+    valid = true
+    app.handleInput('\x1b[114;2u')
+    await Bun.sleep(0)
+    expect(lines().at(-1)).toContain('Configuration reloaded')
+    expect(lines()[9]).toContain('│ ›')
+    expect(lines()[0]).toContain('local / Updated greeting')
+    app.handleInput('r')
+    expect(launches[0]).toMatchObject({ definition: hello.definition, revision: 'updated' })
+  } finally { app.dispose() }
+})

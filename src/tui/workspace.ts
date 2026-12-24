@@ -25,7 +25,9 @@ function neighbor<T extends { rect: Rect }>(panes: T[], from: Rect, direction: D
   return candidates.sort((a, b) => a.diagonal - b.diagonal || a.gap - b.gap || a.distance - b.distance)[0]?.pane
 }
 
-export function layoutBrowser(model: Model) {
+type Position = { projectId: string; fileId: string; viewerId: string }
+
+export function layoutBrowser(model: Model, position?: Position) {
   const { layouts } = model
   const tabs = new Map<CommandLayout, number>()
   const remembered = new Map<number, Location>()
@@ -45,7 +47,15 @@ export function layoutBrowser(model: Model) {
     }
     return item.index
   }
-  select(layouts[0]?.viewers[0])
+  const restored = position && layouts.find(layout => layout.projectId === position.projectId &&
+    layout.fileId === position.fileId)?.viewers.find(v => v.node.id === position.viewerId)
+  select(restored ?? layouts[0]?.viewers[0])
+
+  function positionOfFocus(): Position | undefined {
+    if (!focus) return
+    const { projectId, fileId } = layouts[file]
+    return { projectId, fileId, viewerId: focus.node.id }
+  }
 
   function show(command: number) {
     return select(remembered.get(command) ?? layouts[file]?.viewers.find(v => v.index === command)
@@ -94,7 +104,7 @@ export function layoutBrowser(model: Model) {
     const target = neighbor(panels.filter(p => p.index >= 0 && !p.active), current.rect, direction)
     if (target) return select(layouts[file].locations.get(target.node))
   }
-  return { show, changeFile, cycleTab, visible, move, get command() { return focus?.index } }
+  return { positionOfFocus, show, changeFile, cycleTab, visible, move, get command() { return focus?.index } }
 }
 
 export function workspace(browser: ReturnType<typeof layoutBrowser>, command: number, browsing: boolean, bounds: Rect, zoom: boolean) {

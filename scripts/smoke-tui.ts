@@ -32,7 +32,8 @@ layout.root = { id = "output", type = "viewer", kind = "command", options.comman
     if (!url.success || !url.stdout.toString().includes('#token=')) throw new Error('Missing server after detach')
     await interact(artifact, cwd, args, env, [
       { wait: ['CCCCCCCCCCCC'], keys: 'a\x1b[B' },
-      { wait: ['BBBBBBBBBBBB'], keys: 'i' },
+      { wait: ['BBBBBBBBBBBB'], keys: 'R' },
+      { wait: ['Configuration reloaded'], keys: 'i' },
       { wait: ['INPUT'], keys: 'done\r' },
       { wait: ['DDDDDDDDDDDD', '0 live'], keys: 'c\x1b[Br' },
       { wait: ['Username'], keys: 'demo\r00742' },
