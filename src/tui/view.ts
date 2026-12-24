@@ -39,14 +39,13 @@ export function sidebar(model: Model, indices: number[], command: number, latest
     rows.push(indent + icon + ' ' + clean(label))
   }
   if (tree) {
-    rows.push(muted + clean(tree.title))
     const { panels } = tree
     // Panels arrive in layout order. Expand only the active tab's visible panes.
     let cursor = 0
     function branch(depth: number) {
       const panel = panels[cursor]
       const path = panel.path[depth]
-      const indent = '    '.repeat(depth)
+      const indent = '  ' + '    '.repeat(depth)
       if (path) {
         const { group, tab } = path
         rows.push(muted + indent + clean(group.options.label || group.id))
@@ -64,7 +63,11 @@ export function sidebar(model: Model, indices: number[], command: number, latest
       const position = panel.grid ? panel.grid + ' ' : ''
       item(panel.index, panel.active, position + name, indent)
     }
-    while (cursor < panels.length) branch(0)
+    for (const layout of model.layouts) {
+      const expanded = layout === tree.layout
+      rows.push((expanded ? mint + '▾ ' : gray + '▸ ') + clean(layout.document.title || layout.fileId))
+      if (expanded) while (cursor < panels.length) branch(0)
+    }
   } else {
     let project: string | undefined
     for (const index of indices) {
@@ -84,7 +87,7 @@ export function sidebar(model: Model, indices: number[], command: number, latest
     const label = all ? clean(model.entries[run.command].label) : new Date(run.startedAt).toTimeString().slice(0, 8)
     return color + '#' + run.number + ' ' + status(run) + '  ' + label
   })
-  return [...list(width, split, tree ? 'Layout · ' + tree.panels.length : 'Commands · ' + indices.length, mode === 'commands', rows, current),
+  return [...list(width, split, tree ? 'Layouts · ' + model.layouts.length : 'Commands · ' + indices.length, mode === 'commands', rows, current),
     ...list(width, height - split, (all ? 'All Runs' : 'History') + ' · ' + runs.length,
       mode !== 'commands', runs, selected ? history.indexOf(selected) : -1)]
 }

@@ -95,7 +95,7 @@ export function layoutBrowser(model: Model, position?: Position) {
       const item = layout.locations.get(node)!
       return { ...item, rect, grid, active: item === focus }
     })
-    return { panels, bars, title: layout.document.title || layout.fileId }
+    return { panels, bars, layout }
   }
   function move(direction: Direction, bounds: Rect) {
     const { panels } = visible(bounds)

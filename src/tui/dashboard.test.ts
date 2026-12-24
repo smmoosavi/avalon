@@ -93,7 +93,11 @@ test('layout arrows focus individual repeated viewers and remember each tab', as
     return lines.findIndex(line => line.startsWith('│ ›'))
   }
   try {
+    const sidebar = () => app.render(size.columns).map(line => stripTerminalSequences(line).slice(0, 41)).join('\n')
     expect(move('l')).toBe(3)
+    expect(sidebar()).toContain('Layouts · 2')
+    expect(sidebar()).toContain('▾ Greetings')
+    expect(sidebar()).toContain('▸ Project status')
     expect(move('\x1b[B')).toBe(7) // Long greeting
     expect(move('\x1b[B')).toBe(8) // Check demo code
     expect(app.render(size.columns)[0]).toContain('Check demo code')
@@ -110,6 +114,9 @@ test('layout arrows focus individual repeated viewers and remember each tab', as
     expect(move('\x1b[A')).toBe(3)
     expect(move('t')).toBe(8) // previous selection on Vertical stack
     move(']')
+    expect(sidebar()).toContain('▸ Greetings')
+    expect(sidebar()).toContain('▾ Project status')
+    expect(sidebar()).not.toContain('Vertical stack')
     for (const label of ['Show status', 'Live heartbeat', 'Check sudo access', 'Check root access']) {
       expect(app.render(size.columns)[0]).toContain(label)
       move('\x1b[C')
@@ -177,7 +184,7 @@ test('reload preserves a repeated viewer, rejects invalid edits and launches wit
     app.handleInput('\x1b[114;2u')
     await Bun.sleep(0)
     expect(lines().at(-1)).toContain('Configuration reloaded')
-    expect(lines()[12]).toContain('│ ›')
+    expect(lines().find(line => line.startsWith('│ ›'))).toContain('[2,2]')
     expect(lines()[0]).toContain('local / Updated greeting')
     app.handleInput('r')
     expect(launches[0]).toMatchObject({ definition: hello.definition, revision: 'updated' })
